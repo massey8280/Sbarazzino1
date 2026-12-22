@@ -1,8 +1,11 @@
-# Sbarazzino
+# Sbarazzino, ora con tutti i giochi di carte
 
-La scopa con l'asso pigliatutto, per Android: contro Dante (il computer), in due sullo stesso telefono oppure online.
+App Android con dodici giochi di carte italiani: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Rubamazzo, Scopone, Asso piglia tutto, Traversone**.
 
-Versione attuale: **1.4.0**. Tavolo d'osteria, mazzo ridisegnato (disegni originali di questo progetto), carte che si muovono davvero, suoni.
+Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
+Carte, tavolo e ritratti sono disegni originali di questo progetto.
+
+Versione attuale: **2.0.0**.
 
 ## Installare l'app
 

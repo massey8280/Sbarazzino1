@@ -1,7 +1,7 @@
 {
- "v": 140,
- "nome": "1.4.0",
- "file": "sbarazzino-140.json",
+ "v": 200,
+ "nome": "2.0.0",
+ "file": "sbarazzino-200.json",
  "shell": 2,
- "note": "Nuova grafica: tavolo d'osteria, carte ridisegnate, animazioni rifatte, suoni. E la scopa spazza davvero."
+ "note": "Dodici giochi di carte in una sola app, tutti anche online."
 }
