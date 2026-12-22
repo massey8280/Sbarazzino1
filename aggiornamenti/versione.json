@@ -1,7 +1,7 @@
 {
- "v": 211,
- "nome": "2.1.1",
- "file": "sbarazzino-211.json",
+ "v": 220,
+ "nome": "2.2.0",
+ "file": "sbarazzino-220.json",
  "shell": 2,
- "note": "Nel Machiavelli arrivano i jolly: quattro nel mazzo, e dalle varianti puoi giocare anche senza."
+ "note": "Adesso potete scrivervi: la chat è al tavolo e nella schermata iniziale. E a ogni tavolo c’è il tasto #@! per sfogarsi con l’avversario."
 }

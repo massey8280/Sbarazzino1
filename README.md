@@ -5,7 +5,15 @@ App Android con tredici giochi di carte: **Sbarazzino, Briscola, Scopa, Tressett
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **2.1.1**.
+Versione attuale: **2.2.0**.
+
+## Chat
+
+Chi ha già giocato online insieme può scriversi: al tavolo, a fine partita e dalla schermata iniziale. Se l'altro ha l'app chiusa il messaggio lo aspetta.
+Al tavolo c'è anche il tasto `#@!`, per sfogarsi con l'avversario (il computer risponde a tono, coi versi di Dante).
+
+I messaggi passano dagli stessi server pubblici gratuiti delle partite, ma partono già cifrati dal telefono (ECDH P-256 e AES-GCM a 256 bit): lungo la strada nessuno li può leggere.
+Restano solo sui telefoni di chi si scrive e si cancellano con **Svuota**.
 
 ## Installare l'app
 
