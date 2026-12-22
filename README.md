@@ -1,6 +1,8 @@
 # Sbarazzino
 
-La scopa con l'asso pigliatutto, per Android: contro l'IA, in due sullo stesso telefono oppure online.
+La scopa con l'asso pigliatutto, per Android: contro Dante (il computer), in due sullo stesso telefono oppure online.
+
+Versione attuale: **1.4.0**. Tavolo d'osteria, mazzo ridisegnato (disegni originali di questo progetto), carte che si muovono davvero, suoni.
 
 ## Installare l'app
 

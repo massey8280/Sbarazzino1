@@ -1,7 +1,7 @@
 {
- "v": 134,
- "nome": "1.3.4",
- "file": "sbarazzino-134.json",
- "shell": 1,
- "note": "Aggiornamenti automatici attivi"
+ "v": 140,
+ "nome": "1.4.0",
+ "file": "sbarazzino-140.json",
+ "shell": 2,
+ "note": "Nuova grafica: tavolo d'osteria, carte ridisegnate, animazioni rifatte, suoni. E la scopa spazza davvero."
 }
