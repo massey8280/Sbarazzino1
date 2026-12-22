@@ -1,7 +1,7 @@
 {
- "v": 200,
- "nome": "2.0.0",
- "file": "sbarazzino-200.json",
+ "v": 210,
+ "nome": "2.1.0",
+ "file": "sbarazzino-210.json",
  "shell": 2,
- "note": "Dodici giochi di carte in una sola app, tutti anche online."
+ "note": "Arriva il Burraco: in due o a coppie, contro il computer e online."
 }
