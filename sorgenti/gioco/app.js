@@ -2675,13 +2675,32 @@ var CT = CT_F();
   function testata(indietro, id) {
     return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + (id === 'sbarazzino' ? '<button class="quiet" data-act="culo">' + ic('clover', 19) + 'Culometro</button>' : '') : chatBtn('*')) + soundBtn() + '</div></header>';
   }
+  /* i giochi in casa, per famiglia; chi non ha una sezione sua finisce in "Altri giochi" */
+  var SEZIONI = [['Scopa e parenti', ['scopa', 'ruba']], ['Briscola e tressette', ['prese']], ['Scale e combinazioni', ['ramino', 'machi', 'burraco']], ['Altri giochi', null]];
+  function giocoPosti(id) { return id === 'sbarazzino' ? [2] : CT.giochi[id].posti; }
+  function giocoSezione(id) { var f = id === 'sbarazzino' ? 'scopa' : CT.giochi[id].fam, i; for (i = 0; i < SEZIONI.length - 1; i++) if (SEZIONI[i][1].indexOf(f) >= 0) return i; return SEZIONI.length - 1; }
+  function postiTesto(L) { var a = L[0], z = L[L.length - 1]; return L.length === 1 ? 'in ' + a : L.length === 2 ? 'in ' + a + ' o ' + z : 'da ' + a + ' a ' + z; }
+  function ventaglio(id) { return '<span class="ventaglio" aria-hidden="true">' + SCAFFALE[id].carte.slice(1, 4).map(function (c) { return cartaDi(id, c); }).join('') + '</span>'; }
+  function elencoGiochi() {
+    var q = S.quanti, k = 0; return SEZIONI.map(function (z, i) {
+      var L = FILA.filter(function (id) { return giocoSezione(id) === i && (!q || giocoPosti(id).indexOf(q) >= 0); }); if (!L.length) return '';
+      return '<section class="sezione"><h2>' + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + (k++) + '">' + ventaglio(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) ? '<em>in corso</em>' : '') + '</button>'; }).join('') + '</div></section>';
+    }).join('');
+  }
+  function filtraGiochi(n) { S.quanti = n; $$('.filtro button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.n === n); }); $('.scaffale').classList.remove('fresh', 'first'); $('.elenco').innerHTML = elencoGiochi(); francesiPronte(); }
+  /* in cima: la partita lasciata a metà, o l'ultimo gioco fatto */
+  function inCima() {
+    var rs = reteSospesa(), id = P.ultimo, g, st; if (rs) return riprendiRete(rs); if (!SCAFFALE[id]) return '';
+    g = salvata(id); st = load('cit-stat', {})[id]; if (!g && !st) return '';
+    return '<button class="ultimo" data-act="' + (g ? 'riprendi' : 'gioco') + '" data-g="' + id + '">' + ventaglio(id) + '<span><i>' + (g ? 'Riprendi la partita' : 'Gioca ancora') + '</i><b>' + giocoNome(id) + '</b><small>' + (g ? inCorso(id, g) : (st.v === 1 ? 'Una vinta' : st.v + ' vinte') + ' su ' + st.g) + '</small></span></button>';
+  }
   function renderScaffale() {
-    var first = !S.opened, fresh = S.shown !== 'home', h, k = 0, ult = null; S.opened = true;
-    FILA.forEach(function (id) { var g = salvata(id); if (g && P.ultimo === id) ult = { id: id, g: g }; });
-    h = testata(false) + '<section class="scaffale welcome' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '"><div class="titleGroup"><h1>' + NOME_APP + '</h1>' + (first ? '<i class="hbroom" aria-hidden="true"></i>' : '') + '</div>';
-    var rs = reteSospesa(); if (rs) h += riprendiRete(rs); else if (ult) h += '<button class="btn resume" data-act="riprendi" data-g="' + ult.id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi ' + giocoNome(ult.id) + '<small>' + inCorso(ult.id, ult.g) + '</small></span></button>';
-    h += '<div class="giochi">'; FILA.forEach(function (id) { var c = SCAFFALE[id].carte, g = salvata(id); h += '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + (k++) + '"><span class="ventaglio" aria-hidden="true">' + [1, 2, 3].map(function (i) { return cartaDi(id, c[i]); }).join('') + '</span><b>' + giocoNome(id) + '</b>' + (g ? '<em>in corso</em>' : '') + '</button>'; });
-    root.innerHTML = shell(false, h + '</div>' + (UPD || NEGOZIO ? '<button class="verLine" data-act="' + (UPD ? 'update' : 'info') + '">Versione ' + esc((UPD || NEGOZIO).nome) + '</button>' : '') + '</section>'); if (first) beep('broom', 380); francesiPronte();
+    var first = !S.opened, fresh = S.shown !== 'home', max = 0, i, h; S.opened = true; FILA.forEach(function (id) { max = Math.max(max, Math.max.apply(null, giocoPosti(id))); });
+    h = testata(false) + '<section class="scaffale welcome' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '"><div class="titleGroup"><h1>' + NOME_APP + '</h1>' + (first ? '<i class="hbroom" aria-hidden="true"></i>' : '') + '</div>' + inCima();
+    h += '<div class="filtro" role="group" aria-label="In quanti giocate"><span>In quanti?</span><button type="button" data-act="filtra" data-n="0" aria-pressed="' + !S.quanti + '">Tutti</button>'; for (i = 2; i <= max; i++) h += '<button type="button" data-act="filtra" data-n="' + i + '" aria-pressed="' + (S.quanti === i) + '">' + i + '</button>';
+    h += '</div><div class="elenco">' + elencoGiochi() + '</div>';
+    root.innerHTML = shell(false, h + (UPD || NEGOZIO ? '<button class="verLine" data-act="' + (UPD ? 'update' : 'info') + '">Versione ' + esc((UPD || NEGOZIO).nome) + '</button>' : '') + '</section>');
+    var box = $('.scaffale'); box.scrollTop = S.casaY || 0; box.addEventListener('scroll', function () { S.casaY = box.scrollTop; }, { passive: true }); if (first) beep('broom', 380); francesiPronte();
   }
   function inCorso(id, g) { if (id === 'sbarazzino') return (g.mode === 'ai' ? 'Contro Dante' : g.mode === 'online' ? 'Online con ' + esc(g.names[g.guest ? 0 : 1]) : 'In due') + ', ' + g.score[0] + ' a ' + g.score[1]; var n = g.n; return 'Mano ' + g.round + ', in ' + n + (g.ns === 2 ? ', ' + g.punti[0] + ' a ' + g.punti[1] : ''); }
   /* pagina di un gioco */
@@ -4888,7 +4907,8 @@ return schemi;
       if (act.indexOf('tv-') === 0 && act !== 'tv-via') { tvAct(act, a); return; }
       if (act === 'sound') setSound(!P.sound);
       else if (act === 'casa') { if (TV && S.view === 'tvfine') { tvAct('tv-esci'); return; } S.gioco = null; S.view = 'home'; beep('card'); render(); updEvent(); }
-      else if (act === 'gioco') { S.gioco = a.dataset.g; S.view = 'scheda'; beep('card'); render(); }
+      else if (act === 'filtra') { beep('tick'); filtraGiochi(+a.dataset.n); }
+      else if (act === 'gioco') { S.gioco = a.dataset.g; if (S.quanti && S.gioco !== 'sbarazzino') { P.giochi = P.giochi || {}; P.giochi[S.gioco] = Object.assign({}, P.giochi[S.gioco], { n: S.quanti }); store('sbz-prefs', P); } S.view = 'scheda'; beep('card'); render(); }
       else if (act === 'regole') regole(a.dataset.g);
       else if (act === 'quanti') { var oo = scelte(S.gioco); oo.n = +a.dataset.n; tieni(S.gioco, oo); beep('tick'); render(); }
       else if (act === 'varianti') variantiDialog(S.gioco);
