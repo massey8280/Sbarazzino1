@@ -2525,7 +2525,45 @@ var CT = CT_F();
 
 
   /* ---------- schermate ---------- */
-  function shell(inside, html) { return '<div class="shell ' + (inside ? 'inside' : 'outside') + '">' + (inside ? '' : '<div class="cloth" aria-hidden="true"></div>') + html + '</div>'; }
+  /* le tovaglie: ogni famiglia di giochi ha la sua, tinta con i colori delle tele stampate. La tela e il ricamo sono sempre gli stessi:
+     il colore e il medaglione al centro si preparano una volta sola, all'avvio, partendo dai disegni che ci sono già. */
+  var PANNI = { ruggine: [112, 43, 27], verde: [38, 88, 60], uva: [88, 42, 76] }, PANNO_SEZ = ['blu', 'ruggine', 'verde', 'uva'];
+  function pannoDi(id) { return PANNO_SEZ[giocoSezione(id)] || 'blu'; }
+  function pannoOra() {
+    var v = S.view; if ((v === 'tavolo' || v === 'tvfine') && TV) return pannoDi(TV.id);
+    if (v === 'scheda' && S.gioco) return pannoDi(S.gioco); if (v === 'saletta' && RT && RT.g) return pannoDi(RT.g); return 'blu';
+  }
+  function tingiPanni() {
+    var st = document.documentElement.style;
+    function tela(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+    function metti(c, nome, tipo) { return new Promise(function (ok) { try { c.toBlob(function (b) { if (b) st.setProperty(nome, 'url("' + URL.createObjectURL(b) + '")'); ok(); }, tipo, .9); } catch (e) { ok(); } }); }
+    function inFila(l) { return l.reduce(function (p, f) { return p.then(f).then(function () { return new Promise(function (ok) { setTimeout(ok, 20); }); }); }, Promise.resolve()); }      /* un pezzo per volta, così la casa resta fluida */
+    return Promise.all(['panno', 'bordo', 'back'].map(figura)).then(function (I) {
+      var panno = I[0], bordo = I[1], dorso = I[2], passi = [], passi2 = [], c, x, d, i;
+      if (panno) {
+        c = tela(panno.width, panno.height); x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(panno, 0, 0); d = x.getImageData(0, 0, c.width, c.height).data;
+        Object.keys(PANNI).forEach(function (k) { passi.push(function () {
+          var t = tela(c.width, c.height), y = t.getContext('2d'), o = y.createImageData(c.width, c.height), q = o.data, rgb = PANNI[k];
+          for (i = 0; i < d.length; i += 4) { var l = (d[i] / 37 + d[i + 1] / 83 + d[i + 2] / 125) / 3; q[i] = rgb[0] * l; q[i + 1] = rgb[1] * l; q[i + 2] = rgb[2] * l; q[i + 3] = 255; }
+          y.putImageData(o, 0, 0); return metti(t, '--panno-' + k, 'image/jpeg');
+        }); });
+      }
+      if (bordo && dorso) passi.push(function () {                                  /* medaglione: il fiore del dorso dentro un giro di vite preso dal bordo */
+        var D = 560, R = D / 2, u = bordo.width / 3, n = 4, giri = 480, a, sx; c = tela(D, D); x = c.getContext('2d', { willReadFrequently: true });
+        var f = dorso.width / 360, fiore = tela(224, 224); fiore.getContext('2d', { willReadFrequently: true }).drawImage(dorso, 107.5 * f, 179.5 * f, 145 * f, 145 * f, 0, 0, 224, 224); for (i = 0; i < 8; i++) { x.save(); x.translate(R, R); x.rotate(i * Math.PI / 4); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 112, -Math.PI * 3 / 8 - .012, -Math.PI / 8 + .012); x.closePath(); x.clip(); x.drawImage(fiore, -112, -112); x.restore(); }
+        var im = x.getImageData(0, 0, D, D), z = im.data;
+        for (i = 0; i < z.length; i += 4) { var gx = (i / 4) % D - R, gy = Math.floor(i / 4 / D) - R, v = gx * gx + gy * gy < 111 * 111 ? Math.max(0, Math.min(1, (z[i + 2] - 90) / 90)) * z[i + 3] : 0; z[i] = 243; z[i + 1] = 230; z[i + 2] = 198; z[i + 3] = v; }
+        x.putImageData(im, 0, 0); im = null;
+        var vite = tela(u, 158), g = vite.getContext('2d', { willReadFrequently: true }); g.drawImage(bordo, u, u * .02, u, u * .98, 0, 0, u, 158);
+        function spicchio(da) { for (i = da; i < da + 48; i++) { a = i / giri * 2 * Math.PI; sx = (i / giri * n % 1) * (u - 2); x.save(); x.translate(R, R); x.rotate(a); x.drawImage(vite, sx, 0, 2, 158, -2, -R + 2, 4, 158); x.restore(); } }
+        for (i = 0; i < giri; i += 48) passi2.push(spicchio.bind(null, i));
+        passi2.push(function () { x.globalCompositeOperation = 'destination-in'; x.fillStyle = 'rgba(0,0,0,.17)'; x.fillRect(0, 0, D, D); return metti(c, '--medaglione', 'image/png'); });
+        return inFila(passi2);
+      });
+      return inFila(passi);
+    }).catch(function () { });
+  }
+  function shell(inside, html) { return '<div class="shell ' + (inside ? 'inside' : 'outside') + ' p-' + pannoOra() + '">' + (inside ? '' : '<div class="cloth" aria-hidden="true"></div>') + html + '</div>'; }
   function soundBtn() { return '<button class="icon" data-act="sound" aria-label="' + (P.sound ? 'Disattiva suoni' : 'Attiva suoni') + '" aria-pressed="' + P.sound + '">' + ic(P.sound ? 'volume2' : 'volume-x') + '</button>'; }
   function outsideHeader() { return '<header class="outer"><div class="row"><button class="quiet" data-act="rules">' + ic('book-open', 19) + 'Regole</button><button class="quiet" data-act="culo">' + ic('clover', 19) + 'Culometro</button></div>' + soundBtn() + '</header>'; }
   function medal(p, id) {                                  /* ritratto di Dante, oppure l'iniziale del nome */
@@ -2541,7 +2579,7 @@ var CT = CT_F();
   function renderHome() {
     var saved = load('sbz-game', null), first = false, fresh = S.shown !== 'scheda' || S.mostrato !== 'sbarazzino'; S.mostrato = 'sbarazzino';
     if (!S.fan) S.fan = [6, 23, 26, 32, 51];
-    var h = testata(true, 'sbarazzino') + '<section class="center pagina' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '"><button type="button" class="fan" data-act="fan" aria-label="Cambia le carte del ventaglio">';
+    var h = testata(true, 'sbarazzino') + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '"><button type="button" class="fan" data-act="fan" aria-label="Cambia le carte del ventaglio">';
     S.fan.forEach(function (c, i) { h += '<span class="card" style="--i:' + (i - 2) + ';--step:' + i + '">' + face(c) + '</span>'; });
     h += '</button><div class="titleGroup"><h1>Sbarazzino</h1><p class="subtitle">La scopa con l\u2019asso pigliatutto</p>' + (first ? '<i class="hbroom" aria-hidden="true"></i>' : '') + '</div><div class="startActions">';
     if (saved && saved.phase !== 'gameEnd') h += '<button class="btn resume" data-act="resume">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + (saved.mode === 'ai' ? 'Contro Dante' : saved.mode === 'online' ? 'Online con ' + esc(saved.names[saved.guest ? 0 : 1]) : 'In due') + ', ' + saved.score[0] + ' a ' + saved.score[1] + '</small></span></button>';
@@ -2676,17 +2714,17 @@ var CT = CT_F();
     if (land) dk = clamp(H * .13, 32, 56);
     L.posti = []; if (opp === 1) { m = land ? 40 : 46; cw = dk; th = dk * 1.4 + 22; if (big) cw = dk * .84; L.posti[1] = { x: 0, y: 0, m: m, cw: cw, fx: W * (land ? .5 : ram ? .68 : .60), fy: big ? 15 + cw * .7 : 8 + dk * .68, solo: true, w: W * (land ? .4 : .52) }; if (big) th = Math.max(m + 10, cw * 1.4 + 24); }
     else {
-      m = opp <= 3 ? clamp(Math.min(W * .115, H * .060), 36, 56) : clamp(Math.min(W * .098, H * .052), 32, 46); if (land) m = clamp(H * .105, 30, 44); cw = m * (F.oppGrande ? .74 : .62); th = m * .84 + cw * 1.4 + 23;
+      m = opp <= 3 ? clamp(Math.min(W * .115, H * .060), 36, 56) : clamp(Math.min(W * .098, H * .052), 32, 46); if (land) m = clamp(H * .105, 30, 44); cw = m * (F.oppGrande ? .74 : .62); th = m * .92 + cw * 1.4 + 23;
       var X = { 2: [.75, .25], 3: [.83, .5, .17], 4: [.88, .63, .37, .12], 5: [.90, .70, .5, .30, .10] }[opp], y0 = opp > 2 ? 5 : 3;
-      for (r = 1; r <= opp; r++) { var k = X[r - 1], g = opp > 2 ? Math.abs(k - .5) * 2 * 7 : 0; L.posti[r] = { x: W * k, y: y0 + g, m: m, cw: cw, fx: W * k, fy: y0 + g + m * .84 + cw * .70, w: Math.min(190, W / opp - 4) }; } th += opp > 3 ? 24 : opp > 2 ? 14 : 9; if (F.selez) th += opp > 2 ? 13 : 6; if (F.due) th += opp > 2 ? 14 : 8;
+      for (r = 1; r <= opp; r++) { var k = X[r - 1], g = opp > 2 ? Math.abs(k - .5) * 2 * 7 : 0; L.posti[r] = { x: W * k, y: y0 + g, m: m, cw: cw, fx: W * k, fy: y0 + g + m * .92 + cw * .70, w: Math.min(190, W / opp - 4), lw: 2 * Math.min(W * k, W - W * k) - 40 }; } th += opp > 3 ? 24 : opp > 2 ? 14 : 9; if (F.selez) th += opp > 2 ? 13 : 6; if (F.due) th += opp > 2 ? 14 : 8;
     }
     ST.w0 = hw; L.dk = dk; L.th = th; L.hand = { x: 0, y: H - hh, w: land ? W * .66 : W, h: hh, cx: land ? W * .335 : W / 2, cy: H - hh / 2 };
     if (voceQui()) { L.hand.w -= VOPOSTO; L.hand.cx -= VOPOSTO / 2; b.style.setProperty('--vx', (land ? W * .34 : 0) + 'px'); }      /* il microfono sta in basso, a destra delle carte */
     var rh = land ? 0 : F.railH ? F.railH(L) : 88; L.rail = land ? { x: W * .66, y: H - hh + 2, w: W * .34 - 12, h: hh - 10 } : { x: 14, y: H - hh - rh - 11, w: W - 28, h: rh };
     L.table = { x: 14, y: th + 22, w: W - 28, h: H - hh - rh - th - (land ? 28 : 34) }; L.table.cx = W / 2; L.table.cy = L.table.y + L.table.h / 2; L.mia = { cx: W - 24 - dk / 2, cy: (land ? H - hh - 8 : L.rail.y + rh - 12) - dk * .7, w: dk }; L.deck = { cx: 24 + dk / 2, cy: L.mia.cy, w: dk };
-    ST.L = L; F.geo(L); ST.el.style.setProperty('--w0', hw + 'px'); b.style.setProperty('--hh', hh + 'px'); b.classList.toggle('land', land);
+    ST.L = L; F.geo(L); ST.el.style.setProperty('--w0', hw + 'px'); b.style.setProperty('--hh', hh + 'px'); b.style.setProperty('--th', th + 'px'); b.classList.toggle('land', land);
     var rl = $('#tvRail'), pd = F.railPad ? F.railPad(L) : [dk + 16, dk + 16]; rl.style.cssText = 'left:' + L.rail.x + 'px;top:' + L.rail.y + 'px;width:' + L.rail.w + 'px;height:' + L.rail.h + 'px;padding:0 ' + (land ? 0 : pd[1]) + 'px 0 ' + (land ? 0 : pd[0]) + 'px'; $('#tvUltima').style.top = (th + 1) + 'px';
-    for (r = 1; r <= opp; r++) { var q = L.posti[r], e = $('#posto' + r); e.classList.toggle('solo', !!q.solo); e.style.cssText = q.solo ? 'left:18px;top:' + Math.max(4, 8 + dk * .7 - m / 2) + 'px;width:' + (W * .40) + 'px;--m:' + m + 'px' : 'left:' + (q.x - q.w / 2) + 'px;top:' + q.y + 'px;width:' + q.w + 'px;--m:' + m + 'px;--giu:' + (cw * 1.4 - m * .02 + 2) + 'px'; }
+    for (r = 1; r <= opp; r++) { var q = L.posti[r], e = $('#posto' + r); e.classList.toggle('solo', !!q.solo); e.style.cssText = q.solo ? 'left:18px;top:' + Math.max(4, 8 + dk * .7 - m / 2) + 'px;width:' + (W * .40) + 'px;--m:' + m + 'px' : 'left:' + (q.x - q.w / 2) + 'px;top:' + q.y + 'px;width:' + q.w + 'px;--m:' + m + 'px;--giu:' + (cw * 1.4 + m * .06 + 2) + 'px'; }
   }
 
   /* --- posizioni comuni --- */
@@ -2697,7 +2735,7 @@ var CT = CT_F();
     var x = L.cx + k * st + TV.scorri, u = (x - L.cx) / (L.w / 2), up = sel ? w * .22 : 0; return { x: x + u * up * .18, y: L.y + w * .16 + w * .7 + u * u * w * .17 - up, r: u * 10.5, s: sel ? 1.03 : 1, f: 0, l: sel ? .5 : 0 };
   }
   function posaOpp(r, i, n, scoperta) {
-    var q = ST.L.posti[r], k = i - (n - 1) / 2, w = q.cw, larg = q.solo ? (n > 5 ? Math.min(q.w - w, w * 4.2) : w * 2.5) : Math.min(q.w - w - 6, w * 2.6), sp = Math.min(w * (scoperta ? .62 : .5), (larg - w * .3) / Math.max(1, n - 1)), g = Math.min(8, 44 / Math.max(1, n));
+    var q = ST.L.posti[r], k = i - (n - 1) / 2, w = q.cw, larg = q.solo ? (n > 5 ? Math.min(q.w - w, w * 4.2) : w * 2.5) : Math.min(q.w - w - 6, q.lw - w, w * 2.6), sp = Math.min(w * (scoperta ? .62 : .5), (larg - w * .3) / Math.max(1, n - 1)), g = Math.min(8, 44 / Math.max(1, n));
     return { x: q.fx + k * sp, y: q.fy - k * k * w * Math.min(.05, .9 / (n * n)), r: -k * g, s: w / ST.w0, f: scoperta ? 0 : 180, l: 0 };
   }
   function posaMazzo() { var L = ST.L.deck, m = layers(TV.V.mazzo.length); return { x: L.cx - m * .35, y: L.cy - m * 1.25, r: L.r || 0, s: L.w / ST.w0, f: 180, l: 0 }; }
@@ -2795,10 +2833,15 @@ var CT = CT_F();
     var me = V.punti[TV.io]; return '<div class="cn tre"><small>' + esc(D.nome) + '</small><strong><i>' + (D.vite ? vite(me) : 'Tu ' + meno(me)) + '</i></strong></div><div class="riga2">' + t + '</div>';
   }
   function vite(k) { var h = '<span class="vite">'; for (var i = 0; i < Math.max(k, TV.V.opz.vite || 0); i++) h += '<i' + (i < k ? ' class="si"' : '') + '></i>'; return h + '</span>'; }
+  /* in due il nome sta accanto alle carte dell'altro: se è lungo si accorcia prima di finirci sotto */
+  function largoNome(n) {
+    var F = tvF(), q = ST.L.posti[1]; if (F.zonaOpp || F.posaOpp) return Math.round(ST.L.W * .4); n = Math.max(n, F.grande() ? 11 : 3); var a = posaOpp(1, 0, n, false);
+    return Math.max(q.m + 52, Math.round(Math.min(ST.L.W * .5, a.x - q.cw * .62 - 18)));
+  }
   function tvHud() {
     var b = $('#tv'); if (!b || !TV) return; var V = TV.V, F = tvF(), mio = tvMio(), r, att = V.fase === 'gioco' || V.fase === 'scelta' || V.fase === 'monte';
     b.dataset.t = !att ? 'no' : S.busy ? b.dataset.t || 'no' : V.turno === TV.io ? 'me' : 'op'; put('#tvCarta', tvPuntiHtml()); misBarre();
-    for (r = 1; r < V.n; r++) { var p = (TV.io + r) % V.n, e = $('#posto' + r); if (!e) continue; e.classList.toggle('tocca', att && V.turno === p); e.classList.toggle('fuori', !!((V.fuori && V.fuori[p]) || (TV.D.vite && V.punti[p] <= 0))); var x = rtTag(p) || (F.nota ? F.nota(p) : V.ns > 2 ? '<i>' + V.punti[p] + '</i>' : ''); if (V.turno === p && att && V.n === 2 && !x) x = '<span class="turnTag"><i></i>' + (TV.umani ? 'Sta giocando\u2026' : 'Sta pensando\u2026') + '</span>'; var em = $('.pn em', e); if (em._h !== x) { em._h = x; em.innerHTML = x; } }
+    for (r = 1; r < V.n; r++) { var p = (TV.io + r) % V.n, e = $('#posto' + r); if (!e) continue; e.classList.toggle('tocca', att && V.turno === p); if (V.n === 2 && ST.L) e.style.width = largoNome(V.mani[p].length) + 'px'; e.classList.toggle('fuori', !!((V.fuori && V.fuori[p]) || (TV.D.vite && V.punti[p] <= 0))); var x = rtTag(p) || (F.nota ? F.nota(p) : V.ns > 2 ? '<i>' + V.punti[p] + '</i>' : ''); if (V.turno === p && att && V.n === 2 && !x) x = '<span class="turnTag"><i></i>' + (TV.umani ? 'Sta giocando\u2026' : 'Sta pensando\u2026') + '</span>'; var em = $('.pn em', e); if (em._h !== x) { em._h = x; em.innerHTML = x; } }
     put('#tvStato', '<div class="line"><span>' + (S.busy ? TV.dico || '' : rtStato() || F.stato(mio)) + '</span></div>'); var fuoriIo = (V.fuori && V.fuori[TV.io]) || (TV.D.vite && V.punti[TV.io] <= 0); put('#tvAzioni', S.busy && !fuoriIo ? '' : F.azioni(mio) || ''); if (!S.busy) put('#tvUltima', F.ultima ? F.ultima() || '' : '');
   }
   function bulbo() { return '<button class="tool" data-act="tv-consiglio" aria-label="Suggerimento" title="Suggerimento">' + ic('lightbulb') + '</button>'; }
@@ -3212,7 +3255,7 @@ var CT = CT_F();
   function elencoGiochi() {
     var q = S.quanti, k = 0; return SEZIONI.map(function (z, i) {
       var L = FILA.filter(function (id) { return giocoSezione(id) === i && (!q || giocoPosti(id).indexOf(q) >= 0); }); if (!L.length) return '';
-      return '<section class="sezione"><h2>' + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + (k++) + '">' + ventaglio(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) ? '<em>in corso</em>' : '') + '</button>'; }).join('') + '</div></section>';
+      return '<section class="sezione p-' + PANNO_SEZ[i] + '"><h2>' + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + (k++) + '">' + ventaglio(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) ? '<em>in corso</em>' : '') + '</button>'; }).join('') + '</div></section>';
     }).join('');
   }
   function filtraGiochi(n) { S.quanti = n; $$('.filtro button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.n === n); }); $('.scaffale').classList.remove('fresh', 'first'); $('.elenco').innerHTML = elencoGiochi(); francesiPronte(); }
@@ -5780,7 +5823,7 @@ return schemi;
     if (!sg || sg.mode !== 'online') store('sbz-net', null);
     var ready = loadArt(), de = document.documentElement;
     ['panno', 'legno', 'bordo', 'dante', 'scopa'].forEach(function (k) { if (IMG[k]) de.style.setProperty('--' + k, 'url("' + IMG[k] + '")'); });
-    ready.then(function () { chatStart(); voceStart(); vmStart(); render(); updStart(); });
+    ready.then(function () { chatStart(); voceStart(); vmStart(); render(); updStart(); setTimeout(tingiPanni, 60); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.__sbz = { state: function () { return G; }, ui: S, render: render, net: function () { return N; }, lobby: function () { return LB; }, scene: ST, work: WK, tv: function () { return TV; }, rt: function () { return RT; }, nuova: tvNuova, consiglio: tvConsiglio, mossa: tvMossa, chat: function () { return CH; } }; window.SB = SB; window.CT = CT;
