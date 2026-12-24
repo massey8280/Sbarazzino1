@@ -1,7 +1,7 @@
 {
- "v": 270,
- "nome": "2.7.0",
- "file": "sbarazzino-270.json",
+ "v": 280,
+ "nome": "2.8.0",
+ "file": "sbarazzino-280.json",
  "shell": 2,
- "note": "Quattro giochi nuovi: i solitari Klondike e Piramide, otto americano e presidente."
+ "note": "Tre giochi nuovi: uomo nero, pinnacola e canasta. La schermata iniziale ha le categorie nuove, con i giochi di famiglia tutti insieme."
 }
