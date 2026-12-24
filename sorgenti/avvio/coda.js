@@ -34,7 +34,7 @@
     return json(BASE + 'versione.json').then(function (m) {
       UP.last = Date.now(); put('sbz-up-last', UP.last);
       var v = m && m.v | 0; UP.latest = v;
-      if (!(v > UP.v)) { set(UP.ready ? 'ready' : 'current'); return; }
+      if (!(v > UP.v)) { again = 0; set(UP.ready ? 'ready' : 'current'); return; }
       if (UP.ready && UP.ready.v === v) { set('ready'); return; }
       if (st.bad.indexOf(v) >= 0) { set('bad'); return; }
       if ((m.shell | 0) > BUILT.shell) { set('apk'); return; }
@@ -45,9 +45,8 @@
         var rec = { v: b.v, nome: b.nome, js: b.js, css: b.css, note: String(m.note || '').slice(0, 300) }, cur = get('sbz-up');
         if (good(cur) && st.ok === cur.v) put('sbz-up-prev', cur);          // tengo l'ultima che funzionava
         if (!put('sbz-up', rec)) { put('sbz-up-prev', null); if (!put('sbz-up', rec)) throw new Error('spazio'); }
-        UP.ready = { v: b.v, nome: b.nome, note: rec.note }; set('ready');
+        UP.ready = { v: b.v, nome: b.nome, note: rec.note }; again = 0; set('ready');
       });
-      again = 0;
     }).catch(function (e) {
       set('error', (e && e.message) || 'rete');
       if (again++ < 3) setTimeout(UP.check, 45000 * again);          // riprovo da solo: 45 s, 90 s, poi 135 s

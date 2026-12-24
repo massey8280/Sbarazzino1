@@ -1,7 +1,7 @@
 {
- "v": 250,
- "nome": "2.5.0",
- "file": "sbarazzino-250.json",
+ "v": 260,
+ "nome": "2.6.0",
+ "file": "sbarazzino-260.json",
  "shell": 2,
- "note": "Sette giochi nuovi: briscola in cinque, bestia, cirulla, ramino, sette e mezzo, cucù e asino. E culometro e bravurometro in tutti i giochi."
+ "note": "Sei giochi nuovi: tombola, mercante in fiera, dubito, cinquecento, terziglio e camicia. Tovaglie colorate per ogni famiglia di giochi, e tante correzioni al gioco online e agli schermi piccoli."
 }
