@@ -556,6 +556,85 @@ var CT_F = function () {
     return spartisci(ignote, posti, null, rnd) || best;
   }
 
+  /* ========== culo e bravura, per qualsiasi gioco ==========
+     Non toccano la partita: guardano soltanto. Tutto è in punti della mano, come distacco dalla media degli altri.
+     Bravura: ogni mossa è confrontata con quella di un giocatore attento, su tante distribuzioni compatibili con ciò che vedeva chi l'ha fatta
+     (le carte coperte non contano: una scelta giusta andata male resta giusta). Culo: ciò che resta del risultato, tolte le scelte e il vantaggio del posto.
+     Un gioco nuovo li ha senza scrivere altro se ha campiona, finisci e svelta (o rif) e se in ris.tot più alto è meglio; altrimenti si aggiunge scarto.
+     Dove le mani finte sarebbero troppo lente (scala 40, burraco, machiavelli) ci sono stima e perdita, tarate con strumenti/taratura.js. */
+  var MIS = {};
+  function esito(G) { var D = GIOCHI[G.g], z = MIS[G.g]; return z && z.scarto ? z.scarto(G) : D.scarto ? D.scarto(G) : G.ris.tot.map(function (x) { return D.inverso ? -x : x; }); }
+  function distacchi(x, att) { var n = 0, s = 0; x.forEach(function (v, i) { if (!att || att[i]) { n++; s += v; } }); return x.map(function (v, i) { return att && !att[i] || n < 2 ? 0 : v - (s - v) / (n - 1); }); }
+  function inGioco(G) { var a = zeri(G.ns); G.mani.forEach(function (h, p) { if (h.length) a[G.sq[p]] = 1; }); return a; }
+  function riferimento(D, V, p) { var f = function () { return .5; }, a; if (D.rif) return D.rif(V, p); if (V.fase === 'scelta' && D.semeForte) return { t: 'briscola', s: D.semeForte(V, p) }; a = D.svelta ? D.svelta(V, p, f) : D.ia(V, p, 1, f); return typeof a === 'number' ? { t: 'gioca', c: a } : a; }
+  function firma(a) { var o = {}; Object.keys(a).sort().forEach(function (k) { var x = a[k]; if (x == null || (k === 's' && a.t === 'gioca') || (Array.isArray(x) && !x.length)) return; o[k] = Array.isArray(x) && typeof x[0] === 'number' ? chiave(x) : x; }); return JSON.stringify(o); }
+  function simula(D) { return !!(D.campiona && D.finisci); }
+  function unitaDi(D) { return (MIS[D.id] && MIS[D.id].unita) || D.unita || 'punti'; }
+  /* j = { k:'base', G } vantaggio del posto e quanto oscilla una mano, oppure { k:'mossa', g, V, p, a, v } quanto vale la mossa a rispetto al riferimento (v: serve anche il valore della mano) */
+  function misura(j, rnd) {
+    rnd = rnd || Math.random; var D = GIOCHI[j.k === 'base' ? j.G.g : j.g], z = MIS[D.id], R = { fatto: false, r: null, n: 0 }, t = 0, ns, i, giri = 0;
+    if (j.k === 'base') {
+      ns = j.G.ns; var att = inGioco(j.G), s1 = zeri(ns), s2 = zeri(ns), sd = z && z.sd; if (sd || !D.finisci) { R.fatto = true; sd = sd ? sd[j.G.n] || sd[2] : 0; R.r = { b: zeri(ns), sd: zeri(ns).map(function () { return sd; }), a: att }; return R; }
+      R.passo = function (ms) {
+        var fine = Date.now() + ms; do {
+          var W = copia(j.G), ok = false; W.round = Math.max(1, j.G.round - 1); for (i = 0; i < 4 * W.n && !ok; i++) { W = copia(j.G); W.round = Math.max(1, j.G.round - 1); W.mz = W.sce = i % W.n; D.mano(W, rnd); ok = W.mz === j.G.mz && W.turno === j.G.turno; }      /* stesse carte da dare, stesso mazziere */
+          giri++; try { if (!ok) throw 0; D.finisci(W, rnd); var d = distacchi(esito(W), att); for (i = 0; i < ns; i++) { s1[i] += d[i]; s2[i] += d[i] * d[i]; } R.n++; } catch (e) { }
+        } while (Date.now() < fine && giri < 400); t += ms; if (giri < 400 && t < 1500) return R;
+        R.fatto = true; R.r = { b: s1.map(function (x) { return R.n ? x / R.n : 0; }), sd: s2.map(function (x, i) { return R.n > 9 ? Math.sqrt(Math.max(0, x / R.n - s1[i] * s1[i] / R.n / R.n)) : 0; }), a: att }; return R;
+      }; return R;
+    }
+    var V = j.V, p = j.p, me = V.sq[p];
+    if (z && z.perdita) { R.fatto = true; R.r = { k: -z.perdita(D, V, p, j.a), v: j.v && z.stima ? z.stima(D, V, p) : null }; return R; }
+    if (!simula(D)) { R.fatto = true; R.r = { k: 0, v: null }; return R; }
+    var rif = riferimento(D, V, p), pari = firma(rif) === firma(j.a), sv = 0, sk = 0, sk2 = 0, vivi = inGioco(V); if (pari && !j.v) { R.fatto = true; R.r = { k: 0, v: null }; return R; } if (!vivi[me]) vivi[me] = 1; if (j.att) vivi = j.att;
+    function prova(W, a) { var g = copia(W); D.fai(g, p, copia(a), rnd, true); D.finisci(g, rnd); return distacchi(esito(g), vivi)[me]; }
+    R.passo = function (ms) {
+      var fine = Date.now() + ms, max = pari ? 160 : 400; do { giri++; try { var W = D.campiona(V, p, rnd), a = prova(W, rif), b = pari ? a : prova(W, j.a); sv += a; sk += b - a; sk2 += (b - a) * (b - a); R.n++; } catch (e) { R.err = String(e && e.message || e); } } while (Date.now() < fine && giri < max); t += ms; if (giri < max && t < 1000) return R;
+      R.fatto = true; var m = R.n ? sk / R.n : 0, er = R.n > 1 ? Math.max(0, sk2 / R.n - m * m) / R.n : 0; R.r = { k: m ? m * Math.max(0, 1 - er / (m * m)) : 0, v: R.n ? sv / R.n : null }; return R;      /* le differenze più piccole dell'errore di stima non contano */
+    }; return R;
+  }
+  /* i conti di una mano finita: d esito per parte, ks somma delle mosse per parte, b { b, sd, a } */
+  function bilancio(d, ks, b) { var dd = distacchi(d, b.a), k = distacchi(ks, b.a); return { d: dd, k: k, l: dd.map(function (x, i) { return b.a[i] ? x - b.b[i] - k[i] : 0; }), sd: b.sd, a: b.a }; }
+  MIS.briscola = { scarto: function (G) { return G.ris.righe[0].v; } };
+  MIS.rubamazzo = { scarto: function (G) { return G.ris.righe[0].v; }, unita: 'carte' };
+  MIS.petrangola = { unita: 'vite' };
+  /* giochi lunghi: 'segni' sono ciò che si vede prima di giocare, 'errori' ciò che la mossa ha lasciato per strada; i pesi stanno in S ed E, per numero di giocatori */
+  function lungo(o) {
+    function pesa(w, x) { var s = 0; for (var i = 0; i < x.length; i++) s += (w[i] || 0) * x[i]; return s; }
+    o.stima = function (D, V, p) { var w = o.S[V.n]; return w ? pesa(w, o.segni(D, V, p)) : null; };
+    o.perdita = function (D, V, p, a) { var w = o.E[V.n]; return w ? Math.max(0, pesa(w, o.errori(D, V, p, a))) : 0; }; return o;
+  }
+  function altri(V, p, f) { var s = 0, n = 0; V.mani.forEach(function (h, q) { if (V.sq[q] !== V.sq[p] && !(V.fuori && V.fuori[q])) { s += f(q); n++; } }); return n ? s / n : 0; }
+  var FERMO = function () { return .5; };
+  MIS.scala40 = lungo({
+    scarto: function (G) { return G.ris.tot.map(function (x) { return -x; }); },
+    segni: function (D, V, p) {
+      var h = V.mani[p], c = D.componi(h, function (pn, n, ju, resto) { return -resto; }, 2500), j = h.filter(D.jolly).length, u = 0, ap = V.aperto[p] ? 1 : 0, al = altri(V, p, function (q) { return V.aperto[q] ? 1 : 0; }), cl = c.punti >= 40 ? 1 : 0; c.resto.forEach(function (x) { if (!D.jolly(x)) u += D._utile(V, p, x, h); });
+      var r = somma(c.resto.map(D.inMano)); return [1, r / 10, ap, al, ap ? 0 : Math.min(40, c.punti) / 10, j, u / 10, altri(V, p, function (q) { return V.mani[q].length; }) - h.length, al * r / 10, cl];
+    },
+    errori: function (D, V, p, a) {
+      if (!a) return [0, 0, 0]; var r = D.ia(V, p, 2, FERMO), h = V.mani[p]; if (a.t === 'pesca') return [0, 0, r.t === 'pesca' && r.da !== a.da ? 1 : 0]; if (a.t !== 'scarta') return [0, 0, 0];
+      if (r.t !== 'scarta') return [0, 1, 0]; if (r.c === a.c) return [0, 0, 0]; function v(c) { return D.inMano(c) * (V.aperto.some(Boolean) ? .34 : .16) - D._utile(V, p, c, h); } return [Math.min(20, Math.max(0, v(r.c) - v(a.c))) / 10, 0, 0];
+    }, S: { 2: [-2.23, -1.87, 0.29, 4.8, 4.82, 0.128, 1.27, 3.5, 0.522, 2.6], 3: [-6.62, -2.07, 9.27, 2.06, 7.23, 0.96, 1.72, 3.9, 0.35, 2.37], 4: [-10, -2.3, 20.5, -3.23, 8.81, 2.11, 2.25, 3.65, 0.134, 4.36] }, E: { 2: [10.1, 0, 0], 3: [17.3, 0, 0], 4: [21, 0, 0] }, sd: { 2: 33.2, 3: 35.1, 4: 37.2 }
+  });
+  MIS.burraco = lungo({
+    segni: function (D, V, p) {
+      var q = V.sq[p], o = [1, 0, 0, 0, 0, 0, 0, 0], h = V.mani[p], m = 0; V.giochi.forEach(function (g) { var k = g.q === q ? 1 : -1, L = g.c.length, z = D.tipo(g, V.opz); o[1] += k * (somma(g.c.map(D.val)) + z) / 100; if (!z) { if (L >= 5) o[2] += k; else o[3] += k; } });
+      h.forEach(function (c) { if (D.matta(c)) m++; }); o[4] = m; o[5] = V.preso[q] - V.preso[1 - q]; o[6] = (altri(V, p, function (x) { return V.mani[x].length; }) - h.length) / 5; o[7] = (D.burrachi(V, q) ? 1 : 0) - (D.burrachi(V, 1 - q) ? 1 : 0); o.push(D._rende(V, p, h, []).v / 100, h.length / 10); return o;
+    },
+    errori: function (D, V, p, a) {
+      if (!a) return [0, 0, 0]; var r = D.ia(V, p, 2, FERMO), h = V.mani[p]; if (a.t === 'pesca') return [0, 0, r.t === 'pesca' && r.da !== a.da ? 1 : 0]; if (a.t !== 'scarta') return [0, 0, 0];
+      if (r.t !== 'scarta') return [0, 1, 0]; if (r.c === a.c) return [0, 0, 0]; function v(c) { return -D._tiene(V, p, c, h) - D._regala(V, p, c, 2, D.K); } return [Math.min(60, Math.max(0, v(r.c) - v(a.c))) / 10, 0, 0];
+    }, S: { 2: [15.5, 64.1, 84.3, 26.1, -3.88, -246, -189, 288, -38.3, 27.8], 4: [38.8, 97.9, 31.3, 9.89, -1.23, 26, -48.4, 94.1, 139, -174] }, E: { 2: [8.64, 0, 17.5], 4: [25.4, 8.16, 2.75] }, sd: { 2: 601, 4: 396 }
+  });
+  MIS.machiavelli = lungo({
+    unita: 'carte', scarto: function (G) { return G.mani.map(function (h) { return -h.length; }); },
+    segni: function (D, V, p) { var h = V.mani[p], j = h.filter(jolly).length; return [1, altri(V, p, function (q) { return V.mani[q].length; }) - h.length, j, h.length / 10, Math.min(12, V.giochi.length) / 10]; },
+    errori: function (D, V, p, a) {                                                        /* carte che si potevano calare e sono rimaste in mano */
+      if (!a) return [0]; var r = D.migliore(V, p), n = 0, su = {}; if (!r) return [0]; if (a.t === 'tavolo') { V.giochi.forEach(function (g) { g.forEach(function (c) { su[c] = 1; }); }); a.g.forEach(function (g) { g.forEach(function (c) { if (!su[c]) n++; }); }); } return [Math.max(0, r.n - n)];
+    }, S: { 2: [0.918, 0.235, 1.96, -1.05, -0.576], 3: [-0.0215, 0.345, 2.57, -0.613, 0.26], 4: [-0.0792, 0.383, 1.79, -0.26, 0.237] }, E: { 2: [0.0451], 3: [0.0721], 4: [0.101] }, sd: { 2: 3.09, 3: 2.82, 4: 2.6 }
+  });
+
   /* ========== giochi di presa: briscola, tressette, marafone, traversone ========== */
   var PB = { 0: 11, 2: 10, 12: 4, 11: 3, 10: 2 }, FB = { 0: 10, 2: 9, 12: 8, 11: 7, 10: 6, 6: 5, 5: 4, 4: 3, 3: 2, 1: 1 };
   var PT = { 0: 3, 1: 1, 2: 1, 10: 1, 11: 1, 12: 1 }, FT = { 2: 10, 1: 9, 0: 8, 12: 7, 11: 6, 10: 5, 6: 4, 5: 3, 4: 2, 3: 1 };
@@ -1450,7 +1529,7 @@ var CT_F = function () {
   });
 
   return {
-    giochi: GIOCHI, ordine: ORDINE, IT: IT, FR: FR, sm: sm, rg: rg, vl: vl, nomeCarta: nomeCarta, mescola: mescola, copia: copia, Cerca: Cerca, scegli: scegli, somma: somma, primiera: primiera, vale31: vale31, p31: p31,
+    giochi: GIOCHI, ordine: ORDINE, IT: IT, FR: FR, sm: sm, rg: rg, vl: vl, nomeCarta: nomeCarta, mescola: mescola, copia: copia, Cerca: Cerca, scegli: scegli, somma: somma, primiera: primiera, vale31: vale31, p31: p31, misura: misura, bilancio: bilancio, esito: esito, distacchi: distacchi, inGioco: inGioco, unitaDi: unitaDi, riferimento: riferimento, MIS: MIS,
     nuova: function (id, o, rnd) { return GIOCHI[id].nuova(o, rnd); }
   };
 };
@@ -1616,6 +1695,8 @@ var CT = CT_F();
         if (j.k === 'luck') {
           j.o.step(40);
           if (j.o.done) { out({ id: id, fin: true, post: j.o.post, pre: j.o.pre, luck: j.o.luck }); delete jobs[id]; order.shift(); }
+        } else if (j.k === 'mis') {
+          if (!j.o.fatto) j.o.passo(40); if (j.o.fatto) { out({ id: id, fin: true, r: j.o.r }); delete jobs[id]; order.shift(); }
         } else if (j.k === 'expert') {
           j.o.step(40);
           var el = t0 - j.t0, end = j.o.done || (j.o.n >= 150 && el > 1500) || j.o.n >= 4000 || el > 5000;
@@ -1634,7 +1715,8 @@ var CT = CT_F();
         if (m.k === 'ctc') {                                 /* consiglio: le mosse in ordine, con quanto rendono */
           var D = CT.giochi[m.g], R = D.campiona && !(D.niente && D.niente(m.v, m.p)) ? CT.Cerca(D, m.v, m.p) : null; if (R && R.righe.length > 1) { R.passo(m.ms); var l = R.migliori().slice(0, 4); out({ id: m.id, fin: true, n: R.n, a: D.rifinisci ? D.rifinisci(m.v, m.p, l[0].a, Math.random) : l[0].a, righe: l }); } else out({ id: m.id, fin: true, n: 0, a: D.ia(m.v, m.p, 2, Math.random) }); return;
         }
-        if (m.k === 'luck') jobs[m.id] = { k: 'luck', o: SB.luckDeal(m.s, { n: m.n }) };
+        if (m.k === 'mis') jobs[m.id] = { k: 'mis', o: CT.misura(m.j) };
+        else if (m.k === 'luck') jobs[m.id] = { k: 'luck', o: SB.luckDeal(m.s, { n: m.n }) };
         else if (m.k === 'expert') jobs[m.id] = { k: 'expert', o: SB.expert(m.g, m.me), t0: Date.now(), last: 0 };
         if (m.k === 'expert') order.unshift(m.id); else order.push(m.id);          /* il consiglio passa davanti ai conti del culometro */
         kick();
@@ -2301,7 +2383,7 @@ var CT = CT_F();
     return '<div class="posto" data-p="' + p + '" id="posto' + r + '"><span class="medal' + (rt ? ' rt' : '') + '"' + (rt ? ' style="background-image:url(' + IMG[rt] + ')"' : '') + ' aria-hidden="true">' + (rt ? '' : esc(nm.charAt(0).toUpperCase())) + '</span><span class="pn"><b>' + esc(nm) + '</b><em></em></span></div>';
   }
   function tvCostruisci() {
-    var h = '<header class="inGame' + classeTesta() + '"><button class="icon" data-act="tv-menu" aria-label="Menu della partita">' + ic('menu') + '</button><button type="button" class="culoTop punti" data-act="tv-punti" id="tvCarta"></button>' + bottoniTavolo() + '</header>' +
+    var h = '<header class="inGame' + classeTesta() + '"><button class="icon" data-act="tv-menu" aria-label="Menu della partita">' + ic('menu') + '</button><button type="button" class="culoTop punti" data-act="tv-punti"><div id="tvCarta"></div><div id="tvMis">' + misBarraHtml() + '</div></button>' + bottoniTavolo() + '</header>' +
       '<main class="sboard tv f-' + TV.D.fam + voceClasse() + '" id="tv"><div class="cloth" aria-hidden="true"></div><div class="lamp" aria-hidden="true"></div><div id="tvPosti"></div><p class="last" id="tvUltima"></p>' +
       '<div class="rail" id="tvRail"><div class="sstatus" role="status" id="tvStato"></div><div class="sactions" id="tvAzioni"></div></div><i class="ombraMano"></i><div class="fxl" id="fx0" aria-hidden="true"></div><div class="stage" id="stage"></div><div class="fxl" id="fx" aria-hidden="true"></div>' + voceAngolo() + '</main>';
     root.innerHTML = shell(true, h); var q = ''; for (var r = 1; r < TV.V.n; r++) q += tvPosto(r); $('#tvPosti').innerHTML = q;
@@ -2435,7 +2517,7 @@ var CT = CT_F();
   function vite(k) { var h = '<span class="vite">'; for (var i = 0; i < Math.max(k, TV.V.opz.vite || 0); i++) h += '<i' + (i < k ? ' class="si"' : '') + '></i>'; return h + '</span>'; }
   function tvHud() {
     var b = $('#tv'); if (!b || !TV) return; var V = TV.V, F = tvF(), mio = tvMio(), r, att = V.fase === 'gioco' || V.fase === 'scelta' || V.fase === 'monte';
-    b.dataset.t = !att ? 'no' : S.busy ? b.dataset.t || 'no' : V.turno === TV.io ? 'me' : 'op'; put('#tvCarta', tvPuntiHtml());
+    b.dataset.t = !att ? 'no' : S.busy ? b.dataset.t || 'no' : V.turno === TV.io ? 'me' : 'op'; put('#tvCarta', tvPuntiHtml()); misBarre();
     for (r = 1; r < V.n; r++) { var p = (TV.io + r) % V.n, e = $('#posto' + r); if (!e) continue; e.classList.toggle('tocca', att && V.turno === p); e.classList.toggle('fuori', (V.fuori && V.fuori[p]) || (TV.D.fam === 'monte' && V.punti[p] <= 0)); var x = rtTag(p) || (F.nota ? F.nota(p) : V.ns > 2 ? '<i>' + V.punti[p] + '</i>' : ''); if (V.turno === p && att && V.n === 2 && !x) x = '<span class="turnTag"><i></i>' + (TV.umani ? 'Sta giocando\u2026' : 'Sta pensando\u2026') + '</span>'; var em = $('.pn em', e); if (em._h !== x) { em._h = x; em.innerHTML = x; } }
     put('#tvStato', '<div class="line"><span>' + (S.busy ? TV.dico || '' : rtStato() || F.stato(mio)) + '</span></div>'); var fuoriIo = (V.fuori && V.fuori[TV.io]) || (TV.D.fam === 'monte' && V.punti[TV.io] <= 0); put('#tvAzioni', S.busy && !fuoriIo ? '' : F.azioni(mio) || ''); if (!S.busy) put('#tvUltima', F.ultima ? F.ultima() || '' : '');
   }
@@ -2673,7 +2755,7 @@ var CT = CT_F();
   function francesiPronte() { mazzoFr().then(function () { $$('[data-fr]').forEach(function (e) { var c = +e.dataset.fr, im = e.firstChild; if (im) im.src = srcCarta(c, 'fr'); e.removeAttribute('data-fr'); }); }); }
   function inCasa() { return S.view === 'home' || S.view === 'scheda'; }
   function testata(indietro, id) {
-    return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + (id === 'sbarazzino' ? '<button class="quiet" data-act="culo">' + ic('clover', 19) + 'Culometro</button>' : '') : chatBtn('*')) + soundBtn() + '</div></header>';
+    return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + '<button class="quiet" data-act="culo" data-g="' + id + '">' + ic('clover', 19) + 'Culometro</button>' : chatBtn('*')) + soundBtn() + '</div></header>';
   }
   function renderScaffale() {
     var first = !S.opened, fresh = S.shown !== 'home', h, k = 0, ult = null; S.opened = true;
@@ -3283,9 +3365,10 @@ return schemi;
   function tvNuova(id, o) {
     var D = CT.giochi[id], G, nomi = [P.name || 'Tu'].concat(NOMI_AI[o.n - 1]); G = D.nuova({ n: o.n, opz: o.opz, lv: o.lv, nomi: nomi, mz: o.mz == null ? Math.floor(Math.random() * o.n) : o.mz }, Math.random); G.modo = 'ai'; tvApri(id, G, 0); tvSalva(); return tvMostraMano();
   }
-  function tvApri(id, G, io, V) { clearTimeout(S.aiT); S.run++; S.busy = false; TV = { id: id, D: CT.giochi[id], G: G, V: V || CT.giochi[id].vista(G, io), io: io, sel: {}, boz: null, ordine: null, volanti: [], pile: {}, umani: null, scorri: 0 }; S.view = 'tavolo'; }
+  function tvApri(id, G, io, V) { clearTimeout(S.aiT); S.run++; S.busy = false; TV = { id: id, D: CT.giochi[id], G: G, V: V || CT.giochi[id].vista(G, io), io: io, sel: {}, boz: null, ordine: null, volanti: [], pile: {}, umani: null, scorri: 0 }; S.view = 'tavolo'; misApri(); }
   function tvSalva() { if (TV && TV.G && !TV.rete) store('cit-' + TV.id, TV.G.fase === 'partita' ? null : TV.G); }
   async function tvMostraMano() {
+    misInizio();
     var r, prep = TV.D.mazzo === 'fr' ? mazzoFr() : null; TV.daDare = true; TV.sel = {}; TV.sel2 = {}; TV.boz = null; TV.ordine = null; TV.nuova = null; TV.dico = 'Mano ' + TV.V.round + (TV.V.mz === TV.io ? ': dai le carte tu' : ': d\u00e0 le carte <b>' + esc(tvNome(TV.V.mz)) + '</b>'); closeDialogs();
     ST.who = ''; S.busy = true; tvCostruisci(); r = S.run; S.busy = true; ST.who = 'tv' + TV.io + TV.id + TV.V.n; if (TV.D.fam === 'prese' && !TV.D.tallone(TV.V.n)) { ST.L.deck = { cx: ST.L.px, cy: ST.L.py, w: ST.L.ct * .8 }; } tvHud(); tvPile(); if (prep) { await prep; if (r !== S.run) return; }
     try { if (!reduce.matches) { var vero = TV.V.mazzo; TV.V.mazzo = CT.giochi[TV.id].mazzo === 'fr' ? new Array(70).fill(-1) : new Array(40).fill(-1); tvPile(); await tvMescola(); if (r !== S.run) return; TV.V.mazzo = vero; await tvDai(); } } catch (e) { S.err = String(e && e.stack || e); if (window.console) console.error(e); }
@@ -3297,8 +3380,8 @@ return schemi;
   /* la mia mossa: subito se tengo io il mazzo, altrimenti la mando a chi ce l'ha */
   function tvMossa(a) { if (!TV) return; if (TV.G) tvFai(TV.io, a); else tvManda(a); }
   async function tvFai(p, a) {
-    if (!TV || S.busy) return; var ev; try { ev = TV.D.fai(TV.G, p, a, Math.random); } catch (e) { if (p === TV.io) { toast(esc(e.message)); tvRender(); } else if (window.console) console.error(e); return false; }
-    if (TV.rete) reteAnnuncia(ev); tvSalva(); await tvAnima(ev.map(function (e) { return TV.D.maschera(e, TV.io); }), TV.D.vista(TV.G, TV.io)); return true;
+    if (!TV || S.busy) return; var ev, mis = misPrima(p, a); try { ev = TV.D.fai(TV.G, p, a, Math.random); } catch (e) { if (p === TV.io) { toast(esc(e.message)); tvRender(); } else if (window.console) console.error(e); return false; }
+    misMossa(mis); if (TV.rete) reteAnnuncia(ev); tvSalva(); await tvAnima(ev.map(function (e) { return TV.D.maschera(e, TV.io); }), TV.D.vista(TV.G, TV.io)); return true;
   }
   async function tvAnima(ev, dopo) {
     var r = S.run, F = tvF(), t = TV; S.busy = true; S.fast = 1; if (!F.tieniSel) TV.sel = {}; TV.nuova = null; TV.volanti = []; TV.dico = ''; tvHud();
@@ -3344,8 +3427,8 @@ return schemi;
     if (R.cosa === 'mani') t = R.pari ? 'Pari: la mano non va a nessuno.' : (R.chi === V.sq[TV.io] ? (V.cop ? 'Mano nostra.' : 'La mano \u00e8 tua.') : 'La mano va a ' + (V.cop ? 'loro' : esc(tvNomeS(R.chi))) + '.') + (V.opz.mani > 1 ? ' Vince chi ne fa ' + V.opz.mani + '.' : ''); else if (F.frase) t = F.frase(R); else if (R.capp >= 0) t = 'Cappotto: ' + (R.capp === TV.io ? 'hai preso tutto tu, 11 punti agli altri!' : esc(tvNomeS(R.capp)) + ' ha preso tutto, 11 punti agli altri.');
     var gara = V.ns === 2 && V.opz.target ? '<div class="races">' + o.map(function (s) { return tvGara(tvNomeS(s), V.punti[s], V.punti[s] - R.tot[s], V.opz.target); }).join('') + '</div>' : V.ns === 2 && R.cosa === 'mani' && V.opz.mani > 1 ? '<div class="races">' + o.map(function (s) { return tvGara(tvNomeS(s), V.punti[s], V.punti[s] - R.tot[s], V.opz.mani); }).join('') + '</div>' : '';
     beep('stamp', 300); var d = dialog({
-      title: end ? 'Ultima mano' : 'Mano ' + V.round, locked: true, cls: 'sheet' + (V.ns > 2 ? ' larga' : ''), body: corpo + gara + (t ? '<p class="fine">' + t + '</p>' : '') + '<button class="btn gold" data-a="next">' + (end ? ic('crown') + 'Vedi il risultato' : 'Prossima mano') + '</button>',
-      onClick: function (e, dd, close) { if (!e.target.closest('[data-a="next"]')) return; if (TV.rete && !end) { retePronto(); return; } close(); tvAvanti(); }
+      title: end ? 'Ultima mano' : 'Mano ' + V.round, locked: true, cls: 'sheet' + (V.ns > 2 ? ' larga' : ''), body: corpo + misRiga() + gara + (t ? '<p class="fine">' + t + '</p>' : '') + '<button class="btn gold" data-a="next">' + (end ? ic('crown') + 'Vedi il risultato' : 'Prossima mano') + '</button>',
+      onClick: function (e, dd, close) { if (e.target.closest('[data-a="culo"]')) { culoApri(); return; } if (!e.target.closest('[data-a="next"]')) return; if (TV.rete && !end) { retePronto(); return; } close(); tvAvanti(); }
     }); tastiFoglio(d); if (TV.rete) reteProntiUi(d);
   }
   function tvGara(n, ora, era, su) { return '<div class="race"><span>' + esc(n) + '</span><i><i style="--was:' + clamp(era / su, 0, 1).toFixed(3) + ';--now:' + clamp(ora / su, 0, 1).toFixed(3) + '"></i></i><b>' + ora + '</b></div>'; }
@@ -3357,7 +3440,7 @@ return schemi;
     var V = TV.V, D = TV.D, si = V.vince === V.sq[TV.io], fresh = S.shown !== 'tvfine', w = V.cop ? V.sq.indexOf(V.vince) : V.vince, nm = V.nomi[w], rt = !V.cop && RITRATTI[nm] && !(TV.umani && TV.umani[w]), cl = V.nomi.map(function (_, p) { return p; }), car = SCAFFALE[TV.id].carte; if (V.cop) cl = null; else cl.sort(function (a, b) { return a === V.vince ? -1 : b === V.vince ? 1 : D.inverso || TV.id === 'scala40' ? V.punti[a] - V.punti[b] : V.punti[b] - V.punti[a]; });
     var h = testata(true, TV.id) + '<div class="center ending' + (si ? ' won' : '') + (fresh ? ' fresh' : '') + '"><div class="narrow"><div class="victory" aria-hidden="true">' + (si || !rt ? [1, 3, 2].map(function (i) { return '<span class="card">' + faccia(car[i], D.mazzo, D.asso) + '</span>'; }).join('') : '<span class="medal rt" style="background-image:url(' + IMG[RITRATTI[nm]] + ')"></span>') + '</div><h1>' + (si ? (V.cop ? 'Abbiamo vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : esc(nm) + ' vince') + '</h1>';
     if (V.ns === 2 && D.fam !== 'monte') { var o = tvOrdS(); h += '<div class="score paper"><div>' + esc(tvNomeS(o[0])) + '</div><strong>' + V.punti[o[0]] + ' \u2013 ' + V.punti[o[1]] + '</strong><div>' + esc(tvNomeS(o[1])) + '</div></div>'; } else if (cl) h += '<ol class="classifica paper">' + cl.map(function (p) { return '<li' + (p === TV.io ? ' class="io"' : '') + '><span>' + esc(p === TV.io ? 'Tu' : V.nomi[p]) + '</span><b>' + (D.fam === 'monte' ? (V.punti[p] > 0 ? vite(V.punti[p]) : 'fuori') : V.punti[p]) + '</b></li>'; }).join('') + '</ol>';
-    var st = load('cit-stat', {})[TV.id]; return h + '<p class="fine">' + esc(D.nome) + ', ' + V.round + (V.round === 1 ? ' mano.' : ' mani.') + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div></div>';
+    var st = load('cit-stat', {})[TV.id]; return h + '<p class="fine">' + esc(D.nome) + ', ' + V.round + (V.round === 1 ? ' mano.' : ' mani.') + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + misLinea() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div></div>';
   }
   function tvFine() { var fresh = S.shown !== 'tvfine', si = TV.V.vince === TV.V.sq[TV.io]; root.innerHTML = shell(false, tvFineHtml()); if (fresh) { if (si) { confetti($('.shell')); beep('win'); buzz([30, 60, 30]); } else beep('sad'); } }
 
@@ -3365,8 +3448,8 @@ return schemi;
   function tvMenu() {
     var V = TV.V, D = TV.D; dialog({
       title: esc(D.nome), body: '<p class="fine">' + V.n + ' giocatori' + (V.cop ? ' a coppie' : '') + (TV.umani ? ', online' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + suoniMenu() +
-        '<div class="list"><button data-a="regole">' + ic('book-open') + 'Regole</button><button data-a="home">' + ic('pause') + (TV.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button data-a="via">' + ic('flag') + 'Abbandona la partita</button></div>' + (TV.rete ? '' : '<p class="fine">La partita resta salvata: la riprendi dalla pagina del gioco.</p>'),
-      onClick: function (e, d, close) { if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: la partita si chiude'; a.classList.add('red'); } }
+        '<div class="list"><button data-a="regole">' + ic('book-open') + 'Regole</button><button data-a="culo">' + ic('clover') + 'Culometro</button><button data-a="home">' + ic('pause') + (TV.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button data-a="via">' + ic('flag') + 'Abbandona la partita</button></div>' + (TV.rete ? '' : '<p class="fine">La partita resta salvata: la riprendi dalla pagina del gioco.</p>'),
+      onClick: function (e, d, close) { if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'culo') { close(); culoApri(); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: la partita si chiude'; a.classList.add('red'); } }
     });
   }
   function tvOpzTesto(D, z) { var t = []; D.opzioni.forEach(function (q) { if (q.tipo === 'si') { if (z[q.k]) t.push(q.nome.toLowerCase()); } else if (q.k !== 'mani' || z[q.k] > 1) t.push(q.nome.toLowerCase() + ': ' + z[q.k]); }); return t.length ? t.join(', ').replace(/^./, function (c) { return c.toUpperCase(); }) + '.' : ''; }
@@ -3391,7 +3474,7 @@ return schemi;
     if (d.modo === 'premuto') S.noClick = performance.now() + 400; if (d.modo || e.type === 'pointercancel') return; S.noClick = performance.now() + 60; if (S.busy) return; if (d.pila != null) { if (F.pilaTocca) F.pilaTocca(d.pila); } else if (d.k != null && ST.n[d.k]) { var z = ST.n[d.k].zone; if (z === 'h' || z === 't') F.tocca(+d.k, z, p); } else if (F.vuoto) F.vuoto(p);
   }
   function tvAct(act, b) {
-    if (act === 'tv-menu') tvMenu(); else if (act === 'tv-punti') tvMenu(); else if (act === 'tv-salta') tvSalta(); else if (act === 'tv-sostituisci') rtSostituisci(+b.dataset.s); else if (act === 'tv-consiglio') tvConsiglio(); else if (act === 'tv-esci') { if (TV) { if (TV.rete) reteEsci(true); S.gioco = null; TV = null; S.view = 'home'; render(); updEvent(); } }
+    if (act === 'tv-menu') tvMenu(); else if (act === 'tv-punti') culoApri(); else if (act === 'tv-salta') tvSalta(); else if (act === 'tv-sostituisci') rtSostituisci(+b.dataset.s); else if (act === 'tv-consiglio') tvConsiglio(); else if (act === 'tv-esci') { if (TV) { if (TV.rete) reteEsci(true); S.gioco = null; TV = null; S.view = 'home'; render(); updEvent(); } }
     else if (act === 'tv-rivincita') { if (TV.rete) { retePronto(); return; } var V = TV.V; tvNuova(TV.id, { n: V.n, opz: V.opz, lv: V.lv }); } else if (TV && tvF().act) tvF().act(act, b);
   }
 
@@ -3913,7 +3996,7 @@ return schemi;
     if (!rtHost() || RT.stato !== 'attesa') return; var D = CT.giochi[RT.g], ai = NOMI_AI[Math.max(1, RT.n - 1)].slice(), nomi, um = RT.sedie.map(function (s) { return !!s; }), usati = RT.sedie.filter(Boolean).map(function (s) { return s.nome; }); ai = ai.filter(function (x) { return usati.indexOf(x) < 0; }).concat(['Ulisse', 'Francesca', 'Beatrice']); nomi = RT.sedie.map(function (s) { return s ? s.nome : ai.shift(); });
     var g = D.nuova({ n: RT.n, opz: rtOpz(), lv: RT.lv, nomi: nomi, mz: Math.floor(Math.random() * RT.n) }, Math.random); g.modo = 'rete'; RT.stato = 'gioco'; RT.q++; RT.pronti = {}; RT.coda = []; closeDialogs(); tvApri(RT.g, g, 0); TV.rete = true; TV.umani = um; rtInfo(); rtViste([{ k: 'dai' }]); rtTieni(); tvMostraMano();
   }
-  function rtVista(s, ev) { if (!RT.sedie[s] || !TV || !TV.G) return; rtManda('v/' + RT.sedie[s].id, { q: RT.q, io: s, V: TV.D.vista(TV.G, s), ev: ev ? ev.map(function (e) { return TV.D.maschera(e, s); }) : null, u: TV.umani }, true); }
+  function rtVista(s, ev) { if (!RT.sedie[s] || !TV || !TV.G) return; rtManda('v/' + RT.sedie[s].id, { q: RT.q, io: s, V: TV.D.vista(TV.G, s), ev: ev ? ev.map(function (e) { return TV.D.maschera(e, s); }) : null, u: TV.umani }, true); if (!ev && TV.mis) rtManda('v/' + RT.sedie[s].id, { mis: misVista(TV.mis, s) }); }
   function rtViste(ev) { if (!TV || !TV.rete) return; RT.sedie.forEach(function (x, s) { if (x && s) rtVista(s, ev); }); }
   function reteAnnuncia(ev) { if (!rtHost()) return; RT.q++; RT.pronti = {}; rtViste(ev); rtTieni(); }
   function rtSostituisci(s) { if (!TV || !TV.umani) return; TV.umani[s] = false; if (!S.busy && TV.V.turno === s) tvIaPresto(200); else tvHud(); if (TV.V.fase === 'fine' || S.view === 'tvfine') rtTutti(); }
@@ -3934,7 +4017,7 @@ return schemi;
   function rtOspite(k, m) {
     RT.visto.oste = Date.now(); if (k === 'h') { if (m.t === 'bye') { toast('Chi ha creato il tavolo lo ha chiuso', 3500); rtVia(); } return; }
     if (k === 't') { var g = String(m.g || ''); if (!CT.giochi[g]) return; RT.g = g; RT.n = m.n | 0; RT.oste = cleanName(pulisci(String(m.oste || '')), 'Chi ospita'); RT.opz = pulisci(m.opz) || {}; RT.sedie = Array.isArray(m.sedie) ? m.sedie.slice(0, 6).map(function (s) { return s ? { id: pidOk(s.id), nome: cleanName(pulisci(String(s.nome || '')), 'Ospite'), pid: pidOk(s.pid) } : null; }) : []; RT.info = true; if (rtSedia(RT.id) >= 0) RT.sedie.forEach(function (s) { if (s && s.pid && s.id !== RT.id) friendAdd(s.pid, s.nome); }); if (rtSedia(RT.id) < 0) { if (m.stato === 'attesa' && RT.sedie.indexOf(null) >= 0) rtEntro(); else if (RT.stato !== 'gioco') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } } if (S.view === 'saletta') render(); return; }
-    if (m.no === 'pieno') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } if (typeof m.q !== 'number' || !m.V) return; if (RT.stato === 'gioco' && TV && TV.rete && m.q < RT.q) return; RT.posta.push({ q: m.q, io: m.io | 0, V: pulisci(m.V), ev: Array.isArray(m.ev) ? pulisci(m.ev) : null, u: Array.isArray(m.u) ? m.u.slice(0, 6).map(Boolean) : null }); rtPosta();
+    if (m.no === 'pieno') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } if (m.mis) { misRicevi(pulisci(m.mis)); return; } if (typeof m.q !== 'number' || !m.V) return; if (RT.stato === 'gioco' && TV && TV.rete && m.q < RT.q) return; RT.posta.push({ q: m.q, io: m.io | 0, V: pulisci(m.V), ev: Array.isArray(m.ev) ? pulisci(m.ev) : null, u: Array.isArray(m.u) ? m.u.slice(0, 6).map(Boolean) : null }); rtPosta();
   }
   function rtPosta() {
     if (!RT || rtHost() || S.busy) return; var m = RT.posta.shift(); if (!m) return; var V = m.V, D = CT.giochi[RT.g] || CT.giochi[V.g]; if (!D || V.g !== D.id || D.posti.indexOf(V.n) < 0 || !Array.isArray(V.mani) || V.mani.length !== V.n || !(m.io >= 0 && m.io < V.n) || !Array.isArray(V.nomi)) return; V.nomi = V.nomi.map(function (x) { return cleanName(String(x), 'Ospite'); });
@@ -4169,9 +4252,9 @@ return schemi;
     var al = 'Punti: ' + names()[me] + ' ' + G.score[me] + ', ' + names()[op] + ' ' + G.score[op] + '. Culo: ' + c[me] + ' a ' + c[op] + '. Bravura: ' + d[me] + ' a ' + d[op] + '. Apri il culometro'; if (e.getAttribute('aria-label') !== al) e.setAttribute('aria-label', al);
   }
   function culoPaint() {                     /* aggiorna ciò che è aperto quando arrivano i conti */
-    var row = $('dialog[open] .culoRow'); if (row && G) row.outerHTML = culoRow(G.round);
+    var row = $('dialog[open] .culoRow:not(.misRow)'); if (row && G) row.outerHTML = culoRow(G.round);
     var box = $('dialog[open] #culoBody'); if (box) box.innerHTML = culoBody();
-    var el = $('.culoLine'); if (el && G) el.outerHTML = culoLine();
+    var el = $('.culoLine:not(.misLine)'); if (el && G) el.outerHTML = culoLine();
     if (G && S.view === 'game') culoTopSet();
   }
   function culoLine() {                      /* una riga nella schermata di fine partita */
@@ -4232,6 +4315,99 @@ return schemi;
       }
     });
   }
+
+
+  /* ---------- culometro e bravurometro degli altri giochi ----------
+     I conti li fa CT.misura, una mossa alla volta, nel processo separato e solo sul telefono che tiene il mazzo; gli altri ricevono i risultati.
+     Durante la mano ognuno vede solo ciò che si ricava dalle carte che ha già visto lui: così le barre non svelano niente. A mano finita entrano le scelte di tutti. */
+  var MTAU = .4, MJ = null;                  /* quanta bravura a mano, rispetto a quanto oscilla una mano, vale "una tacca"; conto in corso */
+  function misChiave() { return 'cit-mis-' + (TV.rete ? 'rete' : TV.id); }
+  function misApri() {                      /* appena si apre una partita: riprende i conti salvati, se sono i suoi */
+    if (!TV || !TV.G) return; if (!TV.G.gid) TV.G.gid = rid(); var gid = TV.G.gid, t = TV;
+    setTimeout(function () { if (TV === t && !TV.mis) { misDi(); misGira(TV.mis); misBarre(); } }, 0); return gid;
+  }
+  function misDi() { if (!TV.mis) { var M = load(misChiave(), null); TV.mis = M && M.gid === TV.G.gid && Array.isArray(M.cor) && Array.isArray(M.mani) ? M : { gid: TV.G.gid, g: TV.id, io: TV.io, cor: [], mani: [] }; } return TV.mis; }
+  function misSalva(M) { if (TV && TV.mis === M && TV.G) store(misChiave(), TV.G.fase === 'partita' && !M.cor.length ? null : M); }
+  function misInizio() {                    /* carte appena date */
+    if (!TV || !TV.G) return; var M = misDi(), G = TV.G, n = []; M.cor = M.cor.filter(function (x) { return x.fine; }); M.mani = M.mani.filter(function (x) { return x.r !== G.round; }); G.mani.forEach(function () { n.push(0); });
+    M.cor.push({ r: G.round, sq: G.sq.slice(), base: null, ks: n, vivo: n.map(function () { return null; }), coda: [{ k: 'base', G: CT.copia(G) }], fine: null }); misSalva(M); misManda(); misGira(M);
+  }
+  function misPrima(p, a) { if (!TV.G) return null; return { k: 'mossa', g: TV.id, V: TV.D.vista(TV.G, p), p: p, a: CT.copia(a), v: p === TV.io || !!(TV.umani && TV.umani[p]) }; }
+  function misMossa(j) {                    /* una mossa appena fatta, con ciò che vedeva chi l'ha fatta */
+    if (!j || !TV || !TV.G) return; var M = misDi(), x = M.cor[M.cor.length - 1], G = TV.G; if (!x || x.r !== G.round || x.fine) return; x.coda.push(j);
+    if (G.fase === 'fine' || G.fase === 'partita') x.fine = CT.esito(G); misSalva(M); misGira(M);
+  }
+  function misGira(M) {
+    if (MJ || !M) return; var x = M.cor.filter(function (y) { return y.coda.length; })[0]; if (!x) { if (TV && TV.mis && TV.mis !== M) misGira(TV.mis); return; }
+    var j = x.coda[0], io = MJ = { }; if (j.k === 'mossa' && x.base) j.att = x.base.a;
+    function fatto(r) { if (MJ !== io) return; MJ = null; x.coda.shift(); misSegna(M, x, j, r); misGira(M); }
+    function qui() { var R; try { R = CT.misura(j); } catch (e) { setTimeout(function () { fatto(null); }, 0); return; } (function passo() { if (MJ !== io) return; try { if (!R.fatto) R.passo(S.busy ? 4 : 10); } catch (e) { fatto(null); return; } if (R.fatto) fatto(R.r); else setTimeout(passo, S.busy ? 40 : 0); })(); }
+    if (!wkAsk({ k: 'mis', j: j }, function (m) { if (m.err === 'worker') qui(); else fatto(m.err ? null : m.r); })) setTimeout(qui, 0);
+  }
+  function misTondo(l) { return l.map(function (v) { return Math.round(v * 1000) / 1000; }); }
+  function misSegna(M, x, j, r) {
+    if (j.k === 'base') { x.base = r; if (!r) x.coda = []; } else if (r) { if (r.v != null && isFinite(r.v)) x.vivo[j.p] = { v: r.v, k: x.ks[j.p] }; if (isFinite(r.k)) x.ks[j.p] += r.k; }
+    if (x.fine && !x.coda.length) {          /* mano finita e conti fatti */
+      M.cor = M.cor.filter(function (y) { return y !== x; }); if (x.base) { var ks = x.fine.map(function () { return 0; }); x.ks.forEach(function (k, p) { ks[x.sq[p]] += k; }); var B = CT.bilancio(x.fine, ks, x.base), q = { r: x.r, l: misTondo(B.l), k: misTondo(B.k), d: misTondo(B.d), sd: misTondo(B.sd), a: B.a }; M.mani.push(q); misStoria(M.g, M.gid, q, x.sq[M.io]); }
+    }
+    if (TV && TV.mis === M) { misSalva(M); if (!x.fine || !x.coda.length) misManda(x.fine || j.k === 'base' ? null : j.p); misDipingi(); }
+  }
+  /* ciò che può vedere chi sta al posto p: le mani finite, e di quella in corso solo il suo */
+  function misVista(M, p) { var x = M.cor.filter(function (y) { return !y.fine; })[0], v = x && x.base && x.vivo[p], s = x && x.sq[p]; return { id: M.gid, g: M.g, h: M.mani, c: v ? { r: x.r, l: v.v - x.base.b[s] - v.k, k: x.ks[p], sd: x.base.sd[s] } : null, att: M.cor.filter(function (y) { return y.fine; }).map(function (y) { return y.r; }) }; }
+  function misManda(p) { if (!TV || !TV.rete || !TV.mis || !rtHost()) return; RT.sedie.forEach(function (x, s) { if (x && s && (p == null || p === s)) rtManda('v/' + x.id, { mis: misVista(TV.mis, s) }); }); }
+  function misRicevi(m) {
+    function lista(l) { return Array.isArray(l) ? l.slice(0, 6).map(num) : []; } if (!m || typeof m !== 'object' || !Array.isArray(m.h)) return; var g = String(m.g || ''); if (!CT.giochi[g]) return;
+    RT.mis = { id: String(m.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 30), g: g, h: m.h.slice(-60).map(function (x) { x = x || {}; return { r: num(x.r) | 0, l: lista(x.l), k: lista(x.k), d: lista(x.d), sd: lista(x.sd), a: lista(x.a) }; }), c: m.c && typeof m.c === 'object' ? { r: num(m.c.r) | 0, l: num(m.c.l), k: num(m.c.k), sd: num(m.c.sd) } : null, att: lista(m.att) };
+    if (TV && TV.rete && TV.id === g) { var s = TV.V.sq[TV.io]; RT.mis.h.forEach(function (q) { if (q.l.length === TV.V.ns) misStoria(g, RT.mis.id, q, s); }); } misDipingi();
+  }
+  function misVedo() { if (!TV) return null; if (TV.G) return TV.mis ? misVista(TV.mis, TV.io) : null; return TV.rete && RT && RT.mis && RT.mis.g === TV.id ? RT.mis : null; }
+  function misStoria(g, gid, q, s) {
+    if (!q.a[s] || !(q.sd[s] > 0)) return; var H = load('cit-culo', []), i = gid + '-' + q.r; if (!Array.isArray(H)) H = []; if (H.some(function (x) { return x.i === i; })) return;
+    H.push({ i: i, g: g, l: Math.round(q.l[s] * 100) / 100, k: Math.round(q.k[s] * 100) / 100, sd: Math.round(q.sd[s] * 100) / 100 }); store('cit-culo', H.slice(-500));
+  }
+  /* da punti a 0-100, dove 50 è nella media: il culo si confronta con quello che capita per caso, la bravura con un giocatore attento */
+  function misVoti(l) { var L = 0, K = 0, v = 0, t = 0, n = 0; l.forEach(function (x) { if (!(x.sd > 0)) return; L += x.l; K += x.k; v += x.sd * x.sd; t += x.sd; n++; }); var z = n ? L / Math.sqrt(v) : 0; return { n: n, L: L, K: K, z: z, culo: Math.round(100 * phi(z)), brav: n ? Math.round(100 * phi(K / (MTAU * t))) : 50 }; }
+  function misDiParte(m, s) { return m.h.filter(function (x) { return x.a[s]; }).map(function (x) { return { r: x.r, l: x.l[s], k: x.k[s], sd: x.sd[s] }; }); }
+  function misMiei(m) { var l = misDiParte(m, TV.V.sq[TV.io]); if (m.c) l.push({ r: m.c.r, l: m.c.l, k: m.c.k, sd: m.c.sd, vivo: 1 }); return l; }
+  function misLoro() { var V = TV.V; return V.ns > 2 ? 'Gli altri' : V.cop ? 'Loro' : V.nomi[(TV.io + 1) % V.n]; }
+  function misBarraHtml() { function bar(c, t) { return '<span class="cv2 ' + c + ' idle"><b>50</b><i class="l"><i></i></i><u>' + t + '</u><i class="r"><i></i></i><b>50</b></span>'; } return bar('cu', 'culo') + bar('br', 'bravura'); }
+  function misBarre() {
+    var e = $('#tvMis'); if (!e || !TV) return; var m = misVedo(), v = misVoti(m ? misMiei(m) : []);
+    [['.cu', v.culo], ['.br', v.brav]].forEach(function (q) {
+      var r = $(q[0], e), b = $$('b', r), w = $$('i > i', r); r.classList.toggle('idle', !v.n);
+      [q[1], 100 - q[1]].forEach(function (x, i) { var t = String(x); if (b[i].textContent !== t) { b[i].textContent = t; if (b[i].animate && !reduce.matches) b[i].animate([{ transform: 'scale(1.55)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); } b[i].classList.toggle('hot', x > 50); w[i].style.transform = 'scaleX(' + x / 100 + ')'; w[i].classList.toggle('hot', x > 50); });
+    });
+  }
+  function misRiga() {                      /* nel foglio di fine mano */
+    var m = misVedo(), s = TV.V.sq[TV.io], r = TV.V.round, x = m && m.h.filter(function (q) { return q.r === r; })[0], conto = m && m.att.indexOf(r) >= 0; if (x && !x.a[s]) return '';
+    function due(v, t, ap) { var a = x ? signed(v) : conto ? '\u2026' : '\u2013', b = x ? signed(-v) : a; return '<span class="' + (x && v > .05 ? 'win' : '') + '">' + a + '</span><b>' + t + ap + '</b><span class="' + (x && v < -.05 ? 'win' : '') + '">' + b + '</span>'; }
+    return '<button type="button" class="culoRow misRow" data-a="culo">' + (TV.V.ns > 2 ? '<span>Tu</span><b></b><span>Gli altri</span>' : '') + due(x ? x.l[s] : 0, 'Fattore culo', ic('chevron-right', 15)) + due(x ? x.k[s] : 0, 'Bravura', '') + '</button>';
+  }
+  function misLinea() { var m = misVedo(), v = misVoti(m ? misMiei(m) : []); return '<button type="button" class="quiet culoLine misLine" data-act="culo">' + ic('clover', 18) + (v.n ? 'Culo ' + v.culo + '\u2013' + (100 - v.culo) + ', bravura ' + v.brav + '\u2013' + (100 - v.brav) : 'Culometro') + '</button>'; }
+  function misDipingi() { misBarre(); var e = $('dialog[open] .misRow'); if (e && TV) e.outerHTML = misRiga(); e = $('dialog[open] #misBody'); if (e) { var a = $('details', e), ap = a && a.open; e.innerHTML = misCorpo(e.dataset.g); if (ap) $('details', e).open = true; } e = $('.misLine'); if (e && TV) e.outerHTML = misLinea(); }
+  function misBox(nome, v, frase, sotto, caldo) { return '<div class="culoBox' + (caldo ? ' hot' : '') + '"><small>' + esc(nome) + '</small><strong>' + v + '</strong><em>' + frase + '</em><span>' + sotto + '</span></div>'; }
+  function misCorpo(id) {
+    var h = '', m = TV && TV.id === id && S.view !== 'scheda' ? misVedo() : null, D = CT.giochi[id], u = CT.unitaDi(D), v, H = load('cit-culo', []); if (!Array.isArray(H)) H = [];
+    if (m && (v = misVoti(misMiei(m))).n) {
+      var io = TV.V.cop ? 'Noi' : 'Tu', lo = misLoro(), l = misMiei(m);
+      h += '<h3>Questa partita</h3><div class="culoCap">Culo: la fortuna</div><div class="culoDuo">' + misBox(io, v.culo, culoLabel(v.culo), signed(v.L) + ' ' + u, v.culo >= 65) + misBox(lo, 100 - v.culo, culoLabel(100 - v.culo), signed(-v.L) + ' ' + u, v.culo <= 35) + '</div>' +
+        '<div class="culoCap">Bravura: le scelte fatte</div><div class="culoDuo brav">' + misBox(io, v.brav, bravLabel(v.brav), signed(v.K) + ' ' + u, v.brav >= 62) + misBox(lo, 100 - v.brav, bravLabel(100 - v.brav), signed(-v.K) + ' ' + u, v.brav <= 38) + '</div>';
+      if (Math.abs(v.z) >= 1) h += '<p class="culoOdds">Una fortuna cos\u00ec, a <b>' + esc(v.z > 0 ? io.toLowerCase() : lo.replace('Gli altri', 'gli altri').replace('Loro', 'loro')) + '</b>, capita circa <b>1 volta su ' + Math.max(2, Math.round(1 / Math.max(1e-6, 1 - phi(Math.abs(v.z))))).toLocaleString('it-IT') + '</b>.</p>';
+      if (TV.V.ns > 2 && m.h.length) { h += '<div class="tally culoT"><div class="trow head"><span>Culo</span><b>Uno per uno, a mani finite</b><span>Bravura</span></div>'; tvOrdS().forEach(function (s) { var q = misVoti(misDiParte(m, s)); if (q.n) h += '<div class="trow"><span class="' + (q.culo > 50 ? 'win' : '') + '">' + q.culo + '</span><b>' + esc(tvNomeS(s)) + '</b><span class="' + (q.brav > 50 ? 'win' : '') + '">' + q.brav + '</span></div>'; }); h += '</div>'; }
+      h += '<div class="tally culoT"><div class="trow head"><span>Culo</span><b>' + (TV.V.cop ? 'Noi' : 'Tu') + ', mano per mano</b><span>Bravura</span></div>' + l.map(function (x) { return '<div class="trow"><span class="' + (x.l > .05 ? 'win' : '') + '">' + signed(x.l) + '</span><b>Mano ' + x.r + (x.vivo ? ', in corso' : '') + '</b><span class="' + (x.k > .05 ? 'win' : '') + '">' + signed(x.k) + '</span></div>'; }).join('') + '</div>';
+    }
+    if (m && m.att.length) h += '<p class="fine" role="status">Mano ' + m.att[0] + ': sto finendo i conti\u2026</p>';
+    var per = {}; H.forEach(function (x) { if (CT.giochi[x.g]) (per[x.g] = per[x.g] || []).push(x); }); var gg = Object.keys(per).sort(function (a, b) { return (b === id) - (a === id) || per[b].length - per[a].length; });
+    if (gg.length) h += '<h3>Il tuo storico</h3><div class="tally culoT"><div class="trow head"><span>Culo</span><b>Gioco</b><span>Bravura</span></div>' + gg.map(function (g) { var q = misVoti(per[g]); return '<div class="trow"><span class="' + (q.culo > 50 ? 'win' : '') + '">' + q.culo + '</span><b>' + giocoNome(g) + ', ' + q.n + (q.n === 1 ? ' mano' : ' mani') + '</b><span class="' + (q.brav > 50 ? 'win' : '') + '">' + q.brav + '</span></div>'; }).join('') + '</div>';
+    if (!h) h = '<p>Qui vedrai quanto ha contato la fortuna e quanto le scelte. Durante la partita le barre in alto si muovono quando tocca a te.</p>';
+    var lungo = !!(CT.MIS[id] && CT.MIS[id].perdita);
+    h += '<details class="how"><summary>Come si calcola' + ic('chevron-right', 17) + '</summary><p class="fine">I numeri grandi vanno da 0 a 100: 50 \u00e8 nella media. Quelli piccoli sono in ' + u + ' della mano, rispetto alla media degli altri.</p><p class="fine"><b>Bravura</b>: ogni mossa \u00e8 confrontata con quella di un giocatore attento, ' + (lungo ? 'con pesi ricavati da migliaia di mani giocate fra computer' : 'provandole tutte e due su centinaia di distribuzioni possibili') + '. Conta solo ci\u00f2 che chi giocava poteva sapere: una scelta giusta andata male resta giusta. ' + (lungo ? 'In questo gioco \u00e8 una stima pi\u00f9 grossolana che negli altri. ' : '') + '</p><p class="fine"><b>Culo</b>: ci\u00f2 che resta del risultato, tolte le scelte e il vantaggio di chi gioca per primo.</p><p class="fine">Durante la mano le barre usano solo le carte che hai visto tu, per non svelare quelle degli altri: gli errori altrui per ora finiscono nel tuo culo, e a mano finita passano alla bravura.</p></details>';
+    if (H.length) h += '<button type="button" class="quiet small" data-a="reset">Azzera lo storico</button>'; return h;
+  }
+  function misDialog(id) {
+    dialog({ title: 'Culometro', body: '<div class="culo" id="misBody" data-g="' + id + '">' + misCorpo(id) + '</div>', onClick: function (e, d) { var b = e.target.closest('[data-a="reset"]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Conferma: cancello lo storico di questi giochi'; return; } store('cit-culo', null); $('#misBody', d).innerHTML = misCorpo(id); } });
+  }
+  function culoApri(id) { if (TV && (S.view === 'tavolo' || S.view === 'tvfine')) misDialog(TV.id); else if (id && id !== 'sbarazzino') misDialog(id); else culometro(); }
 
 
   /* ---------- aggiornamenti via rete: qui c'è solo ciò che si vede (scarico e verifica stanno nell'avvio dell'app) ---------- */
@@ -4904,7 +5080,7 @@ return schemi;
       else if (act.indexOf('rt-') === 0) rtAct(act, a);
       else if (act === 'riprendi-rete') reteRiprendi();
       else if (act === 'copy-code') copyCode();
-      else if (act === 'culo') culometro();
+      else if (act === 'culo') culoApri(a.dataset.g);
       else if (act === 'update') updDialog(); else if (act === 'info') infoDialog();
       else if (act === 'leave-lobby') goHome();
       else if (act === 'leave-game') { netLeave(); store('sbz-game', null); G = null; S.gioco = 'sbarazzino'; S.view = 'scheda'; render(); }

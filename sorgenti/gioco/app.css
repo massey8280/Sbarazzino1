@@ -446,3 +446,6 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .onda{flex:none;width:14px;height:14px;border-radius:50%;background:#a12817;box-shadow:0 0 0 calc(var(--l,0)*9px) #a1281755;transition:box-shadow .15s}
 .onda.ferma{background:#8a6a2a}.onda.ode{background:#9be8b0;animation:ode 1s ease-in-out infinite alternate}@keyframes ode{to{box-shadow:0 0 0 6px #9be8b044}}
 @media (prefers-reduced-motion:reduce){.onda.ode{animation:none}}
+/* culo e bravura negli altri giochi */
+#tvMis{display:grid;gap:2px}
+@media (orientation:landscape) and (max-height:560px){.punti{grid-template-columns:minmax(0,1.1fr) minmax(0,2fr)}#tvMis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}}
