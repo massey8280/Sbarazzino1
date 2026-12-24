@@ -1,6 +1,6 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con venti giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino**.
+App Android con ventisei giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia**.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
