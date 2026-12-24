@@ -433,12 +433,11 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 @media (max-width:349px){.tre .riga2{font-size:11px;letter-spacing:-.015em}}
 
 /* premi e parla */
-.conVoce .cn{gap:5px}.conVoce .cn small{font-size:13px}.conVoce .cn strong{font-size:22px;gap:4px}.inGame.conVoce{gap:6px;padding-left:9px;padding-right:9px}
+.voceAng{position:absolute;z-index:6;right:calc(var(--vx,0px) + 9px);bottom:max(20px,calc(var(--hh)*.3))}.voceAng .voce{width:56px;height:56px}.voceAng .voce svg{width:27px;height:27px}.conVoce .shand{margin-right:66px}
 .voce{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:radial-gradient(circle at 50% 28%,#3f8f5a,#1d5a38);box-shadow:inset 0 0 0 1.5px #d9f2c873,0 2.5px 0 #0d3320,0 5px 9px #0008}
 .voce:active{background:radial-gradient(circle at 50% 28%,#3f8f5a,#1d5a38);transform:none}
 .voce.giu{background:radial-gradient(circle at 50% 28%,#ffd36b,#d98f1c);color:#2a1a12;transform:scale(1.14);box-shadow:0 0 0 5px #ffd36b59,0 0 0 11px #ffd36b26}
 .voce.sente{box-shadow:inset 0 0 0 1.5px #d9f2c8,0 0 0 4px #7fd69a66}
-.inGame.conVoce{grid-template-columns:44px minmax(0,1fr) 44px 44px 44px}
 .sheet .bar>.voce{left:68px;background:radial-gradient(circle at 50% 28%,#3f8f5a,#1d5a38)}.sheet .bar>.voce.giu{background:radial-gradient(circle at 50% 28%,#ffd36b,#d98f1c)}
 .sotto .voce{flex:none;width:50px;height:50px}
 .vocePill{position:fixed;z-index:60;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(88vw,360px);padding:10px 18px 10px 14px;border-radius:26px;background:#1d5a38;color:#f3f7e6;box-shadow:inset 0 0 0 1.5px #d9f2c866,0 6px 18px #000a;pointer-events:none;font-size:17px;white-space:nowrap}
@@ -446,5 +445,4 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .vocePill.mia{background:#ffd36b;color:#2a1a12}
 .onda{flex:none;width:14px;height:14px;border-radius:50%;background:#a12817;box-shadow:0 0 0 calc(var(--l,0)*9px) #a1281755;transition:box-shadow .15s}
 .onda.ferma{background:#8a6a2a}.onda.ode{background:#9be8b0;animation:ode 1s ease-in-out infinite alternate}@keyframes ode{to{box-shadow:0 0 0 6px #9be8b044}}
-@media (max-width:379px){.inGame.conVoce{grid-template-columns:40px minmax(0,1fr) 40px 40px 40px;gap:5px}.inGame.conVoce .icon{width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){.onda.ode{animation:none}}

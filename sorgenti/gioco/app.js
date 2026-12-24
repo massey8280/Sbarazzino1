@@ -1734,7 +1734,7 @@ var CT = CT_F();
     ST.w0 = pr.offsetWidth || 110; ST.el.style.setProperty('--w0', ST.w0 + 'px'); ST.L = L;
   }
   function handPose(i, n, sel) {
-    var L = ST.L.hand, w = ST.w0, k = i - (n - 1) / 2, sp = Math.min(w * .9, (ST.L.W * .97 - w * 1.12) / Math.max(1, n - 1)), top = L.y + Math.max(20, w * .22);
+    var L = ST.L.hand, w = ST.w0, k = i - (n - 1) / 2, sp = Math.min(w * .9, ((voceQui() ? L.w + 12 : ST.L.W) * .97 - w * 1.12) / Math.max(1, n - 1)), top = L.y + Math.max(20, w * .22);
     return { x: L.cx + k * sp, y: top + w * .7 + k * k * w * .065 - (sel ? w * .19 : 0), r: k * (sel ? 5 : 7.2), s: sel ? 1.045 : 1, f: 0, l: sel ? .55 : 0 };
   }
   function tableGrid(n) {                                 /* le carte restano sempre tutte visibili: più sono, più si stringono */
@@ -2233,11 +2233,11 @@ var CT = CT_F();
   function buildGame() {
     var op = 1 - S.viewer;
     var h = '<header class="inGame' + classeTesta() + '"><button class="icon" data-act="menu" aria-label="Menu della partita">' + ic('menu') + '</button>' + culoTop() + bottoniTavolo() + '</header>' +
-      '<main class="sboard"><div class="cloth" aria-hidden="true"></div><div class="lamp" aria-hidden="true"></div>' +
+      '<main class="sboard' + voceClasse() + '"><div class="cloth" aria-hidden="true"></div><div class="lamp" aria-hidden="true"></div>' +
       '<section class="opponent"><div class="who">' + medal(op, 'oppMedal') + '<div id="oppInfo"></div></div><div class="miniFan" id="oppFan" aria-hidden="true"></div><div class="stack" id="oppPile"></div></section>' +
       '<div class="sdesk" id="desk"><p class="last" id="last"></p><div class="tcards" id="tcards"></div></div>' +
       '<section class="srail"><div class="stack" id="deck"></div><div class="mid"><div class="sstatus" role="status"></div><div class="sactions"></div></div><div class="stack" id="myPile"></div></section>' +
-      '<div class="shand" id="hand"></div><i id="probe"></i><div class="fxl" id="fx0" aria-hidden="true"></div><div class="stage" id="stage"></div><div class="fxl" id="fx" aria-hidden="true"></div></main>';
+      '<div class="shand" id="hand"></div><i id="probe"></i><div class="fxl" id="fx0" aria-hidden="true"></div><div class="stage" id="stage"></div><div class="fxl" id="fx" aria-hidden="true"></div>' + voceAngolo() + '</main>';
     root.innerHTML = shell(true, h);
     put('#deck', stackHtml(0, null, S.viewer, 0)); put('#myPile', stackHtml(0, null, S.viewer, 0)); put('#oppPile', stackHtml(0, null, op, 0)); hud(); stageBuild();
   }
@@ -2302,8 +2302,8 @@ var CT = CT_F();
   }
   function tvCostruisci() {
     var h = '<header class="inGame' + classeTesta() + '"><button class="icon" data-act="tv-menu" aria-label="Menu della partita">' + ic('menu') + '</button><button type="button" class="culoTop punti" data-act="tv-punti" id="tvCarta"></button>' + bottoniTavolo() + '</header>' +
-      '<main class="sboard tv f-' + TV.D.fam + '" id="tv"><div class="cloth" aria-hidden="true"></div><div class="lamp" aria-hidden="true"></div><div id="tvPosti"></div><p class="last" id="tvUltima"></p>' +
-      '<div class="rail" id="tvRail"><div class="sstatus" role="status" id="tvStato"></div><div class="sactions" id="tvAzioni"></div></div><i class="ombraMano"></i><div class="fxl" id="fx0" aria-hidden="true"></div><div class="stage" id="stage"></div><div class="fxl" id="fx" aria-hidden="true"></div></main>';
+      '<main class="sboard tv f-' + TV.D.fam + voceClasse() + '" id="tv"><div class="cloth" aria-hidden="true"></div><div class="lamp" aria-hidden="true"></div><div id="tvPosti"></div><p class="last" id="tvUltima"></p>' +
+      '<div class="rail" id="tvRail"><div class="sstatus" role="status" id="tvStato"></div><div class="sactions" id="tvAzioni"></div></div><i class="ombraMano"></i><div class="fxl" id="fx0" aria-hidden="true"></div><div class="stage" id="stage"></div><div class="fxl" id="fx" aria-hidden="true"></div>' + voceAngolo() + '</main>';
     root.innerHTML = shell(true, h); var q = ''; for (var r = 1; r < TV.V.n; r++) q += tvPosto(r); $('#tvPosti').innerHTML = q;
     ST.el = $('#stage'); ST.n = {}; ST.opp = []; ST.V = null; ST.z = 200; S.busy = false; S.fast = 1; S.run++; TV.pile = {}; TV.scorri = 0; tvMisure();
   }
@@ -2319,6 +2319,7 @@ var CT = CT_F();
       for (r = 1; r <= opp; r++) { var k = X[r - 1], g = opp > 2 ? Math.abs(k - .5) * 2 * 7 : 0; L.posti[r] = { x: W * k, y: y0 + g, m: m, cw: cw, fx: W * k, fy: y0 + g + m * .84 + cw * .70, w: Math.min(190, W / opp - 4) }; } th += opp > 3 ? 24 : opp > 2 ? 14 : 9; if (F.selez) th += opp > 2 ? 13 : 6;
     }
     ST.w0 = hw; L.dk = dk; L.th = th; L.hand = { x: 0, y: H - hh, w: land ? W * .66 : W, h: hh, cx: land ? W * .335 : W / 2, cy: H - hh / 2 };
+    if (voceQui()) { L.hand.w -= VOPOSTO; L.hand.cx -= VOPOSTO / 2; b.style.setProperty('--vx', (land ? W * .34 : 0) + 'px'); }      /* il microfono sta in basso, a destra delle carte */
     var rh = land ? 0 : F.railH ? F.railH(L) : 88; L.rail = land ? { x: W * .66, y: H - hh + 2, w: W * .34 - 12, h: hh - 10 } : { x: 14, y: H - hh - rh - 11, w: W - 28, h: rh };
     L.table = { x: 14, y: th + 22, w: W - 28, h: H - hh - rh - th - (land ? 28 : 34) }; L.table.cx = W / 2; L.table.cy = L.table.y + L.table.h / 2; L.mia = { cx: W - 24 - dk / 2, cy: (land ? H - hh - 8 : L.rail.y + rh - 12) - dk * .7, w: dk }; L.deck = { cx: 24 + dk / 2, cy: L.mia.cy, w: dk };
     ST.L = L; F.geo(L); ST.el.style.setProperty('--w0', hw + 'px'); b.style.setProperty('--hh', hh + 'px'); b.classList.toggle('land', land);
@@ -2330,7 +2331,7 @@ var CT = CT_F();
   function posaMano(i, n, sel) {
     var L = ST.L.hand, w = ST.w0, k = i - (n - 1) / 2;
     if (!tvF().grande()) { var sp = Math.min(w * .9, (L.w * .97 - w * 1.12) / Math.max(1, n - 1)); return { x: L.cx + k * sp, y: L.y + Math.max(18, w * .2) + w * .7 + k * k * w * .065 - (sel ? w * .19 : 0), r: k * (sel ? 5 : 7.2), s: sel ? 1.045 : 1, f: 0, l: sel ? .55 : 0 }; }
-    var av = L.w - w * 1.07, st = Math.max(w * .262, Math.min(w * .60, av / Math.max(1, n - 1))), over = Math.max(0, st * (n - 1) - av) / 2; TV.over = over; TV.scorri = clamp(TV.scorri || 0, -over, over);
+    var av = L.w - w * 1.07, st = Math.max(w * (voceQui() ? .235 : .262), Math.min(w * .60, av / Math.max(1, n - 1))), over = Math.max(0, st * (n - 1) - av) / 2; TV.over = over; TV.scorri = clamp(TV.scorri || 0, -over, over);
     var x = L.cx + k * st + TV.scorri, u = (x - L.cx) / (L.w / 2), up = sel ? w * .22 : 0; return { x: x + u * up * .18, y: L.y + w * .16 + w * .7 + u * u * w * .17 - up, r: u * 10.5, s: sel ? 1.03 : 1, f: 0, l: sel ? .5 : 0 };
   }
   function posaOpp(r, i, n, scoperta) {
@@ -3373,7 +3374,7 @@ return schemi;
 
   /* --- dita --- */
   function tvPunto(e) { var r = ST.el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  function tvGiu(e) {
+  function tvGiu(e) { if (e.target.closest && e.target.closest('[data-voce]')) return;
     if (!TV || S.view !== 'tavolo' || !e.isPrimary || (e.pointerType === 'mouse' && e.button) || topDialog() || !e.target.closest || !e.target.closest('#tv') || e.target.closest('button[data-act]')) return; if (S.busy) { S.fast = .35; return; }
     var k = e.target.closest('.k'), key = k ? k._k : null, n = key != null ? ST.n[key] : null, p = tvPunto(e), pl = e.target.closest('[data-pila]'); TV.dito = { id: e.pointerId, x: p.x, y: p.y, k: key, z: n ? n.zone : p.y > ST.L.hand.y ? 'mano' : '', pila: pl ? pl.dataset.pila : null, t0: performance.now(), s0: TV.scorri, modo: '' };
     var d = TV.dito, F = tvF(); if (F.premi && n && n.zone === 'h') d.lungo = setTimeout(function () { if (TV && TV.dito === d && !d.modo) { d.modo = 'premuto'; buzz(22); F.premi(key); } }, 420);
@@ -4611,9 +4612,9 @@ return schemi;
 
   /* --- bottoni --- */
   function chRete() { return !!(TV && TV.rete && (S.view === 'tavolo' || S.view === 'tvfine')) || !!(G && G.mode === 'online' && (S.view === 'game' || S.view === 'end')); }
-  function classeTesta() { return ' tre' + (chRete() && vocePuo() ? ' conVoce' : ''); }
+  function classeTesta() { return ' tre'; }
   function sfogoBtn() { return '<button type="button" class="icon sfogo" data-sfogo aria-label="Di\u2019 all\u2019avversario: hai rotto il cazzo"><b aria-hidden="true">#@!</b></button>'; }
-  function bottoniTavolo() { return (chRete() ? voceBtn() || (vocePuo() ? '<span></span>' : '') : '') + sfogoBtn() + (chRete() && chatPuo() ? chatBtn('') : soundBtn()); }
+  function bottoniTavolo() { return sfogoBtn() + (chRete() && chatPuo() ? chatBtn('') : soundBtn()); }
   function suoniMenu() { return chRete() ? '<label class="toggle"><div><b>Suoni</b></div><input type="checkbox" id="suoni"' + (P.sound ? ' checked' : '') + '><i></i></label>' : ''; }
   function tastiFoglio(d) { $('.bar', d).insertAdjacentHTML('beforeend', sfogoBtn() + (chRete() ? voceBtn() + chatBtn('') : '')); }
   function chatSotto() { var k = chRete() && chatPuo() && chConv(); return '<div class="sotto">' + sfogoBtn() + (k ? voceBtn() : '') + (k ? '<button type="button" class="btn ch" data-chat="">' + ic('chat', 20) + (chGruppo(k) ? 'Scrivi al tavolo' : 'Scrivi a ' + esc(chNome(k))) + chPallino('') + '</button>' : '') + '</div>'; }
@@ -4784,13 +4785,19 @@ return schemi;
   }
 
   /* --- bottone e targhetta --- */
-  function voceBtn() { return vocePuo() && voceTav() && chTavolo().some(function (x) { return x.pid; }) ? '<button type="button" class="icon voce' + (VO.io ? ' giu' : '') + '" data-voce aria-pressed="' + !!VO.io + '" aria-label="Tieni premuto per parlare">' + ic('mic') + '</button>' : ''; }
+  var VOPOSTO = 66;                          /* lo spazio che le carte in mano lasciano al microfono */
+  function voceQui() { return chRete() && vocePuo(); }
+  function voceClasse() { return voceQui() ? ' conVoce' : ''; }
+  function voceAngolo() { return voceQui() ? '<div class="voceAng">' + voceTasto() + '</div>' : ''; }
+  function voceBtn() { return vocePuo() && voceTav() && chTavolo().some(function (x) { return x.pid; }) ? voceTasto() : ''; }
+  function voceTasto() { return '<button type="button" class="icon voce' + (VO.io ? ' giu' : '') + '" data-voce aria-pressed="' + !!VO.io + '" aria-label="Tieni premuto per parlare">' + ic('mic') + '</button>'; }
   function vocePill() {
     var x = VO.io, chi = Object.keys(VO.su).filter(function (p) { return VO.su[p].k; }).map(function (p) { return VO.su[p].n; }), e = $('.vocePill'), casa = topDialog() || document.body, h = '', s;
     $$('[data-voce]').forEach(function (b) { b.classList.toggle('giu', !!x); b.classList.toggle('sente', !x && !!chi.length); b.setAttribute('aria-pressed', !!x); });
     if (x) { s = x.da ? Math.floor((performance.now() - x.da) / 1000) : 0; h = x.st === 'parlo' ? '<i class="onda" style="--l:' + x.liv.toFixed(2) + '"></i><b>Parla</b><small>' + (s > VOMAX - 10 ? 'ancora ' + (VOMAX - s) + ' s' : '0:' + ('0' + s).slice(-2)) + '</small>' : '<i class="onda ferma"></i><b>Apro il microfono\u2026</b>'; }
     else if (chi.length) h = '<i class="onda ode"></i><b>' + esc(chi.join(' e ')) + '</b><small>' + (chi.length > 1 ? 'parlano' : 'parla') + '</small>';
     if (!h) { if (e) e.remove(); return; } if (!e || e.parentNode !== casa) { if (e) e.remove(); e = document.createElement('div'); e.setAttribute('role', 'status'); casa.appendChild(e); }
+    s = casa === document.body && $('.voceAng'); e.style.cssText = s ? 'left:auto;right:' + Math.max(8, innerWidth - s.getBoundingClientRect().right) + 'px;bottom:' + (innerHeight - s.getBoundingClientRect().top + 16) + 'px;transform:none' : '';      /* al tavolo sta sopra il tasto, così le carte restano visibili */
     e.className = 'vocePill' + (x ? ' mia' : ''); if (e._h !== h) { e._h = h; e.innerHTML = h; }
   }
   function voceStart() {
@@ -4932,7 +4939,7 @@ return schemi;
     }
   }
   /* trascina una carta sul tavolo per giocarla: pesa, si inclina, e sceglie la presa più vicina */
-  function onDown(e) {
+  function onDown(e) { if (e.target.closest && e.target.closest('[data-voce]')) return;
     if (!G || S.view !== 'game' || S.busy || S.waiting || S.drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || topDialog()) return;
     var hc = e.target.closest && e.target.closest('[data-h]');
     if (!hc || !myTurn()) return;
