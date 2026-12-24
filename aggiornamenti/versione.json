@@ -1,7 +1,7 @@
 {
- "v": 260,
- "nome": "2.6.0",
- "file": "sbarazzino-260.json",
+ "v": 270,
+ "nome": "2.7.0",
+ "file": "sbarazzino-270.json",
  "shell": 2,
- "note": "Sei giochi nuovi: tombola, mercante in fiera, dubito, cinquecento, terziglio e camicia. Tovaglie colorate per ogni famiglia di giochi, e tante correzioni al gioco online e agli schermi piccoli."
+ "note": "Quattro giochi nuovi: i solitari Klondike e Piramide, otto americano e presidente."
 }
