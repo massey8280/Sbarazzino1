@@ -2051,6 +2051,196 @@ var CT_F = function () {
     finisci: function (G, rnd) { var g = 0; while (G.fase === 'gioco' && g++ < 95) this.fai(G, G.turno, { t: 'estrai' }, rnd, true); }, utile: function (G, p) { return G.ris.tot[p]; }, svelta: function () { return { t: 'estrai' }; }, niente: function () { return true; }, ia: function () { return { t: 'estrai' }; }
   });
 
+  /* ========== solitari: un giocatore solo. solo:true vuol dire niente avversari, niente online, niente culometro ==========
+     Ogni mossa lascia una fotografia in G.storia, così si torna indietro. Con l'opzione "sicura" si danno solo carte con cui un giro di prova ha vinto. */
+  function rosso(c) { return sm(c) < 2; }
+  var SICURA = { k: 'sicura', nome: 'Sempre risolvibile', tipo: 'si', testo: 'Le carte date hanno almeno una soluzione.', def: true };
+  function solitario(D) {
+    D.fam = 'solitario'; D.solo = true; D.mazzo = 'fr'; D.posti = [1]; D.coppie = function () { return false; };
+    D.nuova = function (o, rnd) { var G = base(this, o); this.mano(G, rnd); return G; };
+    D.mano = function (G, rnd) {
+      var m, k, W, fine = Date.now() + 2500; G.round = 1; G.mz = 0; G.turno = 0; G.mani = [[]]; G.tav = []; rnd = rnd || Math.random;
+      for (k = 0; k < 400; k++) { m = mescola(FR.slice(), rnd); D.dai(G, m); if (!G.opz.sicura) break; W = copia(G); if (D.riesce(W, rnd)) break; if (Date.now() > fine) break; }
+      G.inizio = m; D.azzera(G); return [{ k: 'dai' }];
+    };
+    D.azzera = function (G) { G.storia = []; G.mosse = 0; G.ris = null; G.vince = null; G.fase = 'gioco'; G.fermo = false; };
+    D.stesse = function (G) { D.dai(G, G.inizio); D.azzera(G); };
+    D.foto = function (G) { var o = {}; D.campi.forEach(function (k) { o[k] = G[k]; }); return JSON.stringify(o); };
+    D.fai = function (G, p, a, rnd, sim) {
+      var ev, f; if (G.fase !== 'gioco') err('Partita finita'); if (a.t === 'resa') { G.fase = 'partita'; G.vince = -1; G.ris = { tot: [0] }; return [{ k: 'resa' }]; }
+      if (a.t === 'annulla') { if (!G.storia.length) err('Non c\u2019\u00e8 niente da annullare'); f = JSON.parse(G.storia.pop()); for (var k in f) G[k] = f[k]; G.mosse++; G.fermo = D.bloccato(G); return [{ k: 'indietro' }]; }
+      f = sim ? null : D.foto(G); ev = D.muovi(G, a); if (!sim) { G.storia.push(f); if (G.storia.length > 250) G.storia.shift(); G.fermo = false; } G.mosse++;
+      if (D.fatto(G)) { G.fase = 'partita'; G.vince = 0; G.ris = { tot: [1] }; ev.push({ k: 'riuscito' }); } else if (!sim) G.fermo = D.bloccato(G); return ev;
+    };
+    D.vista = function (G, p) { var s = G.storia, i = G.inizio, V; G.storia = null; G.inizio = null; V = copia(G); G.storia = s; G.inizio = i; V.io = 0; V.storia = s.length; V.mazzo = coperte(G.mazzo.length); if (V.col) V.col.forEach(function (x) { x.g = coperte(x.g.length); }); return V; };
+    D.maschera = function (e) { return e; }; return gioco(D);
+  }
+
+  /* --- klondike: il solitario per eccellenza. Colonne a scendere a colori alterni, basi a salire per seme --- */
+  solitario({
+    id: 'klondike', nome: 'Klondike', campi: ['col', 'basi', 'mazzo', 'scarti'], opzioni: [{ k: 'pesca', nome: 'Carte girate per volta', tipo: 'scelta', val: [[1, 'Una'], [3, 'Tre']], def: 1 }, SICURA],
+    dai: function (G, m) { var i, k = 0; G.col = []; for (i = 0; i < 7; i++) { G.col.push({ g: m.slice(k, k + i), s: [m[k + i]] }); k += i + 1; } G.basi = liste(4); G.mazzo = m.slice(k); G.scarti = []; },
+    fatto: function (G) { return somma(G.basi.map(function (b) { return b.length; })) === 52; },
+    dove: function (G, c) { var i, k; if (G.scarti.length && G.scarti[G.scarti.length - 1] === c) return { z: 's' }; for (i = 0; i < 7; i++) if ((k = G.col[i].s.indexOf(c)) >= 0) return { z: 'c', i: i, k: k }; i = sm(c); return G.basi[i][G.basi[i].length - 1] === c ? { z: 'b', i: i } : null; },
+    entra: function (G, c, a) { if (a === 7) return G.basi[sm(c)].length === rg(c); var s = G.col[a].s, x = s[s.length - 1]; return x == null ? rg(c) === 12 : rg(x) === rg(c) + 1 && rosso(x) !== rosso(c); },
+    puo: function (G, c, a) { var w = this.dove(G, c); return !!w && (a === 7 ? w.z !== 'b' && !(w.z === 'c' && w.k < G.col[w.i].s.length - 1) : a >= 0 && a < 7 && !(w.z === 'c' && w.i === a)) && this.entra(G, c, a); },
+    prontaFine: function (G) { return G.col.every(function (x) { return !x.g.length; }) && (G.opz.pesca === 1 || !(G.mazzo.length + G.scarti.length)); },
+    _sale: function (G) { var o = [], i, s; for (i = 0; i < 7; i++) { s = G.col[i].s; if (s.length && this.entra(G, s[s.length - 1], 7)) return s[s.length - 1]; } o = G.scarti.concat(G.mazzo).filter(function (c) { return G.basi[sm(c)].length === rg(c); }); return o.length ? o[0] : null; },
+    muovi: function (G, a) {
+      var w, l, c, k, ev, x, D = this;
+      if (a.t === 'pesca') {
+        if (!G.mazzo.length) { if (!G.scarti.length) err('Il mazzo \u00e8 finito'); G.mazzo = G.scarti; G.scarti = []; return [{ k: 'ricicla' }]; }
+        l = []; for (k = 0; k < G.opz.pesca && G.mazzo.length; k++) l.push(G.mazzo.shift()); G.scarti = G.scarti.concat(l); return [{ k: 'gira', c: l }];
+      }
+      if (a.t === 'finisci') { if (!D.prontaFine(G)) err(); ev = []; while ((c = D._sale(G)) != null) { if (!togli(G.scarti, c) && !togli(G.mazzo, c)) G.col.forEach(function (y) { togli(y.s, c); }); G.basi[sm(c)].push(c); ev.push({ k: 'sale', c: c }); } return ev; }
+      if (a.t !== 'sposta' || !D.puo(G, a.c, a.a)) err('L\u00ec non pu\u00f2 andare'); w = D.dove(G, a.c); if (w.z === 's') l = [G.scarti.pop()]; else if (w.z === 'b') l = [G.basi[w.i].pop()]; else l = G.col[w.i].s.splice(w.k);
+      if (a.a === 7) G.basi[sm(a.c)].push(l[0]); else G.col[a.a].s = G.col[a.a].s.concat(l); ev = [{ k: 'sposta', c: l, da: w, a: a.a }];
+      if (w.z === 'c' && (x = G.col[w.i]) && !x.s.length && x.g.length) { x.s.push(x.g.pop()); ev.push({ k: 'scopre', i: w.i, n: x.g.length, c: x.s[0] }); } return ev;
+    },
+    /* spostamenti sensati, senza quelli dalle basi e i re che cambiano solo di posto; v dice quanto servono */
+    sensate: function (G) {
+      var o = [], D = this, i, k, a, s, c, x, vuote = G.col.filter(function (y) { return !y.s.length; }).length, minB = Math.min.apply(null, G.basi.map(function (b) { return b.length; }));
+      function prova(c, da) { for (var a = 0, v = 0; a < 7; a++) if (D.puo(G, c, a)) { if (!G.col[a].s.length) { if (v) continue; v = 1; } o.push({ t: 'sposta', c: c, a: a, da: da }); } }
+      for (i = 0; i < 7; i++) {
+        s = G.col[i].s; if (!s.length) continue; c = s[s.length - 1]; if (D.entra(G, c, 7)) o.push({ t: 'sposta', c: c, a: 7, v: 60 + (rg(c) <= minB + 1 ? 40 : 0) + (s.length === 1 && G.col[i].g.length ? 25 : 0) });
+        for (k = 0; k < s.length; k++) { if (k === 0 && !G.col[i].g.length && (rg(s[0]) === 12 || vuote > 0 && !0)) continue; x = o.length; prova(s[k], i); while (x < o.length) { o[x].v = k ? (D.entra(G, s[k - 1], 7) ? 45 : -20) : G.col[i].g.length ? 55 + G.col[i].g.length * 3 : 12; x++; } }
+      }
+      if (G.scarti.length) { c = G.scarti[G.scarti.length - 1]; if (D.entra(G, c, 7)) o.push({ t: 'sposta', c: c, a: 7, v: 58 + (rg(c) <= minB + 1 ? 40 : 0) }); x = o.length; prova(c, -1); while (x < o.length) o[x++].v = 32; } return o;
+    },
+    /* carte del mazzo a cui si arriva continuando a girare, senza giocarne altre */
+    raggiunge: function (G) { if (G.opz.pesca === 1) return G.scarti.concat(G.mazzo); var o = [], k, t = G.scarti.concat(G.mazzo), n = G.scarti.length; for (k = n; k > 0 && k === n; k--) o.push(t[k - 1]); for (k = n; k < t.length;) { k = Math.min(t.length, k + 3); o.push(t[k - 1]); } for (k = 0; k < t.length;) { k = Math.min(t.length, k + 3); if (o.indexOf(t[k - 1]) < 0) o.push(t[k - 1]); } return o; },
+    bloccato: function (G) { var D = this; if (D.sensate(G).length) return false; return !D.raggiunge(G).some(function (c) { for (var a = 0; a < 8; a++) if (D.entra(G, c, a)) return true; return false; }); },
+    riesce: function (G, rnd) {
+      var D = this, giri = 0, fatte = 0, n = 0, l, b; while (n++ < 700) {
+        if (D.prontaFine(G)) return true; l = D.sensate(G).filter(function (a) { return a.v > 0; }); b = null; l.forEach(function (a) { var v = a.v + rnd() * 24; if (!b || v > b.w) { a.w = v; b = a; } });
+        if (b) { D.fai(G, 0, b, rnd, true); fatte++; if (G.fase !== 'gioco') return true; continue; }
+        if (!G.mazzo.length) { if (!G.scarti.length || (giri && !fatte)) return false; giri++; fatte = 0; } D.fai(G, 0, { t: 'pesca' }, rnd, true);
+      } return false;
+    },
+    mosse: function (G) { var o = this.sensate(G).map(function (a) { return { t: 'sposta', c: a.c, a: a.a }; }); if (G.mazzo.length || G.scarti.length) o.push({ t: 'pesca' }); return G.fase === 'gioco' ? o : []; },
+    ia: function (V) { if (this.prontaFine(V)) return { t: 'finisci' }; var l = this.sensate(V).filter(function (a) { return a.v > 0; }).sort(function (a, b) { return b.v - a.v; })[0]; if (l) return { t: 'sposta', c: l.c, a: l.a }; if (!V.fermo && (V.mazzo.length || V.scarti.length)) return { t: 'pesca' }; return { t: V.storia ? 'annulla' : 'resa' }; }
+  });
+
+  /* --- piramide: si tolgono a coppie le carte libere che insieme fanno 13. Il re vale 13 da solo --- */
+  solitario({
+    id: 'piramide', nome: 'Piramide', campi: ['pir', 'mazzo', 'scarti', 'giro'], opzioni: [{ k: 'giri', nome: 'Volte che si gira il mazzo', tipo: 'scelta', val: [[1, 'Una'], [3, 'Tre'], [0, 'Quante vuoi']], def: 3 }, SICURA],
+    dai: function (G, m) { G.pir = m.slice(0, 28); G.mazzo = m.slice(28); G.scarti = []; G.giro = 1; },
+    fatto: function (G) { return G.pir.every(function (c) { return c < 0; }); },
+    riga: function (i) { var r = 0; while ((r + 1) * (r + 2) / 2 <= i) r++; return r; },
+    libera: function (G, i) { var r = this.riga(i); return G.pir[i] >= 0 && (r === 6 || (G.pir[i + r + 1] < 0 && G.pir[i + r + 2] < 0)); },
+    libere: function (G) { var D = this; return G.pir.filter(function (c, i) { return D.libera(G, i); }); },
+    ancora: function (G) { return !G.opz.giri || G.giro < G.opz.giri; },
+    muovi: function (G, a) {
+      var l, s = G.scarti, D = this; if (a.t === 'pesca') { if (!G.mazzo.length) { if (!s.length || !D.ancora(G)) err('Il mazzo non si gira pi\u00f9'); G.mazzo = s; G.scarti = []; G.giro++; return [{ k: 'ricicla' }]; } l = G.mazzo.shift(); s.push(l); return [{ k: 'gira', c: [l] }]; }
+      if (a.t !== 'togli' || !Array.isArray(a.c) || a.c.length < 1 || a.c.length > 2 || a.c[0] === a.c[1]) err(); l = D.libere(G); if (s.length) l.push(s[s.length - 1]); if (!a.c.every(function (c) { return l.indexOf(c) >= 0; })) err('Quella carta \u00e8 ancora coperta'); if (somma(a.c.map(function (c) { return rg(c) + 1; })) !== 13) err('Insieme devono fare 13');
+      a.c.forEach(function (c) { var i = G.pir.indexOf(c); if (i >= 0) G.pir[i] = -1; else s.pop(); }); return [{ k: 'togli', c: a.c.slice() }];
+    },
+    sensate: function (G) {
+      var D = this, l = D.libere(G), t = G.scarti.length ? G.scarti[G.scarti.length - 1] : -1, o = []; function apre(cc) { var n = 0; cc.forEach(function (c) { var i = G.pir.indexOf(c), r; if (i < 0) return; r = D.riga(i); n += 3 + (r > 0 ? [i - r - 1, i - r].filter(function (j, k) { return (k ? i < (r + 1) * (r + 2) / 2 - 1 : i > r * (r + 1) / 2) && G.pir[j] >= 0; }).length : 0); }); return n; }
+      l.forEach(function (c, i) { if (rg(c) === 12) o.push({ t: 'togli', c: [c], v: 50 }); for (var j = i + 1; j < l.length; j++) if (rg(c) + rg(l[j]) === 11) o.push({ t: 'togli', c: [c, l[j]], v: 20 + apre([c, l[j]]) }); if (t >= 0 && rg(c) + rg(t) === 11) o.push({ t: 'togli', c: [c, t], v: 14 + apre([c]) }); }); if (t >= 0 && rg(t) === 12) o.push({ t: 'togli', c: [t], v: 60 }); return o;
+    },
+    bloccato: function (G) { var D = this, l = D.libere(G), r = G.mazzo.concat(D.ancora(G) ? G.scarti : []); return !D.sensate(G).some(function (a) { return a.c.some(function (c) { return G.pir.indexOf(c) >= 0; }) || G.scarti.length > 1; }) && !r.some(function (c) { return l.some(function (x) { return rg(x) + rg(c) === 11; }); }); },
+    riesce: function (G, rnd) {
+      var D = this, S0 = JSON.stringify([G.pir, G.mazzo]), k, n, l, b, x; for (k = 0; k < 60; k++) {
+        x = JSON.parse(S0); G.pir = x[0]; G.mazzo = x[1]; G.scarti = []; G.giro = 1; G.fase = 'gioco'; for (n = 0; n < 200; n++) {
+          l = D.sensate(G); b = null; l.forEach(function (a) { var v = a.v + rnd() * 14; if (!b || v > b.w) { a.w = v; b = a; } }); if (b && (b.v >= 50 || rnd() < .86)) { D.fai(G, 0, b, rnd, true); if (G.fase !== 'gioco') return true; continue; }
+          if (!G.mazzo.length && (!G.scarti.length || !D.ancora(G) || G.giro > 5)) break; D.fai(G, 0, { t: 'pesca' }, rnd, true);
+        }
+      } return false;
+    },
+    mosse: function (G) { var o = this.sensate(G).map(function (a) { return { t: 'togli', c: a.c }; }); if (G.mazzo.length || (G.scarti.length && this.ancora(G))) o.push({ t: 'pesca' }); return G.fase === 'gioco' ? o : []; },
+    ia: function (V) { var l = this.sensate(V).sort(function (a, b) { return b.v - a.v; })[0]; if (l) return { t: 'togli', c: l.c }; if (!V.fermo && (V.mazzo.length || (V.scarti.length && this.ancora(V)))) return { t: 'pesca' }; return { t: V.storia ? 'annulla' : 'resa' }; }
+  });
+
+  /* --- otto americano: stesso seme o stesso valore. L'otto cambia seme, la donna salta, l'asso cambia giro, il due fa pescare --- */
+  function valOtto(c) { var r = rg(c); return r === 7 ? 50 : r > 9 ? 10 : r + 1; }
+  gioco({
+    id: 'otto', nome: 'Otto americano', fam: 'otto', mazzo: 'fr', posti: [2, 3, 4, 5, 6], coppie: daSolo, unita: 'punti', opzioni: [{ k: 'target', nome: 'Punti per vincere', tipo: 'scelta', val: [[50, '50'], [100, '100'], [200, '200']], def: 100 }],
+    nuova: function (o, rnd) { var G = base(this, o); this.mano(G, rnd); return G; },
+    carteTutte: function (n) { return n > 4 ? FR.concat(FR.map(function (c) { return c + 52; })) : FR.slice(); },
+    mano: function (G, rnd) {
+      var m = mescola(this.carteTutte(G.n), rnd), i, q, k = G.n === 2 ? 7 : 5; G.round++; if (G.round > 1) G.mz = (G.mz + 1) % G.n; G.mani = liste(G.n); for (i = 0; i < k; i++) for (q = 1; q <= G.n; q++) G.mani[(G.mz + q) % G.n].push(m.pop());
+      for (i = m.length - 1; [0, 1, 7, 11].indexOf(rg(m[i])) >= 0; i--); G.scarti = m.splice(i, 1); G.mazzo = m; G.seme = sm(G.scarti[0]); G.verso = 1; G.carico = 0; G.pescato = false; G.giocate = 0; G.fermi = 0; G.ult = null; G.ris = null; G.fase = 'gioco'; G.turno = (G.mz + 1) % G.n; return [{ k: 'dai' }];
+    },
+    va: function (G, c) { var t = G.scarti[G.scarti.length - 1]; return G.carico ? rg(c) === 1 : rg(c) === 7 || sm(c) === G.seme || rg(c) === rg(t); },
+    mosse: function (G, p) { var o = [], D = this, v = {}; if (G.fase !== 'gioco' || G.turno !== p) return o; G.mani[p].forEach(function (c) { if (v[c % 52] || !D.va(G, c)) return; v[c % 52] = 1; if (rg(c) === 7) for (var s = 0; s < 4; s++) o.push({ t: 'gioca', c: c, s: s }); else o.push({ t: 'gioca', c: c }); }); o.push({ t: G.pescato ? 'passa' : 'pesca' }); return o; },
+    _dopo: function (G, p, k) { return ((p + G.verso * k) % G.n + G.n) % G.n; },
+    fai: function (G, p, a, rnd, sim) {
+      var D = this, ev = [], h = G.mani[p], c, r, l, q, m; if (G.turno !== p || G.fase !== 'gioco') err('Non tocca a te');
+      if (a.t === 'gioca') {
+        c = a.c; if (h.indexOf(c) < 0) err(); if (!D.va(G, c)) err(G.carico ? 'Rispondi con un due, oppure pesca' : 'Serve lo stesso seme o lo stesso valore'); r = rg(c); if (r === 7 && !(a.s >= 0 && a.s < 4)) err('Scegli il seme');
+        togli(h, c); G.scarti.push(c); G.seme = r === 7 ? a.s : sm(c); G.pescato = false; G.fermi = 0; G.ult = { p: p, c: c }; ev.push({ k: 'gioca', p: p, c: c, s: G.seme, ultima: h.length === 1 }); if (!h.length) { D.conta(G, p); ev.push({ k: 'fine' }); return ev; }
+        if (r === 1) { G.carico += 2; ev.push({ k: 'carico', x: G.carico }); } if (r === 0) { G.verso = -G.verso; ev.push({ k: 'verso', x: G.verso }); } if (r === 11 || (r === 0 && G.n === 2)) { ev.push({ k: 'salta', p: D._dopo(G, p, 1) }); G.turno = D._dopo(G, p, 2); } else G.turno = D._dopo(G, p, 1);
+      } else if (a.t === 'pesca') {
+        if (G.pescato) err('Hai gi\u00e0 pescato'); m = G.carico || 1; l = []; while (m-- > 0) { if (!G.mazzo.length && G.scarti.length > 1) { if (l.length) { ev.push({ k: 'pesca', p: p, c: l }); l = []; } q = G.scarti.pop(); G.mazzo = mescola(G.scarti, rnd || Math.random); G.scarti = [q]; ev.push({ k: 'rimescola', n: G.mazzo.length }); } if (!G.mazzo.length) break; q = G.mazzo.pop(); l.push(q); h.push(q); }
+        if (l.length) ev.push({ k: 'pesca', p: p, c: l }); G.ult = { p: p, n: l.length }; if (G.carico) { G.carico = 0; G.turno = D._dopo(G, p, 1); } else if (l.length && D.va(G, l[0])) G.pescato = true; else { if (!l.length) G.fermi++; ev.push({ k: 'passa', p: p }); G.turno = D._dopo(G, p, 1); }
+      } else if (a.t === 'passa') { if (!G.pescato) err('Prima pesca una carta'); G.pescato = false; ev.push({ k: 'passa', p: p }); G.turno = D._dopo(G, p, 1); } else err();
+      if (++G.giocate > 150 * G.n || G.fermi > G.n) { l = G.mani.map(function (x) { return somma(x.map(valOtto)); }); D.conta(G, minimi(l)[0]); ev.push({ k: 'fine' }); } return ev;
+    },
+    conta: function (G, w) { var v = G.mani.map(function (h) { return somma(h.map(valOtto)); }), tot = zeri(G.n); tot[w] = somma(v) - v[w]; G.ris = { tot: tot, chi: w, righe: [{ n: 'Carte in mano', v: v, p: zeri(G.n) }], carte: G.mani.map(function (h) { return h.length; }) }; G.punti[w] += tot[w]; traguardo(G, G.opz.target); },
+    /* per il culometro contano le carte rimaste, non solo chi chiude */
+    scarto: function (G) { var v = G.ris.righe[0].v, w = G.ris.chi; return v.map(function (x, p) { return p === w ? G.ris.tot[w] : -x; }); },
+    vista: function (G, p) { var V = copia(G), fin = G.fase !== 'gioco'; V.io = p; V.mani = G.mani.map(function (h, q) { return q === p || fin ? h.slice() : coperte(h.length); }); V.mazzo = coperte(G.mazzo.length); return V; },
+    maschera: function (e, p) { return e.k === 'pesca' && e.p !== p ? { k: 'pesca', p: e.p, c: coperte(e.c.length) } : e; },
+    campiona: function (V, p, rnd) { var W = copia(V), x = {}, m; V.mani[p].concat(V.scarti).forEach(function (c) { x[c] = 1; }); m = mescola(this.carteTutte(V.n).filter(function (c) { return !x[c]; }), rnd); W.mani = V.mani.map(function (h, q) { return q === p ? h.slice() : m.splice(0, h.length); }); W.mazzo = m.slice(0, V.mazzo.length); return W; },
+    finisci: function (G, rnd) { var g = 0; while (G.fase === 'gioco' && g++ < 1000) this.fai(G, G.turno, this.svelta(G, G.turno, rnd), rnd, true); }, utile: function (G, p) { return this.scarto(G)[p]; },
+    svelta: function (G, p, rnd, rum) {
+      var D = this, h = G.mani[p], n = [0, 0, 0, 0], b = null, bv = -1e9, dopo = G.mani[D._dopo(G, p, 1)].length, s; rum = rum || 0; h.forEach(function (c) { if (rg(c) !== 7) n[sm(c)]++; }); s = n.indexOf(Math.max.apply(null, n));
+      h.forEach(function (c) { if (!D.va(G, c)) return; var r = rg(c), v; if (r === 7) v = h.length < 3 ? 14 : dopo < 3 ? 3 : -8; else { v = (n[sm(c)] - 1) * 1.5 + valOtto(c) * .35 + ((r === 1 || r === 11 || r === 0) ? (dopo < 4 ? 7 : .5) : 0); } v += rum * 8 * (rnd() - .5); if (v > bv) { bv = v; b = c; } });
+      if (b == null || (bv < -4 && !G.pescato && !G.carico && h.length > 5 && dopo > 4)) return { t: G.pescato ? 'passa' : 'pesca' }; return rg(b) === 7 ? { t: 'gioca', c: b, s: s } : { t: 'gioca', c: b };
+    },
+    ia: function (V, p, lv, rnd) { return this.svelta(V, p, rnd, lv === 0 ? 1.6 : .15); }
+  });
+
+  /* --- presidente: si batte la giocata precedente con altrettante carte uguali, più alte. Chi finisce prima comanda nella mano dopo --- */
+  function fPres(c) { return (rg(c) + 11) % 13; }                              /* tre 0 ... re 10, asso 11, due 12 */
+  gioco({
+    id: 'presidente', nome: 'Presidente', fam: 'presidente', mazzo: 'fr', posti: [3, 4, 5, 6], meglio: 4, coppie: daSolo, unita: 'punti', forza: fPres, opzioni: [{ k: 'quante', nome: 'Mani da giocare', tipo: 'scelta', val: [[3, '3'], [5, '5'], [8, '8']], def: 5 }],
+    nuova: function (o, rnd) { var G = base(this, o); G.gradi = null; this.mano(G, rnd); return G; },
+    grado: function (n, k) { return k === 0 ? 'Presidente' : k === n - 1 ? 'Pezzente' : n > 3 && k === 1 ? 'Vicepresidente' : n > 3 && k === n - 2 ? 'Vicepezzente' : 'Cittadino'; },
+    mano: function (G, rnd) {
+      var m = mescola(FR.slice(), rnd), i, D = this, ev = [{ k: 'dai' }]; G.round++; if (G.gradi) G.mz = G.gradi[G.n - 1]; G.mani = liste(G.n); for (i = 0; i < 52; i++) G.mani[(G.mz + 1 + i) % G.n].push(m[i]);
+      G.mazzo = []; G.tav = []; G.ordine = []; G.passati = zeri(G.n); G.usciti = []; G.doni = []; G.giocate = 0; G.ris = null; G.fase = 'gioco'; G.turno = G.gradi ? G.gradi[0] : (G.mz + 1) % G.n;
+      if (G.gradi) { (G.n > 3 ? [[0, G.n - 1, 2], [1, G.n - 2, 1]] : [[0, 2, 1]]).forEach(function (x) { var su = G.gradi[x[0]], giu = G.gradi[x[1]], l = G.mani[giu].slice().sort(function (a, b) { return fPres(b) - fPres(a) || a - b; }).slice(0, x[2]); G.doni.push({ su: su, giu: giu, k: x[2], c: l, reso: null }); }); G.fase = 'scelta'; D._dono(G); } return ev;
+    },
+    /* il più basso dà le carte migliori prima che l'altro scelga che cosa rendere */
+    _dono: function (G) { G.doni.forEach(function (d) { d.c.forEach(function (c) { togli(G.mani[d.giu], c); G.mani[d.su].push(c); }); }); },
+    dono: function (G, p) { return G.doni.filter(function (d) { return d.su === p && !d.reso; })[0]; },
+    top: function (G) { return G.tav.length ? G.tav[G.tav.length - 1] : null; },
+    gruppi: function (h) { var g = {}; h.slice().sort(function (a, b) { return a - b; }).forEach(function (c) { var f = fPres(c); (g[f] = g[f] || []).push(c); }); return g; },
+    mosse: function (G, p) {
+      var o = [], g, f, t, k; if (G.turno !== p) return o; g = this.gruppi(G.mani[p]); if (G.fase === 'scelta') { var d = this.dono(G, p), h = G.mani[p].slice().sort(function (a, b) { return fPres(a) - fPres(b); }), i, j; if (d.k === 1) for (i = 0; i < h.length; i++) o.push({ t: 'rendi', c: [h[i]] }); else for (i = 0; i < Math.min(7, h.length); i++) for (j = i + 1; j < Math.min(7, h.length); j++) o.push({ t: 'rendi', c: [h[i], h[j]] }); return o; }
+      if (G.fase !== 'gioco') return o; t = this.top(G); for (f in g) { if (t) { if (+f > fPres(t.c[0]) && g[f].length >= t.c.length) o.push({ t: 'cala', c: g[f].slice(0, t.c.length) }); } else for (k = 1; k <= g[f].length; k++) o.push({ t: 'cala', c: g[f].slice(0, k) }); } if (t) o.push({ t: 'passo' }); return o;
+    },
+    fai: function (G, p, a, rnd, sim) {
+      var D = this, ev = [], h = G.mani[p], t = D.top(G), d, q, dentro = function (x) { return G.mani[x].length > 0; }; if (G.turno !== p) err('Non tocca a te');
+      if (G.fase === 'scelta') { d = D.dono(G, p); if (a.t !== 'rendi' || !d || !Array.isArray(a.c) || a.c.length !== d.k || !a.c.every(function (c, i) { return h.indexOf(c) >= 0 && a.c.indexOf(c) === i; })) err('Scegli le carte da dare'); a.c.forEach(function (c) { togli(h, c); G.mani[d.giu].push(c); }); d.reso = a.c.slice(); ev.push({ k: 'rendi', p: p, da: d.giu, c: a.c.slice() }); d = G.doni.filter(function (x) { return !x.reso; })[0]; if (d) G.turno = d.su; else { G.fase = 'gioco'; G.turno = G.gradi[0]; } return ev; }
+      if (G.fase !== 'gioco') err(); G.giocate++;
+      if (a.t === 'cala') {
+        if (!Array.isArray(a.c) || !a.c.length || !a.c.every(function (c, i) { return h.indexOf(c) >= 0 && a.c.indexOf(c) === i && rg(c) === rg(a.c[0]); })) err('Si calano solo carte dello stesso valore'); if (t && a.c.length !== t.c.length) err('Servono ' + t.c.length + (t.c.length === 1 ? ' carta' : ' carte uguali')); if (t && fPres(a.c[0]) <= fPres(t.c[0])) err('Serve qualcosa di pi\u00f9 alto');
+        a.c.forEach(function (c) { togli(h, c); }); G.tav.push({ p: p, c: a.c.slice() }); G.passati = zeri(G.n); ev.push({ k: 'cala', p: p, c: a.c.slice(), resta: h.length }); if (!h.length) { G.ordine.push(p); ev.push({ k: 'esce', p: p, g: D.grado(G.n, G.ordine.length - 1) }); }
+        if (G.mani.filter(vuoto).length > G.n - 2) { for (q = 0; q < G.n; q++) if (dentro(q)) G.ordine.push(q); D.conta(G); ev.push({ k: 'fine' }); return ev; }
+      } else if (a.t === 'passo' && t) { G.passati[p] = 1; ev.push({ k: 'passo', p: p }); } else err('Esci tu: cala qualcosa');
+      t = D.top(G); if (G.mani.every(function (x, q) { return !x.length || q === t.p || G.passati[q]; }) || (fPres(t.c[0]) === 12)) { G.tav.forEach(function (x) { G.usciti = G.usciti.concat(x.c); }); G.tav = []; G.passati = zeri(G.n); ev.push({ k: 'spazza', p: t.p }); G.turno = dentro(t.p) ? t.p : girando(G, t.p, dentro); } else G.turno = girando(G, p, function (q) { return dentro(q) && q !== t.p; }); return ev;
+    },
+    conta: function (G) { var tot = zeri(G.n), n = G.n; G.ordine.forEach(function (p, k) { tot[p] = n - 1 - k; }); G.ris = { tot: tot, chi: G.ordine[0], ordine: G.ordine.slice() }; G.gradi = G.ordine.slice(); tot.forEach(function (x, p) { G.punti[p] += x; }); if (G.round >= G.opz.quante) { G.fase = 'partita'; var m = massimi(G.punti); G.vince = G.ordine.filter(function (p) { return m.indexOf(p) >= 0; })[0]; } else G.fase = 'fine'; },
+    vista: function (G, p) { var V = copia(G), fin = G.fase !== 'gioco' && G.fase !== 'scelta'; V.io = p; V.mani = G.mani.map(function (h, q) { return q === p || fin ? h.slice() : coperte(h.length); }); V.doni.forEach(function (d) { if (d.su !== p && d.giu !== p) { d.c = coperte(d.k); if (d.reso) d.reso = coperte(d.k); } }); return V; },
+    maschera: function (e, p) { return e.k === 'rendi' && e.p !== p && e.da !== p ? Object.assign({}, e, { c: coperte(e.c.length) }) : e; },
+    campiona: function (V, p, rnd) {
+      var W = copia(V), x = {}, m, f = function (c) { x[c] = 1; }, sue = V.mani.map(function () { return []; }); V.mani[p].forEach(f); V.usciti.forEach(f); V.tav.forEach(function (y) { y.c.forEach(f); }); V.doni.forEach(function (d) { var l = d.su === p ? d.reso : d.giu === p ? d.c : null, q = d.su === p ? d.giu : d.su; if (l) l.forEach(function (c) { if (c >= 0 && !x[c] && sue[q].length < V.mani[q].length) { f(c); sue[q].push(c); } }); });
+      m = mescola(FR.filter(function (c) { return !x[c]; }), rnd); W.mani = V.mani.map(function (h, q) { return q === p ? h.slice() : sue[q].concat(m.splice(0, h.length - sue[q].length)); }); W.doni.forEach(function (d) { if (d.reso && d.reso[0] < 0) d.reso = []; }); return W;
+    },
+    finisci: function (G, rnd) { var g = 0; while ((G.fase === 'gioco' || G.fase === 'scelta') && g++ < 900) this.fai(G, G.turno, this.svelta(G, G.turno, rnd), rnd, true); }, utile: function (G, p) { return G.ris.tot[p]; },
+    svelta: function (G, p, rnd, rum) {
+      var h = G.mani[p], g = this.gruppi(h), t, k, f, b = null, bv, v, n, l; rum = rum || 0;
+      if (G.fase === 'scelta') { k = this.dono(G, p).k; l = h.slice().sort(function (a, b) { return fPres(a) + (g[fPres(a)].length - 1) * 2.5 - fPres(b) - (g[fPres(b)].length - 1) * 2.5 || a - b; }); return { t: 'rendi', c: l.slice(0, k) }; }
+      t = this.top(G); k = t ? t.c.length : 0; n = Object.keys(g).length; bv = t ? -7.5 : -1e9; if (t && n <= 3) bv = -16; if (t && G.mani.some(function (x, q) { return q !== p && x.length && x.length < 3; })) bv = -16; bv += rum * 4 * ((rnd ? rnd() : .5) - .5);
+      for (f in g) { f = +f; l = g[f].length; if (t && (f <= fPres(t.c[0]) || l < k)) continue; v = -f * .6 - (f > 10 ? (n > 2 ? 4 : 0) : 0) + (t ? -(l - k) * 2.2 : l * 1.1) + rum * 5 * ((rnd ? rnd() : .5) - .5); if (h.length === (t ? k : l)) v = 100; if (n === 2 && f > 10) v += 14; if (v > bv) { bv = v; b = f; } }
+      if (b == null) return { t: 'passo' }; return { t: 'cala', c: g[b].slice(0, t ? k : g[b].length) };
+    },
+    ia: function (V, p, lv, rnd) { return this.svelta(V, p, rnd, lv === 0 ? 1.8 : .2); }
+  });
+
   return {
     giochi: GIOCHI, ordine: ORDINE, IT: IT, FR: FR, sm: sm, rg: rg, vl: vl, nomeCarta: nomeCarta, mescola: mescola, copia: copia, Cerca: Cerca, scegli: scegli, somma: somma, primiera: primiera, vale31: vale31, p31: p31, misura: misura, bilancio: bilancio, esito: esito, distacchi: distacchi, inGioco: inGioco, unitaDi: unitaDi, riferimento: riferimento, MIS: MIS,
     nuova: function (id, o, rnd) { return GIOCHI[id].nuova(o, rnd); }
@@ -2770,7 +2960,7 @@ var CT = CT_F();
   /* ---------- schermate ---------- */
   /* le tovaglie: ogni famiglia di giochi ha la sua, tinta con i colori delle tele stampate. La tela e il ricamo sono sempre gli stessi:
      il colore e il medaglione al centro si preparano una volta sola, all'avvio, partendo dai disegni che ci sono già. */
-  var PANNI = { ruggine: [112, 43, 27], verde: [38, 88, 60], uva: [88, 42, 76] }, PANNO_SEZ = ['blu', 'ruggine', 'verde', 'uva'];
+  var PANNI = { ruggine: [112, 43, 27], verde: [38, 88, 60], uva: [88, 42, 76] }, PANNO_SEZ = ['blu', 'ruggine', 'verde', 'blu', 'uva'];
   function pannoDi(id) { return PANNO_SEZ[giocoSezione(id)] || 'blu'; }
   function pannoOra() {
     var v = S.view; if ((v === 'tavolo' || v === 'tvfine') && TV) return pannoDi(TV.id);
@@ -2965,7 +3155,7 @@ var CT = CT_F();
     if (voceQui()) { L.hand.w -= VOPOSTO; L.hand.cx -= VOPOSTO / 2; b.style.setProperty('--vx', (land ? W * .34 : 0) + 'px'); }      /* il microfono sta in basso, a destra delle carte */
     var rh = land ? 0 : F.railH ? F.railH(L) : 88; L.rail = land ? { x: W * .66, y: H - hh + 2, w: W * .34 - 12, h: hh - 10 } : { x: 14, y: H - hh - rh - 11, w: W - 28, h: rh };
     L.table = { x: 14, y: th + 22, w: W - 28, h: H - hh - rh - th - (land ? 28 : 34) }; L.table.cx = W / 2; L.table.cy = L.table.y + L.table.h / 2; L.mia = { cx: W - 24 - dk / 2, cy: (land ? H - hh - 8 : L.rail.y + rh - 12) - dk * .7, w: dk }; L.deck = { cx: 24 + dk / 2, cy: L.mia.cy, w: dk };
-    ST.L = L; F.geo(L); ST.el.style.setProperty('--w0', hw + 'px'); b.style.setProperty('--hh', hh + 'px'); b.style.setProperty('--th', th + 'px'); b.classList.toggle('land', land);
+    ST.L = L; b.style.setProperty('--hh', hh + 'px'); F.geo(L); ST.el.style.setProperty('--w0', ST.w0 + 'px'); b.style.setProperty('--th', th + 'px'); b.classList.toggle('land', land);
     var rl = $('#tvRail'), pd = F.railPad ? F.railPad(L) : [dk + 16, dk + 16]; rl.style.cssText = 'left:' + L.rail.x + 'px;top:' + L.rail.y + 'px;width:' + L.rail.w + 'px;height:' + L.rail.h + 'px;padding:0 ' + (land ? 0 : pd[1]) + 'px 0 ' + (land ? 0 : pd[0]) + 'px'; $('#tvUltima').style.top = (th + 1) + 'px';
     for (r = 1; r <= opp; r++) { var q = L.posti[r], e = $('#posto' + r); e.classList.toggle('solo', !!q.solo); e.style.cssText = q.solo ? 'left:18px;top:' + Math.max(4, 8 + dk * .7 - m / 2) + 'px;width:' + (W * .40) + 'px;--m:' + m + 'px' : 'left:' + (q.x - q.w / 2) + 'px;top:' + q.y + 'px;width:' + q.w + 'px;--m:' + m + 'px;--giu:' + (cw * 1.4 + m * .06 + 2) + 'px'; }
   }
@@ -3071,7 +3261,7 @@ var CT = CT_F();
   /* --- scritte: punti in alto, stato, bottoni, nomi --- */
   function meno(x) { return x < 0 ? '\u2212' + -x : x; }
   function tvPuntiHtml() {
-    var V = TV.V, D = TV.D, t = 'Mano ' + V.round; if (V.opz.target) t += D.inverso || D.fam === 'ramino' ? ', si perde a ' + V.opz.target : ', si vince a ' + V.opz.target; else if (V.opz.mani > 1) t += ', vince chi ne fa ' + V.opz.mani; else if (V.opz.mani) t = 'Mano secca'; else if (V.opz.quante || V.opz.giri) t += ' di ' + Math.max(V.round, V.opz.quante || V.opz.giri * V.n); else if (D.vite) t += ', resta l\u2019ultimo in vita';
+    var V = TV.V, D = TV.D, t = 'Mano ' + V.round; if (D.solo) return '<div class="cn tre"><small>' + esc(D.nome) + '</small><strong><i>' + (V.basi ? CT.somma(V.basi.map(function (b) { return b.length; })) + '<u>su</u>52' : V.pir.filter(function (c) { return c >= 0; }).length + '<u>da togliere</u>') + '</i></strong></div><div class="riga2">' + (V.mosse ? maiusc(mosseTesto(V.mosse)) : 'Nessuna mossa') + (V.giro ? ', giro ' + V.giro + (V.opz.giri ? ' di ' + V.opz.giri : '') : '') + '</div>'; if (V.opz.target) t += D.inverso || D.fam === 'ramino' ? ', si perde a ' + V.opz.target : ', si vince a ' + V.opz.target; else if (V.opz.mani > 1) t += ', vince chi ne fa ' + V.opz.mani; else if (V.opz.mani) t = 'Mano secca'; else if (V.opz.quante || V.opz.giri) t += ' di ' + Math.max(V.round, V.opz.quante || V.opz.giri * V.n); else if (D.vite) t += ', resta l\u2019ultimo in vita';
     if (V.ns === 2) { var a = V.sq[TV.io], b = 1 - a, na = V.cop ? 'Noi' : 'Tu', nb = V.cop ? 'Loro' : V.nomi[(TV.io + 1) % 2]; return '<div class="cn"><small>' + esc(na) + '</small><strong><i>' + meno(V.punti[a]) + '</i><u>\u2013</u><i>' + meno(V.punti[b]) + '</i></strong><small>' + esc(nb) + '</small></div><div class="riga2">' + t + '</div>'; }
     var me = V.punti[TV.io]; return '<div class="cn tre"><small>' + esc(D.nome) + '</small><strong><i>' + (D.vite ? vite(me) : 'Tu ' + meno(me)) + '</i></strong></div><div class="riga2">' + t + '</div>';
   }
@@ -3670,9 +3860,13 @@ var CT = CT_F();
     dubito: { sotto: 'Cali coperto e dici una bugia, forse', carte: [5, 12, 25, 38, 17] },
     cinquecento: { sotto: 'Canta re e cavallo e scegli la briscola', carte: [26, 50, 51, 28, 10] },
     terziglio: { sotto: 'Il tressette in tre, uno contro due', carte: [13, 1, 2, 0, 38] },
-    camicia: { sotto: 'Asso, due e tre fanno pagare gli altri', carte: [44, 27, 39, 15, 31] }
+    camicia: { sotto: 'Asso, due e tre fanno pagare gli altri', carte: [44, 27, 39, 15, 31] },
+    klondike: { sotto: 'Il solitario pi\u00f9 famoso, asso dopo asso', carte: [12, 37, 10, 35, 0] },
+    piramide: { sotto: 'Via le carte che insieme fanno tredici', carte: [8, 42, 25, 11, 26] },
+    otto: { sotto: 'L\u2019otto cambia seme, il due fa pescare', carte: [1, 24, 46, 7, 39] },
+    presidente: { sotto: 'Chi finisce prima comanda nella mano dopo', carte: [2, 12, 39, 27, 1] }
   };
-  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'tombola', 'mercante', 'dubito', 'cinquecento', 'terziglio', 'camicia'];
+  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'tombola', 'mercante', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'klondike', 'piramide'];
   function giocoNome(id) { return SCAFFALE[id].nome || CT.giochi[id].nome; }
   function giocoMazzo(id) { return id === 'sbarazzino' ? 'it' : CT.giochi[id].mazzo; }
   function cartaDi(id, c) { if (id === 'tombola') return '<span class="card numero">' + c + '</span>'; return '<span class="card"' + (giocoMazzo(id) === 'fr' ? ' data-fr="' + c + '"' : '') + '>' + faccia(c, giocoMazzo(id), id === 'asso' || id === 'sbarazzino') + '</span>'; }
@@ -3680,13 +3874,14 @@ var CT = CT_F();
   function francesiPronte() { mazzoFr().then(function () { $$('[data-fr]').forEach(function (e) { var c = +e.dataset.fr, im = e.firstChild; if (im) im.src = srcCarta(c, 'fr'); e.removeAttribute('data-fr'); }); }); }
   function inCasa() { return S.view === 'home' || S.view === 'scheda'; }
   function testata(indietro, id) {
-    return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + '<button class="quiet" data-act="culo" data-g="' + id + '">' + ic('clover', 19) + 'Culometro</button>' : chatBtn('*')) + soundBtn() + '</div></header>';
+    return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + (daSoli(id) ? '' : '<button class="quiet" data-act="culo" data-g="' + id + '">' + ic('clover', 19) + 'Culometro</button>') : chatBtn('*')) + soundBtn() + '</div></header>';
   }
   /* i giochi in casa, per famiglia; chi non ha una sezione sua finisce in "Altri giochi" */
-  var SEZIONI = [['Scopa e parenti', ['scopa', 'ruba']], ['Briscola e tressette', ['prese']], ['Scale e combinazioni', ['ramino', 'machi', 'burraco']], ['Altri giochi', null]];
+  var SEZIONI = [['Scopa e parenti', ['scopa', 'ruba']], ['Briscola e tressette', ['prese']], ['Scale e combinazioni', ['ramino', 'machi', 'burraco']], ['Solitari', ['solitario']], ['Altri giochi', null]];
   function giocoPosti(id) { return id === 'sbarazzino' ? [2] : CT.giochi[id].posti; }
   function giocoSezione(id) { var f = id === 'sbarazzino' ? 'scopa' : CT.giochi[id].fam, i; for (i = 0; i < SEZIONI.length - 1; i++) if (SEZIONI[i][1].indexOf(f) >= 0) return i; return SEZIONI.length - 1; }
-  function postiTesto(L) { var a = L[0], z = L[L.length - 1]; return L.length === 1 ? 'in ' + a : L.length === 2 ? 'in ' + a + ' o ' + z : 'da ' + a + ' a ' + z; }
+  function daSoli(id) { return !!id && id !== 'sbarazzino' && !!CT.giochi[id].solo; }
+  function postiTesto(L) { if (L[0] === 1) return 'da solo'; var a = L[0], z = L[L.length - 1]; return L.length === 1 ? 'in ' + a : L.length === 2 ? 'in ' + a + ' o ' + z : 'da ' + a + ' a ' + z; }
   function ventaglio(id) { return '<span class="ventaglio" aria-hidden="true">' + SCAFFALE[id].carte.slice(1, 4).map(function (c) { return cartaDi(id, c); }).join('') + '</span>'; }
   function elencoGiochi() {
     var q = S.quanti, k = 0; return SEZIONI.map(function (z, i) {
@@ -3704,12 +3899,12 @@ var CT = CT_F();
   function renderScaffale() {
     var first = !S.opened, fresh = S.shown !== 'home', max = 0, i, h; S.opened = true; FILA.forEach(function (id) { max = Math.max(max, Math.max.apply(null, giocoPosti(id))); });
     h = testata(false) + '<section class="scaffale welcome' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '"><div class="titleGroup"><h1>' + NOME_APP + '</h1>' + (first ? '<i class="hbroom" aria-hidden="true"></i>' : '') + '</div>' + inCima();
-    h += '<div class="filtro" role="group" aria-label="In quanti giocate"><span>In quanti?</span><button type="button" data-act="filtra" data-n="0" aria-pressed="' + !S.quanti + '">Tutti</button>'; for (i = 2; i <= max; i++) h += '<button type="button" data-act="filtra" data-n="' + i + '" aria-pressed="' + (S.quanti === i) + '">' + i + '</button>';
+    h += '<div class="filtro" role="group" aria-label="In quanti giocate"><span>In quanti?</span><button type="button" data-act="filtra" data-n="0" aria-pressed="' + !S.quanti + '">Tutti</button>'; for (i = 1; i <= max; i++) h += '<button type="button" data-act="filtra" data-n="' + i + '" aria-pressed="' + (S.quanti === i) + '">' + i + '</button>';
     h += '</div><div class="elenco">' + elencoGiochi() + '</div>';
     root.innerHTML = shell(false, h + (UPD || NEGOZIO ? '<button class="verLine" data-act="' + (UPD ? 'update' : 'info') + '">Versione ' + esc((UPD || NEGOZIO).nome) + '</button>' : '') + '</section>');
     var box = $('.scaffale'); box.scrollTop = S.casaY || 0; box.addEventListener('scroll', function () { S.casaY = box.scrollTop; }, { passive: true }); if (first) beep('broom', 380); francesiPronte();
   }
-  function inCorso(id, g) { if (id === 'sbarazzino') return (g.mode === 'ai' ? 'Contro Dante' : g.mode === 'online' ? 'Online con ' + esc(g.names[g.guest ? 0 : 1]) : 'In due') + ', ' + g.score[0] + ' a ' + g.score[1]; var n = g.n; return 'Mano ' + g.round + ', in ' + n + (g.ns === 2 ? ', ' + g.punti[0] + ' a ' + g.punti[1] : ''); }
+  function inCorso(id, g) { if (id === 'sbarazzino') return (g.mode === 'ai' ? 'Contro Dante' : g.mode === 'online' ? 'Online con ' + esc(g.names[g.guest ? 0 : 1]) : 'In due') + ', ' + g.score[0] + ' a ' + g.score[1]; var n = g.n; if (daSoli(id)) return g.mosse ? maiusc(mosseTesto(g.mosse)) : 'Appena cominciata'; return 'Mano ' + g.round + ', in ' + n + (g.ns === 2 ? ', ' + g.punti[0] + ' a ' + g.punti[1] : ''); }
   /* pagina di un gioco */
   function scelte(id) { var D = CT.giochi[id], p = tvPref(id), n = D.posti.indexOf(p.n) >= 0 ? p.n : D.posti.indexOf(4) >= 0 && D.coppie(4) && D.posti.length === 1 ? 4 : D.posti[0], z = {}; if (p.n == null && id === 'petrangola') n = 4; if (p.n == null && id === 'traversone') n = 4; if (p.n == null && D.meglio) n = D.meglio; D.opzioni.forEach(function (q) { z[q.k] = p.opz && p.opz[q.k] != null ? p.opz[q.k] : typeof q.def === 'function' ? q.def(n) : q.def; }); return { n: n, opz: z, lv: p.lv == null ? P.level : p.lv }; }
   function tieni(id, o) { P.giochi = P.giochi || {}; P.giochi[id] = { n: o.n, opz: o.opz, lv: o.lv }; P.ultimo = id; store('sbz-prefs', P); }
@@ -3720,11 +3915,11 @@ var CT = CT_F();
     var h = testata(true, id) + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + '"><div class="fan" aria-hidden="true">'; s.carte.forEach(function (c, i) { h += cartaDi(id, c).replace('class="card"', 'class="card" style="--i:' + (i - 2) + ';--step:' + i + '"'); });
     h += '</div><div class="titleGroup"><h1>' + D.nome + '</h1><p class="subtitle">' + s.sotto + '</p></div><div class="startActions">'; if (rs && rs.g === id) h += riprendiRete(rs); if (g) h += '<button class="btn resume" data-act="riprendi" data-g="' + id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + inCorso(id, g) + '</small></span></button>';
     if (D.posti.length > 1) h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + D.posti.map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>';
-    h += '<button class="btn gold via" data-act="tv-via">' + facce(o.n) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><button class="quiet varianti" data-act="varianti">' + ic('sliders', 19) + '<span>' + LEVELS[o.lv] + (cop ? ', a coppie' : '') + '<small>' + tvOpzTesto(D, o.opz) + '</small></span></button>' + ('<button class="btn onlineStart" data-act="online-gioco">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
+    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><button class="quiet varianti" data-act="varianti">' + ic('sliders', 19) + '<span>' + (D.solo ? 'Varianti' : LEVELS[o.lv]) + (cop ? ', a coppie' : '') + '<small>' + tvOpzTesto(D, o.opz) + '</small></span></button>' + (D.solo ? '' : '<button class="btn onlineStart" data-act="online-gioco">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
     root.innerHTML = shell(false, h); if (D.mazzo === 'fr') francesiPronte();
   }
   function variantiDialog(id) {
-    var D = CT.giochi[id], o = scelte(id), b = choice('Difficolt\u00e0', 'lv', LEVELS.map(function (l, i) { return [i, l]; }), o.lv, LEVEL_TEXT2[o.lv]); D.opzioni.forEach(function (q) { b += q.tipo === 'si' ? '<label class="toggle"><div><b>' + q.nome + '</b><span>' + q.testo + '</span></div><input type="checkbox" data-k="' + q.k + '"' + (o.opz[q.k] ? ' checked' : '') + '><i></i></label>' : choice(q.nome, q.k, q.val, o.opz[q.k]); });
+    var D = CT.giochi[id], o = scelte(id), b = D.solo ? '' : choice('Difficolt\u00e0', 'lv', LEVELS.map(function (l, i) { return [i, l]; }), o.lv, LEVEL_TEXT2[o.lv]); D.opzioni.forEach(function (q) { b += q.tipo === 'si' ? '<label class="toggle"><div><b>' + q.nome + '</b><span>' + q.testo + '</span></div><input type="checkbox" data-k="' + q.k + '"' + (o.opz[q.k] ? ' checked' : '') + '><i></i></label>' : choice(q.nome, q.k, q.val, o.opz[q.k]); });
     dialog({
       title: D.nome, body: '<form>' + b + '<label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti chiami" value="' + esc(P.name) + '"></label><button class="btn gold" type="button" data-a="ok">Fatto</button></form>', onClose: function () { tieni(id, o); if (S.view === 'scheda') { render(); } },
       onClick: function (e, d, close) { if (e.target.dataset && e.target.dataset.k) o.opz[e.target.dataset.k] = e.target.checked; var x = e.target.closest('.levelChoice button'); if (x) { var box = x.closest('.levelChoice'), k = box.dataset.key; beep('tick'); if (k === 'lv') { o.lv = +x.dataset.val; $('p', box).textContent = LEVEL_TEXT2[o.lv]; } else o.opz[k] = +x.dataset.val; $$('button', box).forEach(function (y) { y.setAttribute('aria-pressed', y === x); }); } if (e.target.closest('[data-a="ok"]')) { P.name = cleanName($('[name=n1]', d).value, ''); close(); } }
@@ -3736,6 +3931,10 @@ var CT = CT_F();
   /* regole: poche, chiare, con le varianti che si possono scegliere */
   var PUNTI_TRE = '<p>L\u2019ordine, dalla pi\u00f9 forte: <b>tre, due, asso</b>, re, cavallo, fante, 7, 6, 5, 4. L\u2019asso vale <b>1 punto</b>; tre, due e figure valgono <b>un terzo</b> ciascuno; l\u2019ultima presa vale 1 punto. I terzi che avanzano si perdono: in ogni mano ci sono 11 punti.</p>';
   var REGOLE = {
+    klondike: '<p>Il solitario pi\u00f9 famoso. Si vince portando tutte le carte sulle quattro <b>basi</b>, una per seme, dall\u2019asso al re.</p><h3>Le colonne</h3><ol><li>Le carte scoperte si spostano da una colonna all\u2019altra <b>a scendere e a colori alterni</b>: un sei nero va su un sette rosso.</li><li>Si pu\u00f2 spostare anche una fila gi\u00e0 in ordine, tutta insieme.</li><li>Quando una carta coperta resta libera si scopre da sola.</li><li>In una colonna vuota va solo un <b>re</b>.</li></ol><h3>Il mazzo</h3><p>Si gira una carta per volta, o tre se scegli cos\u00ec. Finito il mazzo lo rigiri quante volte vuoi.</p><h3>Come si muove</h3><p><b>Tocca</b> una carta e va da sola nel posto migliore, oppure <b>trascinala</b> dove vuoi tu. Le mosse si possono annullare. Con <b>Sempre risolvibile</b> le carte date hanno almeno una soluzione.</p>',
+    piramide: '<p>Ventotto carte a piramide. Si vince togliendole tutte.</p><h3>Come si gioca</h3><ol><li>Si tolgono a coppie le carte libere che insieme fanno <b>13</b>: per esempio un 9 e un 4.</li><li>Il <b>re</b> vale 13 e si toglie da solo. La donna vale 12, il fante 11, l\u2019asso 1.</li><li>Una carta \u00e8 libera quando non ne ha altre sopra.</li><li>Se manca la carta giusta, gira il <b>mazzo</b>: anche la carta scoperta in cima si pu\u00f2 usare.</li></ol><p>Il mazzo si gira <b>tre volte</b>, ma puoi cambiarlo dalla pagina del gioco. Le mosse si possono annullare. Con <b>Sempre risolvibile</b> le carte date hanno almeno una soluzione.</p>',
+    otto: '<p>Vince chi finisce per primo le carte. Se ne danno <b>cinque</b> a testa, sette in due. In cinque o sei si usano due mazzi.</p><h3>Il turno</h3><p>Si gioca una carta dello <b>stesso seme</b> o dello <b>stesso valore</b> di quella scoperta. Se non puoi, ne peschi una: se va bene la giochi, altrimenti passi.</p><h3>Le carte speciali</h3><ol><li><b>Otto</b>: va su tutto, e scegli il seme.</li><li><b>Due</b>: il prossimo pesca due carte. Se ha un due lo gioca, e chi viene dopo ne pesca quattro, e cos\u00ec via.</li><li><b>Donna</b>: il prossimo salta il turno.</li><li><b>Asso</b>: si cambia giro. In due fa saltare l\u2019altro.</li></ol><h3>I punti</h3><p>Chi chiude prende i punti rimasti in mano agli altri: <b>50</b> per ogni otto, 10 per le figure, 1 per l\u2019asso, le altre il loro valore.</p>',
+    presidente: '<p>Vince chi resta prima degli altri senza carte. Si gioca col mazzo francese, tutto distribuito. La carta pi\u00f9 alta \u00e8 il <b>due</b>, poi asso, re e gi\u00f9 fino al tre.</p><h3>Il turno</h3><ol><li>Chi esce cala una carta, oppure due, tre o quattro <b>carte uguali</b>.</li><li>Gli altri, a turno, calano <b>altrettante carte uguali</b> ma pi\u00f9 alte, oppure passano. Chi passa pu\u00f2 rientrare dopo.</li><li>Quando nessuno batte pi\u00f9 si leva tutto, ed esce chi ha calato per ultimo. I due non si battono.</li></ol><h3>I gradi</h3><p>Il primo a finire \u00e8 il <b>presidente</b>, l\u2019ultimo il <b>pezzente</b>. Nella mano dopo il pezzente d\u00e0 al presidente le sue due carte migliori, e il presidente gliene rende due a scelta. Il vicepezzente fa lo stesso con il vicepresidente, con una carta. In tre se ne scambia una sola, tra primo e ultimo.</p><p>In quattro il presidente prende 3 punti, poi 2, 1 e 0. Vince chi ne ha di pi\u00f9 alla fine.</p>',
     cinquecento: '<p>La briscola dei canti, giocata soprattutto in Sicilia. Cinque carte a testa, e all\u2019inizio <b>nessuna briscola</b>.</p><h3>Il turno</h3><p>Ognuno gioca <b>quello che vuole</b>. Prende la carta pi\u00f9 alta del seme di uscita, o la briscola quando c\u2019\u00e8. Poi si pesca. Asso 11, tre 10, re 4, cavallo 3, fante 2.</p><h3>Cantare</h3><ol><li>Chi ha in mano <b>re e cavallo dello stesso seme</b>, quando tocca a lui, pu\u00f2 cantare.</li><li>Il primo canto vale <b>40</b> e quel seme diventa <b>briscola</b>.</li><li>I canti dopo valgono <b>20</b> e la briscola non cambia.</li><li>Finito il mazzo non si canta pi\u00f9.</li></ol><h3>Fine</h3><p>Si sommano carte e canti: vince chi arriva a <b>500</b>. In quattro si gioca a coppie.</p>',
     terziglio: '<p>Detto anche <b>calabresella</b>: \u00e8 il tressette in tre, uno contro due. Dodici carte a testa e quattro coperte, il <b>monte</b>.</p>' + PUNTI_TRE + '<h3>L\u2019asta</h3><p>Ognuno parla una volta sola, e deve dire pi\u00f9 di chi ha parlato prima. Se passano tutti si ridanno le carte.</p><ol><li><b>Chiamo</b>: chiedi un tre che ti manca (se li hai tutti, un due), dai una carta in cambio e prendi il monte. Vale 1.</li><li><b>Solo</b>: prendi il monte, senza chiamare. Vale 2.</li><li><b>Solissimo</b>: giochi con le tue carte e basta. Vale 4.</li></ol><p>Chi prende il monte scarta <b>quattro carte</b>: i loro punti vanno a chi fa l\u2019ultima presa.</p><h3>Il gioco</h3><p>Esce chi ha vinto l\u2019asta, e bisogna rispondere al seme. Da solo deve fare almeno <b>6 punti</b>: se ci riesce ogni avversario gli paga il valore del gioco, altrimenti paga lui a tutti e due. Se una delle due parti prende tutto, vale doppio.</p>',
     dubito: '<p>Il gioco dei bugiardi. Si danno tutte le carte: vince chi le <b>finisce</b> per primo.</p><h3>Il turno</h3><ol><li>Chi esce cala coperte <b>da una a quattro carte</b> e dice che cosa sono, per esempio due re. Pu\u00f2 essere vero o no.</li><li>Chi viene dopo pu\u00f2 <b>crederci</b> e calare altre carte, dicendo che sono dello stesso valore.</li><li>Oppure dice <b>dubito</b>, e si scoprono le ultime calate.</li></ol><p>Se era una bugia, chi ha mentito prende <b>tutta la pila</b>. Se era vero la prende chi ha dubitato. Esce chi aveva ragione.</p><h3>Quattro uguali</h3><p>Chi si trova in mano quattro carte dello stesso valore le toglie dal gioco, e quel valore non si pu\u00f2 pi\u00f9 dire.</p><h3>L\u2019ultima carta</h3><p>Quando uno finisce le carte, il prossimo deve dubitare: se le ultime erano vere ha vinto.</p>',
@@ -4317,16 +4516,164 @@ return schemi;
   });
 
 
+  /* ---------- solitari: niente posti né mano, tutto il tavolo è di chi gioca. Le carte arrivano al posto nuovo in un colpo solo, così si gioca svelti ---------- */
+  function mosseTesto(k) { return k === 1 ? 'una mossa' : k + ' mosse'; }
+  FAM.solitario = Object.assign({}, CENTRO, {
+    grande: function () { return true; }, railH: function () { return 58; }, nota: function () { return ''; }, trascina: function (k, z) { return z === 't' && tvMio(); },
+    /* spazio comune: comandi in basso, oppure in basso a destra se il telefono è di traverso */
+    largo: function (L) { $('#tv').style.setProperty('--hh', '0px'); L.hand.y = L.H + 999; L.rail = L.land ? { x: L.W * .73, y: L.H - 116, w: L.W * .27 - 18, h: 104 } : { x: 14, y: L.H - 84, w: L.W - 28, h: 76 }; L.table.y = 14; L.table.cy = L.H * .4; L.fondo = L.land ? L.H - 14 : L.rail.y - 6; },
+    pulsanti: function () { var V = TV.V; return (V.fermo ? bott('tv-resa', 'Mi arrendo', '') : '') + '<button class="tool" data-act="tv-indietro" aria-label="Annulla l\u2019ultima mossa" title="Annulla l\u2019ultima mossa"' + (V.storia ? '' : ' disabled') + '>' + ic('undo2') + '</button>' + bulbo(); },
+    act: function (a) { if (!tvMio()) return; if (a === 'tv-indietro') { if (TV.V.storia) tvMossa({ t: 'annulla' }); } else if (a === 'tv-resa') tvMossa({ t: 'resa' }); else if (a === 'tv-finisci') tvMossa({ t: 'finisci' }); },
+    arriva: async function (dopo, carte, ms) { var r = S.run; TV.V = CT.copia(dopo); tvPile(); tvHud(); assesta({ ms: ms || 230 }); (carte || []).forEach(function (c, i) { if (ST.n[c]) ST.n[c].el.style.zIndex = 430 + i; }); await later(ms ? ms * .8 : 190); return r === S.run; },
+    ev: {
+      gira: async function (e, ev, dopo) { beep('deal'); await FAM.solitario.arriva(dopo, e.c); }, ricicla: async function (e, ev, dopo) { beep('take'); await FAM.solitario.arriva(dopo); }, indietro: async function (e, ev, dopo) { beep('take'); await FAM.solitario.arriva(dopo); },
+      resa: async function () { }, riuscito: async function () { word('Riuscito!', true, 1200); beep('scopa'); buzz(30); await later(1100); }
+    }
+  });
+  function ultimaDi(a) { return a[a.length - 1]; }
+  FAM.klondike = Object.assign({}, FAM.solitario, {
+    geo: function (L) {
+      this.largo(L); var W = L.W, w, g, x0, i; L.bx = []; if (L.land) { w = Math.min(W * .5 / 7.6, L.H * .19); g = w * .1; x0 = W * .46 - 3 * (w + g); for (i = 0; i < 4; i++) L.bx.push({ x: 22 + w * .5 + (i % 2) * (w + g), y: 20 + w * .7 + (i > 1 ? w * 1.52 : 0) }); L.cy1 = 20 + w * .7; L.deck = { cx: W - 28 - w * .5, cy: 20 + w * .7, w: w }; L.sx = L.deck.cx - w * 1.25; }
+      else { g = clamp(W * .013, 4, 9); w = Math.min((W - 28 - 6 * g) / 7, L.H * .105); x0 = W / 2 - 3 * (w + g); for (i = 0; i < 4; i++) L.bx.push({ x: x0 + i * (w + g), y: 16 + w * .7 }); L.cy1 = 16 + w * 1.4 + 16 + w * .7; L.deck = { cx: x0 + 6 * (w + g), cy: 16 + w * .7, w: w }; L.sx = x0 + 5 * (w + g); }
+      L.cw = ST.w0 = w; L.cx = []; for (i = 0; i < 7; i++) L.cx.push(x0 + i * (w + g)); L.table.cx = L.cx[3];
+    },
+    pile: function () {
+      var V = TV.V, L = ST.L, w = L.cw; V.basi.forEach(function (b, i) { tvPila('b' + i, { cx: L.bx[i].x, cy: L.bx[i].y, w: w }, 0, { cls: 'base', z: 2, sopra: '<i class="semeB">' + ART.iconsF[i] + '</i>' }); }); L.cx.forEach(function (x, i) { tvPila('v' + i, { cx: x, cy: L.cy1, w: w }, 0, { z: 2 }); });
+      tvPila('mazzo', L.deck, V.mazzo.length, { cls: 'maz' + (tvMio() && !V.mazzo.length && V.scarti.length ? ' invito' : ''), tocca: true, sopra: !V.mazzo.length && !TV.daDare ? '<i class="semeB">' + ic(V.scarti.length ? 'rotate-ccw' : 'x') + '</i>' : '' });
+    },
+    quadro: function (Q) {
+      var V = TV.V, L = ST.L, w = L.cw, h = w * 1.4, s = w / ST.w0, m = TV.sel, da = posaMazzo(), n = V.scarti.length, vis = Math.min(n, V.opz.pesca === 3 ? 3 : 2); function cls(c) { return (m[c] ? 'sel ' : '') + (TV.mira === c ? 'acc ' : ''); }
+      V.basi.forEach(function (b, i) { b.slice(-2).forEach(function (c, j, a) { Q.push({ k: c, id: c, p: { x: L.bx[i].x, y: L.bx[i].y, r: 0, s: s, f: 0 }, z: 10 + j, zona: j === a.length - 1 ? 't' : 'p', cls: cls(c) }); }); });
+      V.scarti.slice(-vis).forEach(function (c, j) { Q.push({ k: c, id: c, da: da, p: { x: L.sx - (V.opz.pesca === 3 ? (vis - 1 - j) * w * .3 : 0), y: L.deck.cy, r: 0, s: s, f: 0 }, z: 20 + j, zona: j === vis - 1 ? 't' : 'p', cls: cls(c) }); });
+      V.col.forEach(function (x, i) { var a = h * .17, b = h * .33, t = x.g.length * a + Math.max(0, x.s.length - 1) * b, su = L.fondo - L.cy1 - h / 2, k = t > su ? su / t : 1, y = L.cy1; x.g.forEach(function (_, j) { Q.push({ k: 'g' + i + '_' + j, id: -1, p: { x: L.cx[i], y: y, r: 0, s: s, f: 180 }, z: 30 + j, zona: 'p' }); y += a * k; }); x.s.forEach(function (c, j) { Q.push({ k: c, id: c, p: { x: L.cx[i], y: y, r: 0, s: s, f: 0 }, z: 40 + x.g.length + j, zona: 't', cls: cls(c) }); y += b * k; }); });
+    },
+    stato: function () { var V = TV.V; if (V.fase !== 'gioco') return ''; return V.fermo ? 'Non ci sono pi\u00f9 mosse: annulla, o arrenditi' : TV.D.prontaFine(V) ? 'Carte tutte scoperte: \u00e8 fatta' : !V.mosse ? 'Tocca una carta: va da sola dove pu\u00f2' : ''; },
+    azioni: function (mio) { return mio ? (TV.D.prontaFine(TV.V) ? bott('tv-finisci', 'Finisci', 'gold playBtn') : '') + this.pulsanti() : ''; },
+    /* il posto migliore per una carta toccata: la base, poi una colonna con carte, poi una vuota */
+    meta: function (c) { var D = TV.D, V = TV.V, w = D.dove(V, c), a, v = -1; if (!w || w.z === 'b') return -1; if (D.puo(V, c, 7)) return 7; for (a = 0; a < 7; a++) if (D.puo(V, c, a)) { if (V.col[a].s.length) return a; if (v < 0 && !(w.z === 'c' && !w.k && !V.col[w.i].g.length)) v = a; } return v; },
+    tocca: function (k) { if (!tvMio()) return; TV.mira = null; var a = this.meta(+k); if (a < 0) { if (Object.keys(TV.sel).length) { TV.sel = {}; tvRender(); } rifiuta(k); return; } tvMossa({ t: 'sposta', c: +k, a: a }); },
+    pilaTocca: function (n) { if (n === 'mazzo' && tvMio() && (TV.V.mazzo.length || TV.V.scarti.length)) tvMossa({ t: 'pesca' }); },
+    prendi: function (k) { var w = TV.D.dove(TV.V, +k), n = ST.n[k]; TV.sel = {}; TV.mira = null; TV.presa = n.p; TV.seguito = w && w.z === 'c' ? TV.V.col[w.i].s.slice(w.k + 1) : []; TV.seguito.forEach(function (c, i) { var m = ST.n[c]; if (!m) return; halt(m); m.fermo = true; m.el.style.zIndex = 501 + i; }); },
+    sopra: function (k) { var n = ST.n[k], w = ST.L.cw; if (n) TV.seguito.forEach(function (c, i) { var m = ST.n[c]; if (!m) return; m.p = full({ x: n.p.x, y: n.p.y + (i + 1) * w * .46, r: n.p.r, s: n.p.s, f: 0, l: 1 }); paint(m, m.p); }); },
+    lascia: function (k, su, p) {
+      var n = ST.n[k], L = ST.L, D = TV.D, V = TV.V, b = -1, d = 1e9, i, c = +k, x = n ? n.p.x : p.x, y = n ? n.p.y : p.y; TV.seguito.forEach(function (c) { if (ST.n[c]) ST.n[c].fermo = false; }); TV.seguito = []; if (!su) return;
+      function prova(a, px, dy) { var q = Math.abs(x - px) + dy; if (Math.abs(x - px) < L.cw * .95 && dy < L.cw && D.puo(V, c, a) && q < d) { d = q; b = a; } }
+      for (i = 0; i < 4; i++) prova(7, L.bx[i].x, Math.abs(y - L.bx[i].y)); for (i = 0; i < 7; i++) prova(i, L.cx[i], Math.max(0, L.cy1 - y)); if (b >= 0) tvMossa({ t: 'sposta', c: c, a: b });
+    },
+    mostraConsiglio: function (R) {
+      var a = R.a, V = TV.V, s; TV.sel = {}; TV.mira = null; if (a.t === 'sposta') { TV.sel[a.c] = 1; s = a.a === 7 ? V.basi[CT.sm(a.c)] : V.col[a.a].s; if (s.length) TV.mira = ultimaDi(s); } beep('card'); tvRender();
+      toast(a.t === 'sposta' ? '<span>' + sv(a.c) + (a.a === 7 ? ' va sulla sua base' : TV.mira != null ? ' va su ' + sv(TV.mira) : ' va nella colonna vuota') + '</span>' : a.t === 'pesca' ? (V.mazzo.length ? 'Gira dal mazzo.' : 'Rigira il mazzo.') : a.t === 'finisci' ? 'Premi Finisci: vanno tutte a posto.' : a.t === 'annulla' ? 'Da qui non si va avanti: annulla qualche mossa.' : 'Da qui non si vince pi\u00f9.', 3400);
+    },
+    ev: Object.assign({}, FAM.solitario.ev, {
+      sposta: async function (e, ev, dopo) { var x = ev.filter(function (y) { return y.k === 'scopre'; })[0], n; TV.mira = null; if (x && (n = ST.n['g' + x.i + '_' + x.n])) { delete ST.n['g' + x.i + '_' + x.n]; ST.n[x.c] = n; n.el._k = x.c; setFace(n, x.c); } beep(e.a === 7 ? 'coin' : 'card'); buzz(5); await FAM.solitario.arriva(dopo, e.c); },
+      sale: async function (e) { var V = TV.V, L = ST.L, i = CT.sm(e.c), n; V.col.forEach(function (x) { var j = x.s.indexOf(e.c); if (j >= 0) x.s.splice(j, 1); }); n = V.scarti.indexOf(e.c); if (n >= 0) V.scarti.splice(n, 1); else if (!ST.n[e.c]) V.mazzo.pop(); if (!ST.n[e.c]) { ST.n[e.c] = mk(e.c, posaMazzo()); ST.n[e.c].el._k = e.c; } V.basi[i].push(e.c); tvPile(); tvHud(); assesta({ ms: 260 }); ST.n[e.c].el.style.zIndex = 430 + V.basi[i].length; beep('card'); await later(75); }
+    })
+  });
+  FAM.piramide = Object.assign({}, FAM.solitario, {
+    geo: function (L) {
+      this.largo(L); var W = L.W, w, st, d, y = L.land ? 12 : 16; if (L.land) { w = Math.min(W * .62 / 7.5, L.H * .22); st = Math.min(w * .95, (L.H - 26 - w * 1.4) / 6); L.pcx = W * .36; L.deck = { cx: W * .80, cy: 20 + w * .7, w: w }; L.sx = L.deck.cx + w * 1.25; }
+      else { w = Math.min((W - 26) / 7.35, L.H * .115); d = w * 1.12; st = Math.min(w * 1.12, (L.fondo - y - w * 1.4 - d * 1.4 - 18) / 6); L.pcx = W / 2; L.deck = { cx: W / 2 - d * .62, cy: L.fondo - 4 - d * .7, w: d }; L.sx = W / 2 + d * .62; } L.cw = ST.w0 = w; L.st = st; L.py = y + w * .7; L.table.cx = L.pcx;
+    },
+    posto: function (i) { var L = ST.L, r = TV.D.riga(i), k = i - r * (r + 1) / 2; return { x: L.pcx + (k - r / 2) * L.cw * 1.045, y: L.py + r * L.st, r: 0, s: L.cw / ST.w0, f: 0 }; },
+    pile: function () { var V = TV.V, L = ST.L, a = V.scarti.length && TV.D.ancora(V); tvPila('scarti', { cx: L.sx, cy: L.deck.cy, w: L.deck.w }, 0, { z: 2 }); tvPila('mazzo', L.deck, V.mazzo.length, { cls: 'maz' + (tvMio() && !V.mazzo.length && a ? ' invito' : ''), tocca: true, sopra: !V.mazzo.length && !TV.daDare ? '<i class="semeB">' + ic(a ? 'rotate-ccw' : 'x') + '</i>' : '' }); },
+    quadro: function (Q) {
+      var V = TV.V, L = ST.L, D = TV.D, me = this, da = posaMazzo(); function cls(c, su) { return (TV.sel[c] ? 'sel ' : '') + (su ? '' : 'spenta '); } V.pir.forEach(function (c, i) { if (c < 0) return; var su = D.libera(V, i); Q.push({ k: c, id: c, p: me.posto(i), z: 20 + i, zona: su ? 't' : 'p', cls: cls(c, su) }); });
+      V.scarti.slice(-2).forEach(function (c, j, a) { Q.push({ k: c, id: c, da: da, p: { x: L.sx, y: L.deck.cy, r: 0, s: L.deck.w / ST.w0, f: 0 }, z: 60 + j, zona: j === a.length - 1 ? 't' : 'p', cls: cls(c, true) }); });
+    },
+    trascina: function () { return false; },
+    stato: function () { var V = TV.V, s = scelteMano(), n; if (V.fase !== 'gioco') return ''; if (s.length === 1) { n = 13 - CT.rg(s[0]) - 1; return 'Serve ' + (n === 1 ? 'un asso' : n === 12 ? 'una donna' : n === 11 ? 'un fante' : 'un ' + n); } return V.fermo ? 'Non ci sono pi\u00f9 mosse: annulla, o arrenditi' : !V.mosse ? 'Togli due carte che fanno 13' : V.opz.giri && !TV.D.ancora(V) ? 'Ultimo giro del mazzo' : ''; },
+    azioni: function (mio) { return mio ? this.pulsanti() : ''; },
+    tocca: function (k) { if (!tvMio()) return; var c = +k, s = scelteMano(); if (CT.rg(c) === 12) { TV.sel = {}; tvMossa({ t: 'togli', c: [c] }); return; } if (TV.sel[c]) TV.sel = {}; else if (s.length === 1 && CT.rg(s[0]) + CT.rg(c) === 11) { tvMossa({ t: 'togli', c: [s[0], c] }); return; } else TV.sel = ogg(c); beep('card'); tvRender(); },
+    pilaTocca: function (n) { if (n === 'mazzo' && tvMio() && (TV.V.mazzo.length || (TV.V.scarti.length && TV.D.ancora(TV.V)))) tvMossa({ t: 'pesca' }); },
+    mostraConsiglio: function (R) { var a = R.a; TV.sel = {}; if (a.t === 'togli') a.c.forEach(function (c) { TV.sel[c] = 1; }); beep('card'); tvRender(); if (a.t === 'togli') TV.sel = a.c.length === 1 ? {} : ogg(a.c[0]); toast(a.t === 'togli' ? 'Togli ' + a.c.map(sv).join(' e ') + '.' : a.t === 'pesca' ? (TV.V.mazzo.length ? 'Gira dal mazzo.' : 'Rigira il mazzo.') : a.t === 'annulla' ? 'Da qui non si va avanti: annulla qualche mossa.' : 'Da qui non si vince pi\u00f9.', 3200); },
+    ev: Object.assign({}, FAM.solitario.ev, {
+      togli: async function (e, ev, dopo) { var nn = e.c.map(function (c) { var n = ST.n[c]; delete ST.n[c]; return n; }).filter(Boolean); nn.forEach(function (n, i) { n.fermo = true; n.el.style.zIndex = 430 + i; n.el.style.pointerEvents = 'none'; }); beep('coin'); buzz(6); buttaVia(nn); await FAM.solitario.arriva(dopo); }
+    })
+  });
+
+  /* ---------- otto americano ---------- */
+  var VALE_FR = ['asso', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'jack', 'donna', 're'], SEMI4 = ['Cuori', 'Quadri', 'Fiori', 'Picche'];
+  function ordinaFr(h) { return h.slice().sort(function (a, b) { return a < 0 || b < 0 ? 0 : ORDS_FR[CT.sm(a)] - ORDS_FR[CT.sm(b)] || a % 13 - b % 13 || a - b; }); }
+  FAM.otto = Object.assign({}, CENTRO, {
+    oppGrande: false, grande: function () { return true; }, railH: function () { return 104; }, ordina: ordinaFr,
+    geo: function (L) { var T = L.table, w = clamp(Math.min(T.w * .22, T.h * .46), 40, ST.w0); L.ct = w; L.deck = { cx: T.cx - w * .72, cy: T.cy, w: w }; L.sx = T.cx + w * .72; },
+    pile: function () { var V = TV.V, L = ST.L, mio = tvMio(), t = V.scarti.length && ultimaDi(V.scarti), w = clamp(L.ct * .66, 40, 56), si = !TV.daDare && V.scarti.length && CT.rg(t) === 7; tvPila('mazzo', L.deck, V.mazzo.length, { cls: 'maz' + (mio && !V.pescato && !this.buone().length ? ' invito' : ''), tocca: true }); tvPila('seme', { cx: L.sx + L.ct * 1.1, cy: L.deck.cy - w * .2, w: w }, 0, { vuoto: false, z: 3, cls: 'gettone' + (si ? '' : ' no'), sopra: '<span class="moneta semeN">' + (si ? ART.iconsF[V.seme] : '') + '</span>' }); gettone('carico', { cx: L.sx + L.ct * 1.1, cy: L.deck.cy - w * .2, w: w }, !TV.daDare && V.carico ? '+' + V.carico : 0, 'carte'); },
+    quadro: function (Q) { var L = ST.L, t = TV.V.scarti; t.slice(-5).forEach(function (c, i, a) { var j = t.length - a.length + i, h = hash(c * 7 + 3) - .5; Q.push({ k: c, id: c, p: { x: L.sx + h * L.ct * .12, y: L.deck.cy + (hash(c + 11) - .5) * L.ct * .1, r: h * 16, s: L.ct / ST.w0, f: 0, l: 0 }, z: 20 + i, zona: 'p' }); }); },
+    buone: function () { var V = TV.V; return V.fase === 'gioco' ? V.mani[TV.io].filter(function (c) { return c >= 0 && TV.D.va(V, c); }) : []; }, chiusa: function (c) { return tvMio() && !TV.D.va(TV.V, c); },
+    nota: function (p) { var V = TV.V; return '<i>' + V.punti[p] + '</i><small>' + nCarte(V.mani[p].length) + '</small>'; },
+    stato: function (mio) {
+      var V = TV.V, s = scelteMano()[0], t = ultimaDi(V.scarti), n; if (V.fase !== 'gioco') return 'Mano conclusa'; if (!mio) return 'Tocca a <b>' + esc(tvNome(V.turno)) + '</b>' + (V.carico ? ': deve rispondere al due' : ''); if (s != null) return CT.rg(s) === 7 ? 'Che seme chiedi?' : 'Giochi ' + sv(s) + '?'; n = this.buone().length;
+      return V.carico ? (n ? 'Rispondi con un due, o peschi ' + nCarte(V.carico) : 'Non hai due: peschi ' + nCarte(V.carico)) : V.pescato ? 'Puoi giocarla, oppure passi' : n ? 'Serve ' + SEMI4[V.seme].toLowerCase() + (CT.rg(t) === 7 ? '' : ' o ' + (CT.rg(t) === 11 ? 'un\u2019altra donna' : 'un altro ' + VALE_FR[CT.rg(t)])) + '<small class="tip">L\u2019otto va sempre bene</small>' : 'Non hai niente da giocare: pesca';
+    },
+    azioni: function (mio) { if (!mio) return ''; var V = TV.V, s = scelteMano()[0]; if (s != null && CT.rg(s) === 7) return SEMI4.map(function (n, i) { return '<button class="btn segno num semeN" data-act="tv-otto" data-s="' + i + '" aria-label="' + n + '">' + ART.iconsF[i] + '</button>'; }).join(''); return (s != null ? bott('tv-gioca', 'Gioca', 'gold playBtn') : V.pescato ? bott('tv-passa', 'Passo', '') : bott('tv-pesca', V.carico ? 'Pesca ' + V.carico : 'Pesca', this.buone().length ? '' : 'gold playBtn')) + bulbo(); },
+    ultima: function () { var V = TV.V; return V.n > 2 && V.fase === 'gioco' && V.verso < 0 ? 'Si gira al contrario' : ''; },
+    tocca: function (k, z) { if (z !== 'h' || !tvMio()) return; if (!TV.D.va(TV.V, +k)) { rifiuta(k); return; } if (TV.sel[k] && CT.rg(+k) !== 7) { this.manda(+k); return; } TV.sel = TV.sel[k] ? {} : ogg(k); beep('card'); tvRender(); },
+    manda: function (c, s) { TV.sel = {}; tvMossa(s == null ? { t: 'gioca', c: c } : { t: 'gioca', c: c, s: s }); },
+    trascina: function (k, z) { return z === 'h'; }, prendi: function (k) { TV.sel = {}; tvHud(); assesta(); }, lascia: function (k, su) { if (!su) return; if (!TV.D.va(TV.V, +k)) { rifiuta(k); return; } if (CT.rg(+k) === 7) { TV.sel = ogg(k); tvRender(); } else this.manda(+k); },
+    pilaTocca: function (n) { if (n === 'mazzo' && tvMio()) this.act('tv-pesca'); },
+    act: function (a, b) { if (!tvMio()) return; var s = scelteMano()[0]; if (a === 'tv-gioca' && s != null) this.manda(s); else if (a === 'tv-otto' && s != null) this.manda(s, +b.dataset.s); else if (a === 'tv-pesca') { if (TV.V.pescato) { toast('Hai gi\u00e0 pescato: gioca o passa'); return; } TV.sel = {}; tvMossa({ t: 'pesca' }); } else if (a === 'tv-passa') { TV.sel = {}; tvMossa({ t: 'passa' }); } },
+    mostraConsiglio: function (R) { var a = R.a; TV.sel = a.c != null ? ogg(a.c) : {}; beep('card'); tvRender(); toast(a.t === 'pesca' ? 'Pesca.' : a.t === 'passa' ? 'Passa: tienila per dopo.' : 'Gioca ' + sv(a.c) + (a.s != null ? ' e chiedi ' + SEMI4[a.s].toLowerCase() : '') + '.', 3600); },
+    ev: {
+      gioca: async function (e) { var V = TV.V, r = S.run; V.turno = -1; sfila(e.p, e.c); V.scarti.push(e.c); V.pescato = false; beep('slide'); tvHud(); assesta({ ms: 300 }); await vola(e.c, { ms: 400, ease: EZ.fly, arc: 20, lift: 1.1, spin: 10, flipFrom: .06, flipTo: .6 }); if (r !== S.run || !ST.n[e.c]) return; slap(ST.n[e.c].p, 1); V.seme = e.s; tvPile(); if (CT.rg(e.c) === 7) { fumetto(e.p, 'Voglio ' + SEMI4[e.s].toLowerCase() + '!', 1500); beep('stamp'); await later(700); } if (e.ultima) { fumetto(e.p, 'Ultima carta!', 1500); beep('stamp'); buzz(18); await later(500); } await later(120); },
+      carico: async function (e) { TV.V.carico = e.x; tvPile(); beep('stamp'); buzz(14); callout('Il prossimo pesca ' + nCarte(e.x), ST.L.table.cx, ST.L.table.y + 26, 'wide'); await later(620); },
+      verso: async function (e) { TV.V.verso = e.x; if (TV.V.n < 3) return; callout('Si cambia giro', ST.L.table.cx, ST.L.table.y + 26, 'wide'); beep('take'); await later(620); }, salta: async function (e) { fumetto(e.p, e.p === TV.io ? 'Salti il turno!' : 'Salta!', 1200); beep('tick'); await later(520); },
+      rimescola: async function (e) { var V = TV.V, t = V.scarti.pop(); V.scarti = [t]; V.mazzo = []; while (V.mazzo.length < e.n) V.mazzo.push(-1); callout('Mazzo finito: si rimescolano gli scarti', ST.L.table.cx, ST.L.table.y + 26, 'wide'); beep('shuffle'); assesta(); tvPile(); await later(700); },
+      pesca: async function (e) { var V = TV.V, r = S.run, mia = e.p === TV.io, kk; V.turno = -1; TV.dico = (mia ? 'Peschi ' : '<b>' + esc(tvNome(e.p)) + '</b> pesca ') + nCarte(e.c.length); if (mia) TV.nuova = TV.nuova || {}; kk = e.c.map(function (c) { var n = mk(c, posaMazzo()); V.mazzo.pop(); if (mia) TV.nuova[c] = 1; return posaIn(e.p, c, n); }); V.carico = 0; tvPile(); tvHud(); beep('deal'); assesta({ ms: 320 }); await Promise.all(kk.map(function (k, i) { return vola(k, { ms: mia ? 460 : 360, delay: i * 130, ease: EZ.fly, arc: mia ? 40 : 10, lift: 1.1, flipFrom: .15, flipTo: .75 }); })); if (r === S.run) await later(mia ? 260 : 120); },
+      passa: async function (e) { fumetto(e.p, 'Passo', 900); beep('tick'); await later(380); },
+      fine: async function (e, ev, dopo) { var w = dopo.ris.chi, r = S.run; await later(200); if (r !== S.run) return; word(w === TV.io ? 'Finite!' : tvNome(w) + ' chiude', w === TV.io, 1200); beep(w === TV.io ? 'scopa' : 'sad'); if (w !== TV.io) detto(w, 'bene', .4); await later(1200); }
+    },
+    frase: function (R) { return (R.chi === TV.io ? 'Hai chiuso tu e prendi' : esc(tvNome(R.chi)) + ' chiude e prende') + ' i punti rimasti in mano agli altri. L\u2019otto ne vale 50.'; }
+  });
+
+  /* ---------- presidente ---------- */
+  var TANTI_FR = ['assi', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'jack', 'donne', 're'];
+  FAM.presidente = Object.assign({}, CENTRO, {
+    oppGrande: false, grande: function () { return true; }, stretta: .215, railH: function () { return 104; }, ordina: function (h) { return h.slice().sort(function (a, b) { return a < 0 || b < 0 ? 0 : TV.D.forza(a) - TV.D.forza(b) || a - b; }); },
+    geo: function (L) { var T = L.table, w = clamp(Math.min(T.w * .22, T.h * .42), 40, ST.w0); L.ct = w; L.deck = { cx: T.cx, cy: T.cy, w: w }; },
+    pile: function () { var V = TV.V; if (V.mazzo.length) tvPila('mazzo', ST.L.deck, V.mazzo.length, { cls: 'maz', conta: false }); else if (TV.pile.mazzo) tvPila('mazzo', ST.L.deck, 0, { vuoto: false }); },
+    quadro: function (Q) { var L = ST.L, t = TV.V.tav, u = t.slice(-3); u.forEach(function (x, i) { var d = u.length - 1 - i, m = x.c.length, h = hash(x.c[0] * 3 + 1) - .5; x.c.forEach(function (c, j) { Q.push({ k: c, id: c, p: { x: L.table.cx + (j - (m - 1) / 2) * L.ct * .56 + (d ? h * L.ct * .5 : 0), y: L.table.cy + L.ct * .24 - d * L.ct * .36, r: h * (d ? 14 : 5) + (j - (m - 1) / 2) * 3, s: L.ct * (d ? .9 : 1) / ST.w0, f: 0, l: 0 }, z: 20 + i * 5 + j, zona: 'p', cls: d ? 'spenta' : '' }); }); }); },
+    nota: function (p) { var V = TV.V, k = V.mani[p].length, g = V.gradi ? V.gradi.indexOf(p) : -1, o = V.ordine.indexOf(p); return '<i>' + V.punti[p] + '</i>' + (g === 0 ? '<u>presidente</u>' : g === V.n - 1 ? '<u>pezzente</u>' : '') + '<small>' + (o >= 0 && !k ? 'finito' : V.passati[p] ? 'passo' : nCarte(k)) + '</small>'; },
+    dono: function () { return TV.D.dono(TV.V, TV.io); },
+    quanteServono: function () { var V = TV.V, t = TV.D.top(V); return V.fase === 'scelta' ? this.dono().k : t ? t.c.length : 0; },
+    buona: function (c) { var V = TV.V, D = TV.D, t = D.top(V), n; if (V.fase === 'scelta' || !t) return true; n = V.mani[TV.io].filter(function (x) { return CT.rg(x) === CT.rg(c); }).length; return D.forza(c) > D.forza(t.c[0]) && n >= t.c.length; }, chiusa: function (c) { return tvMio() && !this.buona(c); },
+    stato: function (mio) {
+      var V = TV.V, D = TV.D, s = scelteMano(), t = D.top(V), d, me = this; if (V.fase !== 'gioco' && V.fase !== 'scelta') return 'Mano conclusa'; if (V.fase === 'scelta') { if (!mio) return '<b>' + esc(tvNome(V.turno)) + '</b> sceglie che cosa rendere'; d = this.dono(); return '<b>' + esc(tvNome(d.giu)) + '</b> ti ha dato ' + d.c.map(sv).join(' ') + (d.k > 1 ? '. Rendi due carte' : '. Rendi una carta'); }
+      if (!V.mani[TV.io].length) return 'Hai finito. Tocca a <b>' + esc(tvNome(V.turno)) + '</b>'; if (!mio) return 'Tocca a <b>' + esc(tvNome(V.turno)) + '</b>'; if (s.length) return 'Cali ' + (s.length === 1 ? sv(s[0]) : quanti4(s.length) + ' ' + TANTI_FR[CT.rg(s[0])]) + '?'; if (!t) return 'Esci tu: una carta, o pi\u00f9 carte uguali'; return V.mani[TV.io].some(function (c) { return me.buona(c); }) ? 'Batti ' + (t.c.length === 1 ? sv(t.c[0]) : quanti4(t.c.length) + ' ' + TANTI_FR[CT.rg(t.c[0])]) + ', o passi' : 'Non puoi battere: passa';
+    },
+    azioni: function (mio) { if (!mio) return ''; var V = TV.V, s = scelteMano().length, k = this.quanteServono(), h = ''; if (V.fase === 'scelta') return (s === k ? bott('tv-rendi', k > 1 ? 'Rendi queste' : 'Rendi questa', 'gold playBtn') : '') + bulbo(); if (TV.D.top(V)) h = bott('tv-passo', 'Passo', ''); if (s && (!k || s === k)) h += bott('tv-cala', 'Cala', 'gold playBtn'); return h + bulbo(); },
+    ultima: function () { var V = TV.V, t = TV.D.top(V), d; if (t) return t.p === TV.io ? 'L\u2019ultima giocata \u00e8 tua' : 'Ha calato <b>' + esc(tvNome(t.p)) + '</b>'; d = V.giocate ? null : V.doni.filter(function (x) { return x.giu === TV.io; })[0]; return d ? 'Hai dato ' + d.c.map(sv).join(' ') + ' a <b>' + esc(tvNome(d.su)) + '</b>' : ''; },
+    tocca: function (k, z) {
+      if (z !== 'h' || !tvMio()) return; var c = +k, V = TV.V, s = scelteMano(), n = this.quanteServono(), pari; if (!this.buona(c)) { rifiuta(k); return; }
+      if (V.fase === 'scelta') { if (TV.sel[c]) delete TV.sel[c]; else { if (s.length >= n) { if (n > 1) { rifiuta(k); return; } TV.sel = {}; } TV.sel[c] = 1; } } else { pari = s.length && CT.rg(s[0]) === CT.rg(c); if (n) { if (pari) TV.sel = {}; else { TV.sel = ogg(c); V.mani[TV.io].forEach(function (x) { if (x !== c && CT.rg(x) === CT.rg(c) && scelteMano().length < n) TV.sel[x] = 1; }); } } else if (TV.sel[c]) delete TV.sel[c]; else { if (!pari) TV.sel = {}; TV.sel[c] = 1; } } beep('card'); tvRender();
+    },
+    trascina: function () { return false; },
+    act: function (a) { if (!tvMio()) return; var s = scelteMano(); if (a === 'tv-passo') { TV.sel = {}; tvMossa({ t: 'passo' }); } else if (a === 'tv-cala' && s.length) { TV.sel = {}; tvMossa({ t: 'cala', c: s }); } else if (a === 'tv-rendi' && s.length) { TV.sel = {}; tvMossa({ t: 'rendi', c: s }); } },
+    mostraConsiglio: function (R) { var a = R.a; TV.sel = {}; (a.c || []).forEach(function (c) { TV.sel[c] = 1; }); beep('card'); tvRender(); toast(a.t === 'passo' ? 'Passa: tieni le carte buone per dopo.' : a.t === 'rendi' ? 'Rendi ' + a.c.map(sv).join(' ') + ': ti servono poco.' : 'Cala ' + a.c.map(sv).join(' ') + '.', 3600); },
+    ev: {
+      cala: async function (e) { var V = TV.V, r = S.run; V.turno = -1; e.c.forEach(function (c) { sfila(e.p, c); }); V.tav.push({ p: e.p, c: e.c.slice() }); V.passati = V.passati.map(function () { return 0; }); tvHud(); beep('slide'); assesta({ ms: 300 }); await Promise.all(e.c.map(function (c, i) { return vola(c, { ms: 400, delay: i * 60, ease: EZ.fly, arc: 18, lift: 1.1, spin: 8, flipFrom: .06, flipTo: .6 }); })); if (r !== S.run) return; if (ST.n[e.c[0]]) slap(ST.n[e.c[0]].p, 1); await later(e.p === TV.io ? 90 : 260); },
+      passo: async function (e) { TV.V.passati[e.p] = 1; fumetto(e.p, 'Passo', 850); beep('tick'); tvHud(); await later(300); },
+      esce: async function (e) { var io = e.p === TV.io; TV.V.ordine.push(e.p); fumetto(e.p, e.g + '!', 1900); beep(e.g === 'Presidente' ? 'scopa' : 'stamp'); if (io) word(e.g + '!', true, 1200); else if (e.g === 'Presidente') detto(e.p, 'bene', .3); await later(io ? 1100 : 700); },
+      spazza: async function (e) { var V = TV.V, r = S.run, nn = []; await later(420); if (r !== S.run) return; V.tav.forEach(function (x) { x.c.forEach(function (c) { if (ST.n[c]) { nn.push(ST.n[c]); ST.n[c].fermo = true; delete ST.n[c]; } }); }); V.tav = []; V.passati = V.passati.map(function () { return 0; }); beep('take'); await buttaVia(nn); },
+      rendi: async function (e) { var V = TV.V, r = S.run, mio = e.da === TV.io, kk; if (mio) TV.nuova = {}; kk = e.c.map(function (c) { var x = leva(e.p, c); if (mio) TV.nuova[c] = 1; return posaIn(e.da, mio ? c : -1, x.n); }); if (e.c[0] >= 0) toast('<span><b>' + esc(tvNome(e.p)) + '</b> ' + (e.p === TV.io ? 'rendi' : 'rende') + ' a ' + (mio ? 'te' : esc(tvNome(e.da))) + '</span>' + minis(e.c), 2100); beep('slide'); assesta({ ms: 340 }); await Promise.all(kk.map(function (k, i) { return vola(k, { ms: 600, delay: i * 90, ease: EZ.io, side: 20, lift: 1.1, flipFrom: .2, flipTo: .7 }); })); if (r === S.run) await later(300); },
+      fine: async function (e, ev, dopo) { var o = dopo.ris.ordine, z = o[o.length - 1]; if (z === TV.io) { word('Pezzente!', false, 1200); beep('sad'); } else fumetto(z, 'Pezzente!', 1700); await later(1200); }
+    },
+    tabella: function (R) { var V = TV.V, D = TV.D, h = '<div class="scoperte conti gradi">'; R.ordine.forEach(function (p, i) { h += '<div class="scop' + (p === TV.io ? ' io' : '') + '" style="--i:' + i + '"><b>' + esc(tvNome(p)) + '</b><span>' + D.grado(V.n, i) + '</span><em>+' + R.tot[p] + '</em><strong>' + V.punti[p] + '</strong></div>'; }); return h + '</div>'; },
+    frase: function (R) { var V = TV.V, k = R.ordine.indexOf(TV.io), n = V.n, d = n > 3 ? 2 : 1; if (V.fase === 'partita') return ''; return k === 0 ? 'Nella prossima mano ricevi ' + (d > 1 ? 'le due carte migliori' : 'la carta migliore') + ' di ' + esc(tvNome(R.ordine[n - 1])) + '.' : k === n - 1 ? 'Nella prossima mano dai ' + (d > 1 ? 'le tue due carte migliori' : 'la tua carta migliore') + ' a ' + esc(tvNome(R.ordine[0])) + '.' : ''; }
+  });
+  function quanti4(k) { return ['', 'una', 'due', 'tre', 'quattro'][k]; }
+
   /* ---------- partita: turni, avversari, salvataggio, risultati ---------- */
   function tvPref(id) { var p = P.giochi && P.giochi[id]; return p || {}; }
   function tvNuova(id, o) {
     var D = CT.giochi[id], G, nomi = [P.name || 'Tu'].concat(NOMI_AI[o.n - 1]); G = D.nuova({ n: o.n, opz: o.opz, lv: o.lv, nomi: nomi, mz: o.mz == null ? Math.floor(Math.random() * o.n) : o.mz }, Math.random); G.modo = 'ai'; tvApri(id, G, 0); tvSalva(); return tvMostraMano();
   }
   function tvApri(id, G, io, V) { clearTimeout(S.aiT); S.run++; S.busy = false; TV = { id: id, D: CT.giochi[id], G: G, V: V || CT.giochi[id].vista(G, io), io: io, sel: {}, boz: null, ordine: null, volanti: [], pile: {}, umani: null, scorri: 0 }; S.view = 'tavolo'; misApri(); }
+  /* solitari: da capo con le carte di prima */
+  function tvStesse() { if (!TV || !TV.D.solo) return; var G = TV.G; TV.D.stesse(G); tvApri(TV.id, G, 0); tvSalva(); tvMostraMano(); }
   function tvSalva() { if (TV && TV.G && !TV.rete) store('cit-' + TV.id, TV.G.fase === 'partita' ? null : TV.G); }
   async function tvMostraMano() {
     misInizio();
-    var r, prep = TV.D.mazzo === 'fr' ? mazzoFr() : null; TV.daDare = true; TV.sel = {}; TV.sel2 = {}; TV.boz = null; TV.ordine = null; TV.nuova = null; TV.dico = 'Mano ' + TV.V.round + (TV.V.mz === TV.io ? ': dai le carte tu' : ': d\u00e0 le carte <b>' + esc(tvNome(TV.V.mz)) + '</b>'); closeDialogs();
+    var r, prep = TV.D.mazzo === 'fr' ? mazzoFr() : null; TV.daDare = true; TV.sel = {}; TV.sel2 = {}; TV.boz = null; TV.ordine = null; TV.nuova = null; TV.dico = TV.D.solo ? '' : 'Mano ' + TV.V.round + (TV.V.mz === TV.io ? ': dai le carte tu' : ': d\u00e0 le carte <b>' + esc(tvNome(TV.V.mz)) + '</b>'); closeDialogs();
     ST.who = ''; S.busy = true; tvCostruisci(); r = S.run; S.busy = true; ST.who = 'tv' + TV.io + TV.id + TV.V.n; if (TV.D.fam === 'prese' && !TV.D.tallone(TV.V.n)) { ST.L.deck = { cx: ST.L.px, cy: ST.L.py, w: ST.L.ct * .8 }; } tvHud(); tvPile(); if (prep) { await prep; if (r !== S.run) return; }
     try { if (!reduce.matches) { var vero = TV.V.mazzo; TV.V.mazzo = CT.giochi[TV.id].mazzo === 'fr' ? new Array(70).fill(-1) : new Array(40).fill(-1); tvPile(); await tvMescola(); if (r !== S.run) return; TV.V.mazzo = vero; await tvDai(); } } catch (e) { S.err = String(e && e.stack || e); if (window.console) console.error(e); }
     if (r !== S.run) return; TV.daDare = false; Object.keys(ST.n).forEach(function (k) { ST.n[k].fermo = false; ST.n[k].el.style.opacity = ''; }); tvMisure(); S.busy = false; TV.dico = ''; S.fast = 1; tvRender(); tvDopo(true);
@@ -4351,7 +4698,7 @@ return schemi;
     fine: async function () { await later(420); }
   };
   function tvDopo(primo) {
-    if (!TV || S.view !== 'tavolo') return; var V = TV.V, r = S.run; if (V.fase === 'fine' || V.fase === 'partita') { later(350).then(function mostra() { if (r !== S.run || !TV || S.view !== 'tavolo' || $('dialog.sheet[open]')) return; if (topDialog()) setTimeout(mostra, 300); else tvRisultato(); }); return; }      /* chi ha una finestra aperta prima la chiude */
+    if (!TV || S.view !== 'tavolo') return; var V = TV.V, r = S.run; if (TV.D.solo && V.fase === 'partita') { tvAvanti(); return; } if (V.fase === 'fine' || V.fase === 'partita') { later(350).then(function mostra() { if (r !== S.run || !TV || S.view !== 'tavolo' || $('dialog.sheet[open]')) return; if (topDialog()) setTimeout(mostra, 300); else tvRisultato(); }); return; }      /* chi ha una finestra aperta prima la chiude */
     if (tvMio()) { if (!document.hidden && !TV.passo) { beep('tick'); if (!primo) tvMano().forEach(function (c, i) { if (ST.n[c]) hop(ST.n[c], 1.2, i * (V.mani[TV.io].length > 5 ? 22 : 50)); }); } TV.passo = true; if (tvF().mioTurno) tvF().mioTurno(); } else TV.passo = false;
     if (TV.G && !(TV.umani && TV.umani[V.turno]) && V.turno !== TV.io) tvIaPresto(); reteCoda();
   }
@@ -4393,7 +4740,11 @@ return schemi;
   /* chi è fuori può saltare alla fine: gli altri finiscono la partita in un attimo */
   function tvSalta() { if (!TV || !TV.G || TV.rete) return; clearTimeout(S.aiT); S.run++; S.busy = false; var G = TV.G, D = TV.D, k = 0; while (G.fase !== 'partita' && k++ < 4000) { if (G.fase === 'fine') D.mano(G, Math.random); else D.fai(G, G.turno, D.ia(D.vista(G, G.turno), G.turno, 1, Math.random), Math.random, true); } TV.V = D.vista(G, TV.io); closeDialogs(); tvAvanti(); }
   function tvStat() { if (TV.contata) return; TV.contata = true; var s = load('cit-stat', {}), q = s[TV.id] || { g: 0, v: 0 }; q.g++; if (TV.V.vince === TV.V.sq[TV.io]) q.v++; s[TV.id] = q; store('cit-stat', s); }
+  function soloFineHtml() {
+    var V = TV.V, D = TV.D, si = V.vince === 0, st = load('cit-stat', {})[TV.id], car = SCAFFALE[TV.id].carte; return testata(true, TV.id) + '<div class="center ending' + (si ? ' won' : '') + (S.shown !== 'tvfine' ? ' fresh' : '') + '"><div class="narrow"><div class="victory" aria-hidden="true">' + [1, 3, 2].map(function (i) { return '<span class="card">' + faccia(car[i], D.mazzo, D.asso) + '</span>'; }).join('') + '</div><h1>' + (si ? 'Riuscito!' : 'Non riesce') + '</h1><p class="fine">' + esc(D.nome) + ', ' + mosseTesto(V.mosse) + '.' + (st && st.g > 1 ? '<br>Finora te ne sono riusciti ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('circle-plus') + 'Nuova partita</button>' + (si ? '' : '<button class="btn" data-act="tv-stesse">' + ic('rotate-ccw') + 'Riprova con le stesse carte</button>') + '<button class="quiet" data-act="tv-esci">Altri giochi</button></div></div>';
+  }
   function tvFineHtml() {
+    if (TV.D.solo) return soloFineHtml();
     var V = TV.V, D = TV.D, si = V.vince === V.sq[TV.io], fresh = S.shown !== 'tvfine', w = V.cop ? V.sq.indexOf(V.vince) : V.vince, nm = V.nomi[w], rt = !V.cop && RITRATTI[nm] && !(TV.umani && TV.umani[w]), cl = V.nomi.map(function (_, p) { return p; }), car = SCAFFALE[TV.id].carte; if (V.cop) cl = null; else cl.sort(function (a, b) { return a === V.vince ? -1 : b === V.vince ? 1 : D.inverso || D.fam === 'ramino' ? V.punti[a] - V.punti[b] : V.punti[b] - V.punti[a]; });
     var h = testata(true, TV.id) + '<div class="center ending' + (si ? ' won' : '') + (fresh ? ' fresh' : '') + '"><div class="narrow"><div class="victory" aria-hidden="true">' + (si || !rt ? [1, 3, 2].map(function (i) { return TV.id === 'tombola' ? cartaDi('tombola', car[i]) : '<span class="card">' + faccia(car[i], D.mazzo, D.asso) + '</span>'; }).join('') : '<span class="medal rt" style="background-image:url(' + IMG[RITRATTI[nm]] + ')"></span>') + '</div><h1>' + (si ? (V.cop ? 'Abbiamo vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : esc(nm) + ' vince') + '</h1>';
     if (V.ns === 2 && !D.vite) { var o = tvOrdS(); h += '<div class="score paper"><div>' + esc(tvNomeS(o[0])) + '</div><strong>' + V.punti[o[0]] + ' \u2013 ' + V.punti[o[1]] + '</strong><div>' + esc(tvNomeS(o[1])) + '</div></div>'; } else if (cl) h += '<ol class="classifica paper">' + cl.map(function (p) { return '<li' + (p === TV.io ? ' class="io"' : '') + '><span>' + esc(p === TV.io ? 'Tu' : V.nomi[p]) + '</span><b>' + (D.vite ? (V.punti[p] > 0 ? vite(V.punti[p]) : 'fuori') : meno(V.punti[p])) + '</b></li>'; }).join('') + '</ol>';
@@ -4404,9 +4755,9 @@ return schemi;
   /* --- menu del tavolo --- */
   function tvMenu() {
     var V = TV.V, D = TV.D; dialog({
-      title: esc(D.nome), body: '<p class="fine">' + V.n + ' giocatori' + (V.cop ? ' a coppie' : '') + (TV.umani ? ', online' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + suoniMenu() +
-        '<div class="list"><button data-a="regole">' + ic('book-open') + 'Regole</button><button data-a="culo">' + ic('clover') + 'Culometro</button><button data-a="home">' + ic('pause') + (TV.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button data-a="via">' + ic('flag') + 'Abbandona la partita</button></div>' + (TV.rete ? '' : '<p class="fine">La partita resta salvata: la riprendi dalla pagina del gioco.</p>'),
-      onClick: function (e, d, close) { if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'culo') { close(); culoApri(); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: la partita si chiude'; a.classList.add('red'); } }
+      title: esc(D.nome), body: '<p class="fine">' + (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' a coppie' : '') + (D.solo ? '' : TV.umani ? ', online' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + suoniMenu() +
+        '<div class="list"><button data-a="regole">' + ic('book-open') + 'Regole</button>' + (D.solo ? '<button data-a="stesse">' + ic('rotate-ccw') + 'Ricomincia con le stesse carte</button>' : '<button data-a="culo">' + ic('clover') + 'Culometro</button>') + '<button data-a="home">' + ic('pause') + (TV.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button data-a="via">' + ic('flag') + 'Abbandona la partita</button></div>' + (TV.rete ? '' : '<p class="fine">La partita resta salvata: la riprendi dalla pagina del gioco.</p>'),
+      onClick: function (e, d, close) { if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'culo') { close(); culoApri(); } else if (a.dataset.a === 'stesse') { close(); tvStesse(); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: la partita si chiude'; a.classList.add('red'); } }
     });
   }
   function tvOpzTesto(D, z) { var t = []; D.opzioni.forEach(function (q) { if (q.tipo === 'si') { if (z[q.k]) t.push(q.nome.toLowerCase()); } else if (q.k !== 'mani' || z[q.k] > 1) t.push(q.nome.toLowerCase() + ': ' + z[q.k]); }); return t.length ? t.join(', ').replace(/^./, function (c) { return c.toUpperCase(); }) + '.' : ''; }
@@ -4431,8 +4782,8 @@ return schemi;
     if (d.modo === 'premuto') S.noClick = performance.now() + 400; if (d.modo || e.type === 'pointercancel') return; S.noClick = performance.now() + 60; if (S.busy) return; if (d.pila != null) { if (F.pilaTocca) F.pilaTocca(d.pila); } else if (d.k != null && ST.n[d.k]) { var z = ST.n[d.k].zone; if (z === 'h' || z === 't') F.tocca(isNaN(+d.k) ? d.k : +d.k, z, p); } else if (F.vuoto) F.vuoto(p);
   }
   function tvAct(act, b) {
-    if (act === 'tv-menu') tvMenu(); else if (act === 'tv-punti') culoApri(); else if (act === 'tv-salta') tvSalta(); else if (act === 'tv-sostituisci') rtSostituisci(+b.dataset.s); else if (act === 'tv-consiglio') tvConsiglio(); else if (act === 'tv-esci') { if (TV) { if (TV.rete) reteEsci(true); S.gioco = null; TV = null; S.view = 'home'; render(); updEvent(); } }
-    else if (act === 'tv-rivincita') { if (TV.rete) { retePronto(); return; } var V = TV.V; tvNuova(TV.id, { n: V.n, opz: V.opz, lv: V.lv }); } else if (TV && tvF().act) tvF().act(act, b);
+    if (act === 'tv-menu') tvMenu(); else if (act === 'tv-punti') { if (TV && TV.D.solo) regole(TV.id); else culoApri(); } else if (act === 'tv-salta') tvSalta(); else if (act === 'tv-sostituisci') rtSostituisci(+b.dataset.s); else if (act === 'tv-consiglio') tvConsiglio(); else if (act === 'tv-esci') { if (TV) { if (TV.rete) reteEsci(true); S.gioco = null; TV = null; S.view = 'home'; render(); updEvent(); } }
+    else if (act === 'tv-stesse') tvStesse(); else if (act === 'tv-rivincita') { if (TV.rete) { retePronto(); return; } var V = TV.V; tvNuova(TV.id, { n: V.n, opz: V.opz, lv: V.lv }); } else if (TV && tvF().act) tvF().act(act, b);
   }
 
   /* ---------- messaggi e finestre ---------- */
@@ -4442,6 +4793,7 @@ return schemi;
     var el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.innerHTML = html.indexOf('<span') === 0 ? html : '<span>' + html + '</span>';
     (topDialog() || document.body).appendChild(el);
     if (S.view === 'game' && ST.el && ST.L && !topDialog()) el.style.top = (ST.el.getBoundingClientRect().top + ST.L.table.y - 18).toFixed(0) + 'px';      /* sotto la mano dell'altro, che resta visibile */
+    if (S.view === 'tavolo' && TV && TV.D.solo && ST.L && !topDialog()) { var b = ST.el.getBoundingClientRect(), q = ST.L.rail; el.style.top = 'auto'; el.style.bottom = (innerHeight - b.top - q.y - (ST.L.land ? 8 : 4)).toFixed(0) + 'px'; el.style.left = (b.left + q.x + q.w / 2).toFixed(0) + 'px'; if (ST.L.land) el.style.maxWidth = q.w.toFixed(0) + 'px'; }      /* nei solitari le carte sono in alto: il consiglio sta in basso */
     clearTimeout(toastT); toastT = setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, reduce.matches ? 0 : 200); }, ms || 2600);
   }
   function dialog(o) {
@@ -4906,7 +5258,7 @@ return schemi;
   /* ---------- tavoli online per tutti i giochi ----------
      Chi crea il tavolo tiene il mazzo: riceve le mosse, le controlla e manda a ognuno solo ciò che può vedere.
      I posti vuoti li occupa il computer. Se qualcuno sparisce la partita non si perde: può tornare, o al suo posto gioca il computer. */
-  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 241, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241, tombola: 251, mercante: 251, dubito: 251, cinquecento: 251, terziglio: 251, camicia: 251 };      /* da che versione dell'app c'è un gioco */
+  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 241, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241, tombola: 251, mercante: 251, dubito: 251, cinquecento: 251, terziglio: 251, camicia: 251, otto: 261, presidente: 261 };      /* da che versione dell'app c'è un gioco */
   function versioneDi(g) { return MINIMA[g] || MODERNA; }
   function miaV() { return (UPD || NEGOZIO || { v: 0 }).v; }
   /* chi ha un'app di prima della 2.1.1 a machiavelli non conosce i jolly: con lui si gioca senza */
@@ -5029,12 +5381,12 @@ return schemi;
 
   /* --- la finestra "gioca online": a cosa, con chi --- */
   function onlineApri(id) {
-    var scelto = id || (P.ultimo && SCAFFALE[P.ultimo] ? P.ultimo : 'sbarazzino'); if (id === 'sbarazzino') { playersDialog(); return; }
+    var scelto = id || (P.ultimo && SCAFFALE[P.ultimo] && !daSoli(P.ultimo) ? P.ultimo : 'sbarazzino'); if (id === 'sbarazzino') { playersDialog(); return; }
     function gioco() { return S.onG; } S.onG = scelto; function riga() { var g = S.onG; if (g === 'sbarazzino') return 'In due, ai ' + P.target + ' punti.'; var o = scelte(g); return 'In ' + o.n + (CT.giochi[g].coppie(o.n) ? ', a coppie' : '') + '. ' + tvOpzTesto(CT.giochi[g], o.opz); }
     function quanti() { var g = S.onG; if (g === 'sbarazzino' || CT.giochi[g].posti.length < 2) return ''; var o = scelte(g); return '<div class="inQuanti piccoli"><b>In</b>' + CT.giochi[g].posti.map(function (n) { return '<button type="button" data-q="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>'; }
     var d = dialog({
       title: id ? giocoNome(id) + ' online' : 'Gioca online',
-      body: '<div class="players"><label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>' + (id ? '' : '<div class="scegliG" role="group" aria-label="A cosa giocate">' + FILA.map(function (g) { return '<button type="button" data-g="' + g + '" aria-pressed="' + (g === scelto) + '">' + giocoNome(g) + '</button>'; }).join('') + '</div>') + '<div id="onQ">' + quanti() + '</div><p class="fine" id="onR">' + riga() + ' Le varianti si cambiano dalla pagina del gioco.</p>' +
+      body: '<div class="players"><label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>' + (id ? '' : '<div class="scegliG" role="group" aria-label="A cosa giocate">' + FILA.filter(function (g) { return !daSoli(g); }).map(function (g) { return '<button type="button" data-g="' + g + '" aria-pressed="' + (g === scelto) + '">' + giocoNome(g) + '</button>'; }).join('') + '</div>') + '<div id="onQ">' + quanti() + '</div><p class="fine" id="onR">' + riga() + ' Le varianti si cambiano dalla pagina del gioco.</p>' +
         '<h3>' + (soloAmici() ? 'I tuoi amici' : 'Chi c\u2019\u00e8 adesso') + '</h3><div class="lbList" id="lbList">' + lobbyRows() + '</div><div class="due"><button type="button" class="btn" data-a="crea">' + ic('circle-plus') + 'Crea un tavolo</button><button type="button" class="btn" data-a="entra">' + ic('log-in') + 'Entra con un codice</button></div>' +
         '<label class="toggle"><div><b>Fatti trovare</b><span>' + testoTrovare() + '</span></div><input type="checkbox" name="vis"' + (P.visible !== false ? ' checked' : '') + '><i></i></label></div>',
       onClose: function () { tieniNome(); },
@@ -5288,15 +5640,15 @@ return schemi;
   function misChiave() { return 'cit-mis-' + (TV.rete ? 'rete' : TV.id); }
   function misApri() {                      /* appena si apre una partita: riprende i conti salvati, se sono i suoi */
     if (!TV || !TV.G) return; if (!TV.G.gid) TV.G.gid = rid(); var gid = TV.G.gid, t = TV;
-    setTimeout(function () { if (TV === t && !TV.mis) { misDi(); misGira(TV.mis); misBarre(); } }, 0); return gid;
+    setTimeout(function () { if (TV === t && !TV.mis && !TV.D.solo) { misDi(); misGira(TV.mis); misBarre(); } }, 0); return gid;
   }
-  function misDi() { if (!TV.mis) { var M = load(misChiave(), null); TV.mis = M && M.gid === TV.G.gid && Array.isArray(M.cor) && Array.isArray(M.mani) ? M : { gid: TV.G.gid, g: TV.id, io: TV.io, cor: [], mani: [] }; } return TV.mis; }
+  function misDi() { if (TV.D.solo) return null; if (!TV.mis) { var M = load(misChiave(), null); TV.mis = M && M.gid === TV.G.gid && Array.isArray(M.cor) && Array.isArray(M.mani) ? M : { gid: TV.G.gid, g: TV.id, io: TV.io, cor: [], mani: [] }; } return TV.mis; }
   function misSalva(M) { if (TV && TV.mis === M && TV.G) store(misChiave(), TV.G.fase === 'partita' && !M.cor.length ? null : M); }
   function misInizio() {                    /* carte appena date */
-    if (!TV || !TV.G) return; var M = misDi(), G = TV.G, n = []; M.cor = M.cor.filter(function (x) { return x.fine; }); M.mani = M.mani.filter(function (x) { return x.r !== G.round; }); G.mani.forEach(function () { n.push(0); });
+    if (!TV || !TV.G || TV.D.solo) return; var M = misDi(), G = TV.G, n = []; M.cor = M.cor.filter(function (x) { return x.fine; }); M.mani = M.mani.filter(function (x) { return x.r !== G.round; }); G.mani.forEach(function () { n.push(0); });
     M.cor.push({ r: G.round, sq: G.sq.slice(), base: null, ks: n, vivo: n.map(function () { return null; }), coda: [{ k: 'base', G: CT.copia(G) }], fine: null }); misSalva(M); misManda(); misGira(M);
   }
-  function misPrima(p, a) { if (!TV.G) return null; return { k: 'mossa', g: TV.id, V: TV.D.vista(TV.G, p), p: p, a: CT.copia(a), v: p === TV.io || !!(TV.umani && TV.umani[p]) }; }
+  function misPrima(p, a) { if (!TV.G || TV.D.solo) return null; return { k: 'mossa', g: TV.id, V: TV.D.vista(TV.G, p), p: p, a: CT.copia(a), v: p === TV.io || !!(TV.umani && TV.umani[p]) }; }
   function misMossa(j) {                    /* una mossa appena fatta, con ciò che vedeva chi l'ha fatta */
     if (!j || !TV || !TV.G) return; var M = misDi(), x = M.cor[M.cor.length - 1], G = TV.G; if (!x || x.r !== G.round || x.fine) return; x.coda.push(j);
     if (G.fase === 'fine' || G.fase === 'partita') x.fine = CT.esito(G); misSalva(M); misGira(M);
@@ -5334,7 +5686,7 @@ return schemi;
   function misDiParte(m, s) { return m.h.filter(function (x) { return x.a[s]; }).map(function (x) { return { r: x.r, l: x.l[s], k: x.k[s], sd: x.sd[s] }; }); }
   function misMiei(m) { var l = misDiParte(m, TV.V.sq[TV.io]); if (m.c) l.push({ r: m.c.r, l: m.c.l, k: m.c.k, sd: m.c.sd, vivo: 1 }); return l; }
   function misLoro() { var V = TV.V; return V.ns > 2 ? 'Gli altri' : V.cop ? 'Loro' : V.nomi[(TV.io + 1) % V.n]; }
-  function misBarraHtml() { function bar(c, t) { return '<span class="cv2 ' + c + ' idle"><b>50</b><i class="l"><i></i></i><u>' + t + '</u><i class="r"><i></i></i><b>50</b></span>'; } return bar('cu', 'culo') + (TV.D.fortuna ? '' : bar('br', 'bravura')); }
+  function misBarraHtml() { if (TV.D.solo) return ''; function bar(c, t) { return '<span class="cv2 ' + c + ' idle"><b>50</b><i class="l"><i></i></i><u>' + t + '</u><i class="r"><i></i></i><b>50</b></span>'; } return bar('cu', 'culo') + (TV.D.fortuna ? '' : bar('br', 'bravura')); }
   function misBarre() {
     var e = $('#tvMis'); if (!e || !TV) return; var m = misVedo(), v = misVoti(m ? misMiei(m) : []);
     [['.cu', v.culo], ['.br', v.brav]].forEach(function (q) {
@@ -5347,7 +5699,7 @@ return schemi;
     function due(v, t, ap) { var a = x ? signed(v) : conto ? '\u2026' : '\u2013', b = x ? signed(-v) : a; return '<span class="' + (x && v > .05 ? 'win' : '') + '">' + a + '</span><b>' + t + ap + '</b><span class="' + (x && v < -.05 ? 'win' : '') + '">' + b + '</span>'; }
     return '<button type="button" class="culoRow misRow" data-a="culo">' + (TV.V.ns > 2 ? '<span>Tu</span><b></b><span>Gli altri</span>' : '') + due(x ? x.l[s] : 0, 'Fattore culo', ic('chevron-right', 15)) + (TV.D.fortuna ? '' : due(x ? x.k[s] : 0, 'Bravura', '')) + '</button>';
   }
-  function misLinea() { var m = misVedo(), v = misVoti(m ? misMiei(m) : []); return '<button type="button" class="quiet culoLine misLine" data-act="culo">' + ic('clover', 18) + (v.n ? 'Culo ' + v.culo + '\u2013' + (100 - v.culo) + (TV.D.fortuna ? '' : ', bravura ' + v.brav + '\u2013' + (100 - v.brav)) : 'Culometro') + '</button>'; }
+  function misLinea() { if (TV.D.solo) return ''; var m = misVedo(), v = misVoti(m ? misMiei(m) : []); return '<button type="button" class="quiet culoLine misLine" data-act="culo">' + ic('clover', 18) + (v.n ? 'Culo ' + v.culo + '\u2013' + (100 - v.culo) + (TV.D.fortuna ? '' : ', bravura ' + v.brav + '\u2013' + (100 - v.brav)) : 'Culometro') + '</button>'; }
   function misDipingi() { misBarre(); var e = $('dialog[open] .misRow'); if (e && TV) e.outerHTML = misRiga(); e = $('dialog[open] #misBody'); if (e) { var a = $('details', e), ap = a && a.open; e.innerHTML = misCorpo(e.dataset.g); if (ap) $('details', e).open = true; } e = $('.misLine'); if (e && TV) e.outerHTML = misLinea(); }
   function misBox(nome, v, frase, sotto, caldo) { return '<div class="culoBox' + (caldo ? ' hot' : '') + '"><small>' + esc(nome) + '</small><strong>' + v + '</strong><em>' + frase + '</em><span>' + sotto + '</span></div>'; }
   function misCorpo(id) {
@@ -5756,9 +6108,9 @@ return schemi;
 
   /* --- bottoni --- */
   function chRete() { return !!(TV && TV.rete && (S.view === 'tavolo' || S.view === 'tvfine')) || !!(G && G.mode === 'online' && (S.view === 'game' || S.view === 'end')); }
-  function classeTesta() { return ' tre'; }
+  function classeTesta() { return S.view === 'tavolo' && TV && TV.D.solo ? '' : ' tre'; }
   function sfogoBtn() { return '<button type="button" class="icon sfogo" data-sfogo aria-label="Di\u2019 all\u2019avversario: hai rotto il cazzo"><b aria-hidden="true">#@!</b></button>'; }
-  function bottoniTavolo() { return sfogoBtn() + (chRete() && chatPuo() ? chatBtn('') : soundBtn()); }
+  function bottoniTavolo() { return (S.view === 'tavolo' && TV && TV.D.solo ? '' : sfogoBtn()) + (chRete() && chatPuo() ? chatBtn('') : soundBtn()); }
   function suoniMenu() { return chRete() ? '<label class="toggle"><div><b>Suoni</b></div><input type="checkbox" id="suoni"' + (P.sound ? ' checked' : '') + '><i></i></label>' : ''; }
   function tastiFoglio(d) { $('.bar', d).insertAdjacentHTML('beforeend', sfogoBtn() + (chRete() ? voceBtn() + chatBtn('') : '')); }
   function chatSotto() { var k = chRete() && chatPuo() && chConv(); return '<div class="sotto">' + sfogoBtn() + (k ? voceBtn() : '') + (k ? '<button type="button" class="btn ch" data-chat="">' + ic('chat', 20) + (chGruppo(k) ? 'Scrivi al tavolo' : 'Scrivi a ' + esc(chNome(k))) + chPallino('') + '</button>' : '') + '</div>'; }
