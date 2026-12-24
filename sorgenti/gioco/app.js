@@ -4336,7 +4336,7 @@ return schemi;
   /* ---------- tavoli online per tutti i giochi ----------
      Chi crea il tavolo tiene il mazzo: riceve le mosse, le controlla e manda a ognuno solo ciò che può vedere.
      I posti vuoti li occupa il computer. Se qualcuno sparisce la partita non si perde: può tornare, o al suo posto gioca il computer. */
-  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 240, bestia: 240, cirulla: 240, ramino: 240, settemezzo: 240, cucu: 240, asino: 240 };      /* da che versione dell'app c'è un gioco */
+  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 241, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241 };      /* da che versione dell'app c'è un gioco */
   function versioneDi(g) { return MINIMA[g] || MODERNA; }
   function miaV() { return (UPD || NEGOZIO || { v: 0 }).v; }
   /* chi ha un'app di prima della 2.1.1 a machiavelli non conosce i jolly: con lui si gioca senza */
