@@ -1,7 +1,7 @@
 {
- "v": 230,
- "nome": "2.3.0",
- "file": "sbarazzino-230.json",
+ "v": 240,
+ "nome": "2.4.0",
+ "file": "sbarazzino-240.json",
  "shell": 2,
- "note": "Al tavolo online potete parlarvi: tieni premuto il microfono. Per parlare serve l’app nuova; con questa intanto senti gli altri."
+ "note": "Messaggi vocali nella chat: tieni premuto il microfono, arrivano anche a chi ha l’app chiusa. E una nuova schermata iniziale, coi giochi divisi per famiglia."
 }

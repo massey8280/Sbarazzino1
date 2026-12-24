@@ -1,11 +1,11 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con tredici giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone**.
+App Android con venti giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino**.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **2.3.0**.
+Versione attuale: **2.4.0**.
 
 ## Chat
 
@@ -21,6 +21,19 @@ Al tavolo online c'è il tasto col microfono: si tiene premuto e si parla, chi �
 La voce passa dagli stessi server della chat, cifrata sul telefono con una chiave nuova a ogni pressione, e non viene registrata. Chi silenzia una chat non sente nemmeno la voce.
 
 Per parlare serve l'app installata dalla 2.3.0 in poi, che può chiedere il microfono; con l'app di prima, aggiornata via rete, si può solo ascoltare.
+
+## Messaggi vocali
+
+Nella chat, col riquadro vuoto, il tasto microfono registra un messaggio vocale: si tiene premuto, si lascia per mandarlo, si scorre a sinistra per buttarlo (al massimo un minuto).
+Arriva anche a chi ha l'app chiusa, appena la riapre. Viaggia cifrato come i messaggi scritti e resta solo sui telefoni di chi si scrive.
+Per registrare serve l'app installata dalla 2.3.0 in poi; chi ha una versione del gioco precedente alla 2.4.0 lo riceve appena si aggiorna.
+
+## Culometro e bravurometro
+
+In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte; a fine mano c'è il conto, e toccandole si apre il dettaglio con lo storico.
+La **bravura** confronta ogni mossa con quella di un giocatore attento, usando solo ciò che chi giocava poteva sapere. Il **culo** è ciò che resta del risultato.
+Durante la mano le barre usano solo le carte già viste da chi guarda, così non svelano quelle degli altri.
+I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`.
 
 ## Installare l'app
 
