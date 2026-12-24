@@ -1,0 +1,23 @@
+version: 2.9.3
+apkFileName: Sbarazzino.apk
+isFrameworkApk: false
+usesFramework:
+  ids:
+  - 1
+  tag: null
+sdkInfo:
+  minSdkVersion: 26
+  targetSdkVersion: 36
+packageInfo:
+  forcedPackageId: 127
+  renameManifestPackage: it.sbarazzino.altavolo
+versionInfo:
+  versionCode: 24
+  versionName: 2.3.0
+resourcesAreCompressed: false
+sharedLibrary: false
+sparseResources: false
+doNotCompress:
+- resources.arsc
+- assets/fonts/DMSans_400Regular.woff
+- assets/fonts/DMSans_700Bold.woff

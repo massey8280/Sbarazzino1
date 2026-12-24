@@ -5,7 +5,7 @@ App Android con tredici giochi di carte: **Sbarazzino, Briscola, Scopa, Tressett
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **2.2.0**.
+Versione attuale: **2.3.0**.
 
 ## Chat
 
@@ -14,6 +14,13 @@ Al tavolo c'è anche il tasto `#@!`, per sfogarsi con l'avversario (il computer 
 
 I messaggi passano dagli stessi server pubblici gratuiti delle partite, ma partono già cifrati dal telefono (ECDH P-256 e AES-GCM a 256 bit): lungo la strada nessuno li può leggere.
 Restano solo sui telefoni di chi si scrive e si cancellano con **Svuota**.
+
+## Premi e parla
+
+Al tavolo online c'è il tasto col microfono: si tiene premuto e si parla, chi è seduto allo stesso tavolo sente dal vivo; appena si lascia il microfono si chiude (al massimo 30 secondi alla volta).
+La voce passa dagli stessi server della chat, cifrata sul telefono con una chiave nuova a ogni pressione, e non viene registrata. Chi silenzia una chat non sente nemmeno la voce.
+
+Per parlare serve l'app installata dalla 2.3.0 in poi, che può chiedere il microfono; con l'app di prima, aggiornata via rete, si può solo ascoltare.
 
 ## Installare l'app
 
@@ -36,5 +43,7 @@ Nell'app: schermata iniziale, in basso, **Versione** → Aggiornamenti.
 - `Sbarazzino.apk` — l'app da installare
 - `aggiornamenti/versione.json` — numero dell'ultima versione pubblicata
 - `aggiornamenti/sbarazzino-<numero>.json` — il gioco di quella versione, firmato
+- `sorgenti/gioco` — il gioco (codice e stile); `sorgenti/avvio` — avvio e aggiornamenti via rete; `sorgenti/guscio` — la parte Android, in formato apktool
+- `strumenti/pubblica.sh` — costruisce e firma APK e aggiornamento, con le chiavi prese da una cartella fuori dal repository
 
 La chiave che firma gli aggiornamenti e quella che firma l'APK **non** stanno in questo repository e non vanno mai caricate qui.

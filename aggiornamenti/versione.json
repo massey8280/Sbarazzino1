@@ -1,7 +1,7 @@
 {
- "v": 220,
- "nome": "2.2.0",
- "file": "sbarazzino-220.json",
+ "v": 230,
+ "nome": "2.3.0",
+ "file": "sbarazzino-230.json",
  "shell": 2,
- "note": "Adesso potete scrivervi: la chat è al tavolo e nella schermata iniziale. E a ogni tavolo c’è il tasto #@! per sfogarsi con l’avversario."
+ "note": "Al tavolo online potete parlarvi: tieni premuto il microfono. Per parlare serve l’app nuova; con questa intanto senti gli altri."
 }
