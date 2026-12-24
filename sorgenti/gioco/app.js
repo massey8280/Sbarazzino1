@@ -3118,7 +3118,7 @@ var CT = CT_F();
   /* ---------- schermate ---------- */
   /* le tovaglie: ogni famiglia di giochi ha la sua, tinta con i colori delle tele stampate. La tela e il ricamo sono sempre gli stessi:
      il colore e il medaglione al centro si preparano una volta sola, all'avvio, partendo dai disegni che ci sono già. */
-  var PANNI = { ruggine: [112, 43, 27], verde: [38, 88, 60], uva: [88, 42, 76] }, PANNO_SEZ = ['blu', 'ruggine', 'verde', 'blu', 'uva'];
+  var PANNI = { ruggine: [112, 43, 27], verde: [38, 88, 60], uva: [88, 42, 76], senape: [104, 72, 18] }, PANNO_SEZ = ['blu', 'ruggine', 'verde', 'senape', 'blu', 'uva'];
   function pannoDi(id) { return PANNO_SEZ[giocoSezione(id)] || 'blu'; }
   function pannoOra() {
     var v = S.view; if ((v === 'tavolo' || v === 'tvfine') && TV) return pannoDi(TV.id);
@@ -4027,7 +4027,7 @@ var CT = CT_F();
     pinnacola: { sotto: 'Scale e tris, pescando in fondo agli scarti', carte: [104, 46, 47, 48, 49] },
     canasta: { sotto: 'Sette carte uguali fanno canasta', carte: [105, 25, 12, 51, 38] }
   };
-  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'tombola', 'mercante', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'uomonero', 'pinnacola', 'canasta', 'klondike', 'piramide'];
+  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'tombola', 'mercante', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'uomonero', 'pinnacola', 'canasta', 'klondike', 'piramide'];
   function giocoNome(id) { return SCAFFALE[id].nome || CT.giochi[id].nome; }
   function giocoMazzo(id) { return id === 'sbarazzino' ? 'it' : CT.giochi[id].mazzo; }
   function cartaDi(id, c) { if (id === 'tombola') return '<span class="card numero">' + c + '</span>'; return '<span class="card"' + (giocoMazzo(id) === 'fr' ? ' data-fr="' + c + '"' : '') + '>' + faccia(c, giocoMazzo(id), id === 'asso' || id === 'sbarazzino') + '</span>'; }
@@ -4037,8 +4037,8 @@ var CT = CT_F();
   function testata(indietro, id) {
     return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + (daSoli(id) ? '' : '<button class="quiet" data-act="culo" data-g="' + id + '">' + ic('clover', 19) + 'Culometro</button>') : chatBtn('*')) + soundBtn() + '</div></header>';
   }
-  /* i giochi in casa, per famiglia; chi non ha una sezione sua finisce in "Altri giochi" */
-  var SEZIONI = [['Scopa e parenti', ['scopa', 'ruba']], ['Briscola e tressette', ['prese']], ['Scale e combinazioni', ['ramino', 'machi', 'burraco']], ['Solitari', ['solitario']], ['Altri giochi', null]];
+  /* i giochi in casa, per famiglia; chi non ha una sezione sua finisce nell'ultima */
+  var SEZIONI = [['Pigliatutto', ['scopa', 'ruba']], ['Assi e carichi', ['prese']], ['Tris e scale', ['ramino', 'machi', 'burraco']], ['Famiglia', ['tombola', 'fiera', 'asino', 'uomonero', 'banco', 'cucu', 'camicia']], ['Solitari', ['solitario']], ['Furbi e svelti', null]];
   function giocoPosti(id) { return id === 'sbarazzino' ? [2] : CT.giochi[id].posti; }
   function giocoSezione(id) { var f = id === 'sbarazzino' ? 'scopa' : CT.giochi[id].fam, i; for (i = 0; i < SEZIONI.length - 1; i++) if (SEZIONI[i][1].indexOf(f) >= 0) return i; return SEZIONI.length - 1; }
   function daSoli(id) { return !!id && id !== 'sbarazzino' && !!CT.giochi[id].solo; }
