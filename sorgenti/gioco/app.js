@@ -2145,7 +2145,7 @@ var CT = CT_F();
     e.animate([[0, 0], [-5, 4], [4, -5], [-3, 2], [2, -1], [0, 0]].map(function (p) { return { transform: 'translate(' + p[0] * k + 'px,' + p[1] * k + 'px)' }; }), { duration: 260, easing: 'ease-out' });
   }
   function word(text, mine, ms, at) {                      /* la scritta grande, lettera per lettera */
-    var h = '', m = text.length; text.split('').forEach(function (c, i) { h += '<span style="animation-delay:' + (at ? at(.12 + .76 * (i + .5) / m) * S.fast : i * 48).toFixed(0) + 'ms">' + esc(c) + '</span>'; });
+    var h = '', m = text.length; text.split('').forEach(function (c, i) { h += '<span style="animation-delay:' + (at ? at(.12 + .76 * (i + .5) / m) * S.fast : i * 48).toFixed(0) + 'ms">' + (c === ' ' ? '&nbsp;' : esc(c)) + '</span>'; });
     var e = fx('word' + (mine ? ' me' : '') + (text.length > 7 ? ' long' : ''), h, 'top:' + (ST.L.table.cy).toFixed(0) + 'px'); if (!e) return; fitText(e, ST.L.W * .88);
     setTimeout(function () { e.classList.add('out'); setTimeout(function () { e.remove(); }, 320); }, reduce.matches ? 900 : (ms || 1150));
   }
@@ -3078,7 +3078,7 @@ var CT = CT_F();
       },
       coppia: async function (e) { var V = TV.V, r = S.run, l = e.carte.map(function (c) { var x = leva(e.p, c); setFace(x.n, c); return x.n; }); if (e.p === TV.io) beep('coin'); assesta({ ms: 340 }); await inPila(l, 'scarti'); if (r !== S.run) return; V.scarti = V.scarti.concat(e.carte); tvPile(); },
       salvo: async function (e) { fumetto(e.p, 'Salvo!', 1300); beep('stamp'); if (e.p === TV.io) word('Salvo!', true, 1000); await later(e.p === TV.io ? 900 : 420); },
-      fine: async function (e, ev, dopo) { var r = S.run, a = dopo.ris.asino; await later(200); await svelaTutti(dopo); if (r !== S.run) return; beep(a === TV.io ? 'sad' : 'scopa'); word(a === TV.io ? 'Sei l\u2019asino!' : esc(tvNome(a)) + ' \u00e8 l\u2019asino!', a !== TV.io, 1500); detto(a, 'male', .6); await later(1700); }
+      fine: async function (e, ev, dopo) { var r = S.run, a = dopo.ris.asino; await later(200); await svelaTutti(dopo); if (r !== S.run) return; beep(a === TV.io ? 'sad' : 'scopa'); word(a === TV.io ? 'Sei l\u2019asino!' : tvNome(a) + ' \u00e8 l\u2019asino!', a !== TV.io, 1500); detto(a, 'male', .6); await later(1700); }
     },
     tabella: function (R) { var V = TV.V, h = '<div class="scoperte asini">'; R.usciti.concat([R.asino]).forEach(function (p, i) { h += '<div class="scop' + (p === TV.io ? ' io' : '') + (p === R.asino ? ' giu' : '') + '" style="--i:' + i + '"><b>' + esc(tvNome(p)) + '</b>' + (p === R.asino ? minis([TV.D.asino]) : '<span></span>') + '<span>' + (p === R.asino ? 'asino' : 'salvo') + '</span><em>' + V.punti[p] + ' su ' + V.opz.target + '</em></div>'; }); return h + '</div>'; },
     frase: function (R) { return R.asino === TV.io ? 'Ti \u00e8 rimasto in mano il fante di spade.' : 'Il fante di spade \u00e8 rimasto a ' + esc(tvNome(R.asino)) + '.'; }

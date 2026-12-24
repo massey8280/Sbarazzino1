@@ -432,6 +432,13 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .tre .riga2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:349px){.tre .riga2{font-size:11px;letter-spacing:-.015em}}
 
+/* giochi classici */
+.gettone .slot{display:none}.gettone{transition:opacity .3s}.gettone.no{opacity:0}.moneta{display:grid;place-content:center;justify-items:center;width:var(--dk);height:var(--dk);margin-top:calc(var(--dk)*.2);border-radius:50%;color:var(--ink);background:var(--ochre);box-shadow:inset 0 0 0 3px #ffe2a2,inset 0 0 0 5px #a2661b,0 3px 0 #7a4d16,0 7px 12px #0008}.moneta b{font:800 calc(var(--dk)*.40)/1 var(--disp)}.moneta small{font:700 10px/1 DM,sans-serif}
+.f-prese .sactions:has(.num){flex-wrap:wrap;height:auto;gap:7px 6px}.btn.segno.num{min-width:42px;padding:4px 8px}
+.scoperte.sette .scop{grid-template-columns:minmax(66px,.9fr) minmax(0,1.3fr) minmax(56px,.8fr) 30px 34px;gap:7px}.scoperte.sette .sample{flex-wrap:wrap;gap:3px 0}.scoperte.sette .sample .card{width:27px}.scoperte.sette .sample .card+.card{margin-left:-11px}.scoperte.sette em,.scoperte.sette strong{text-align:right}.scoperte.sette strong{font:800 19px/1 var(--disp)}
+.due .posto:not(.solo) em{flex:0 0 100%;flex-wrap:wrap;justify-content:center;gap:3px 4px}.due .posto:not(.solo) em>u{position:static;transform:none;box-shadow:none}
+.due .posto:not(.solo) em small{max-width:100%;white-space:normal}
+
 /* premi e parla */
 .voceAng{position:absolute;z-index:6;right:calc(var(--vx,0px) + 9px);bottom:max(20px,calc(var(--hh)*.3))}.voceAng .voce{width:56px;height:56px}.voceAng .voce svg{width:27px;height:27px}.conVoce .shand{margin-right:66px}
 .voce{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:radial-gradient(circle at 50% 28%,#3f8f5a,#1d5a38);box-shadow:inset 0 0 0 1.5px #d9f2c873,0 2.5px 0 #0d3320,0 5px 9px #0008}
@@ -446,8 +453,3 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .onda{flex:none;width:14px;height:14px;border-radius:50%;background:#a12817;box-shadow:0 0 0 calc(var(--l,0)*9px) #a1281755;transition:box-shadow .15s}
 .onda.ferma{background:#8a6a2a}.onda.ode{background:#9be8b0;animation:ode 1s ease-in-out infinite alternate}@keyframes ode{to{box-shadow:0 0 0 6px #9be8b044}}
 @media (prefers-reduced-motion:reduce){.onda.ode{animation:none}}
-.gettone .slot{display:none}.gettone{transition:opacity .3s}.gettone.no{opacity:0}.moneta{display:grid;place-content:center;justify-items:center;width:var(--dk);height:var(--dk);margin-top:calc(var(--dk)*.2);border-radius:50%;color:var(--ink);background:var(--ochre);box-shadow:inset 0 0 0 3px #ffe2a2,inset 0 0 0 5px #a2661b,0 3px 0 #7a4d16,0 7px 12px #0008}.moneta b{font:800 calc(var(--dk)*.40)/1 var(--disp)}.moneta small{font:700 10px/1 DM,sans-serif}
-.f-prese .sactions:has(.num){flex-wrap:wrap;height:auto;gap:7px 6px}.btn.segno.num{min-width:42px;padding:4px 8px}
-.scoperte.sette .scop{grid-template-columns:minmax(66px,.9fr) minmax(0,1.3fr) minmax(56px,.8fr) 30px 34px;gap:7px}.scoperte.sette .sample{flex-wrap:wrap;gap:3px 0}.scoperte.sette .sample .card{width:27px}.scoperte.sette .sample .card+.card{margin-left:-11px}.scoperte.sette em,.scoperte.sette strong{text-align:right}.scoperte.sette strong{font:800 19px/1 var(--disp)}
-.due .posto:not(.solo) em{flex:0 0 100%;flex-wrap:wrap;justify-content:center;gap:3px 4px}.due .posto:not(.solo) em>u{position:static;transform:none;box-shadow:none}
-.due .posto:not(.solo) em small{max-width:100%;white-space:normal}
