@@ -1,7 +1,7 @@
 {
- "v": 240,
- "nome": "2.4.0",
- "file": "sbarazzino-240.json",
+ "v": 250,
+ "nome": "2.5.0",
+ "file": "sbarazzino-250.json",
  "shell": 2,
- "note": "Messaggi vocali nella chat: tieni premuto il microfono, arrivano anche a chi ha l’app chiusa. E una nuova schermata iniziale, coi giochi divisi per famiglia."
+ "note": "Sette giochi nuovi: briscola in cinque, bestia, cirulla, ramino, sette e mezzo, cucù e asino. E culometro e bravurometro in tutti i giochi."
 }
