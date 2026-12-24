@@ -369,6 +369,7 @@ dialog.larga{width:min(95vw,560px)}
 .cartella{display:grid;grid-template:repeat(3,1fr)/repeat(9,1fr);gap:2px;width:100%;padding:5px;border-radius:9px;background:#a12c1a;box-shadow:inset 0 0 0 1.5px #ffd9a859,0 4px 10px #0008}.cartella i{position:relative;display:grid;place-content:center;border-radius:4px;font:800 var(--f)/1 var(--disp);font-style:normal;color:var(--ink);background:#fff9ea}.cartella .vuota{background:#e9d3a0;opacity:.45}.cartella .preso{color:#fff3d6;background:#1d5a38}.cartella .nuovo{background:#d98f1c;color:var(--ink)}
 .scoperte.conti{margin-top:9px}.scoperte.conti .scop{grid-template-columns:minmax(0,1fr) 48px 48px;padding:5px 10px}.scoperte.conti em,.scoperte.conti strong{text-align:right}.scoperte.conti strong{font:800 18px/1 var(--disp)}
 .card.numero{display:grid;place-content:center;background:radial-gradient(circle at 34% 28%,#fffdf3,#f1dfae 62%,#dcb768);color:var(--ink);font:800 26px/1 var(--disp);aspect-ratio:5/7}
+.pl.fila.gelo{background:#5fa8d13d;box-shadow:inset 0 0 0 2px #a9dcf5}.pl.fila.gelo::after{content:"bloccati";position:absolute;right:6px;top:-9px;padding:2px 7px 3px;border-radius:5px;font:700 12px/1 DM,sans-serif;color:var(--ink);background:#c4e6f5}
 .f-solitario .ombraMano{display:none}.semeB{position:absolute;inset:0;display:grid;place-content:center;opacity:.34;color:var(--linen);pointer-events:none}.semeB svg,.semeB img{width:calc(var(--dk)*.46);height:calc(var(--dk)*.46)}.pl.maz .semeB{opacity:.8}.f-solitario .k.spenta .ff{filter:brightness(.86) saturate(.9)}.f-solitario .cnt{pointer-events:none}.culoTop .cn u{margin:0 4px;font:700 12px/1 DM,sans-serif;text-decoration:none}.f-solitario .tool[disabled]{opacity:.4}
 .semeN svg,.semeN img{width:26px;height:26px}.btn.semeN{background:var(--linen);display:grid;place-content:center}.scoperte.gradi .scop{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px 40px}
 .tv.f-tombola .ombraMano{display:none}
@@ -505,6 +506,7 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .p-ruggine{--cloth:#702b1b;--orlo:#451508;--orlo2:#380f05;--btn:#3b150c;--btn2:#200903;--tondo:#34120a;--panno:var(--panno-ruggine,none);--mut:#ecd2c0;--well:#2a0d06b3}
 .p-verde{--cloth:#26583c;--orlo:#0e2f1d;--orlo2:#0a2516;--btn:#0f3522;--btn2:#061b10;--tondo:#0d2f1e;--panno:var(--panno-verde,none);--mut:#cbdccb;--well:#06200fb3}
 .p-uva{--cloth:#582a4c;--orlo:#301028;--orlo2:#260b1f;--btn:#34132b;--btn2:#1b0715;--tondo:#2d1025;--panno:var(--panno-uva,none);--mut:#dccbdc;--well:#1d0a20b3}
+.p-senape{--cloth:#684812;--orlo:#3a2706;--orlo2:#2e1f04;--btn:#3d2a08;--btn2:#1f1503;--tondo:#352406;--panno:var(--panno-senape,none);--mut:#e8dabb;--well:#241803b3}
 .p-ruggine .acc,.p-ruggine .counter,.p-ruggine .posto em>u{background:#2a0d06;box-shadow:0 0 0 1px #f3e6c659}
 .p-ruggine .btn.accusa{background:#c9502f}
 /* il tavolo: medaglione stampato al centro, e il ricamo si fa da parte dove ci sono nomi, carte e scritte */
