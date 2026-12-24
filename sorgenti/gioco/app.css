@@ -472,6 +472,15 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 #tvMis{display:grid;gap:2px}
 @media (orientation:landscape) and (max-height:560px){.punti{grid-template-columns:minmax(0,1.1fr) minmax(0,2fr)}#tvMis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}}
 
+/* schermi stretti e telefono in orizzontale: niente deve uscire dai bordi o finire sotto altre cose */
+@media (max-width:389px){.outer{padding:0 5px}.outer .row{gap:0}.outer .quiet{padding:6px 7px;gap:5px;font-size:14px}.f-monte .sactions .btn{min-width:0;padding:4px 8px;font-size:16px;line-height:1.05;white-space:normal}}
+@media (max-width:349px){.outer .quiet:not(.indietro) svg{display:none}}
+.posto.solo .pn{min-width:0}
+.race{grid-template-columns:minmax(0,88px) minmax(0,1fr) minmax(38px,auto)}
+.nonc{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin-top:10px}.nonc .mini2{min-height:36px;padding:6px 14px 7px;font-size:14px}
+@media (orientation:landscape) and (max-height:560px){.scheda.pagina{gap:2px 34px;padding-left:40px;padding-right:40px;grid-template-columns:minmax(0,1fr) minmax(0,330px)}.scheda.pagina .fan{width:min(28vw,50vh);margin:0}.scheda.pagina h1{font-size:clamp(34px,min(6.6vw,15vh),76px)}.scheda .startActions{margin-bottom:0}.scheda .inQuanti{gap:6px}.scheda .inQuanti button{width:42px;height:42px}
+.tv.land .rail .sactions{gap:6px}.tv.land .rail:has(.num){justify-content:flex-end}.tv.land .rail .sactions:has(.num){gap:5px}.tv.land .rail .btn.segno{min-height:32px;min-width:36px;padding:2px 7px}.tv.land .rail .sactions:has(.num) .tool{width:34px;height:34px;min-height:34px}.tv.land .rail .btn:not(.segno):not(.semeB){flex:1 1 auto;min-width:0;padding:4px 9px;font-size:15px;line-height:1.05;white-space:normal}.tv.land .rail .tool{flex:none;width:40px;height:40px;min-height:40px}}
+.sheet .bar:has(>.voce){padding-left:118px;padding-right:66px}.sheet .bar:has(>.voce) h2{font-size:clamp(22px,7.2vw,32px);white-space:nowrap}
 /* la casa: elenco per famiglie, che scorre dentro il panno senza coprire il ricamo */
 .outside:has(.scaffale){overflow:hidden}
 .scaffale{flex:1 1 0;min-height:0;--or:clamp(24px,6.8vw,40px);margin:var(--or) 9px calc(var(--or) + 10px + var(--sb));padding:8px calc(var(--or) + 4px) 26px;gap:16px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 16px,#000 calc(100% - 26px),transparent);mask:linear-gradient(transparent,#000 16px,#000 calc(100% - 26px),transparent)}

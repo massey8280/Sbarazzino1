@@ -2936,7 +2936,7 @@ var CT = CT_F();
   function posaMano(i, n, sel) {
     var L = ST.L.hand, w = ST.w0, k = i - (n - 1) / 2;
     if (!tvF().grande()) { var sp = Math.min(w * .9, (L.w * .97 - w * 1.12) / Math.max(1, n - 1)); return { x: L.cx + k * sp, y: L.y + Math.max(18, w * .2) + w * .7 + k * k * w * .065 - (sel ? w * .19 : 0), r: k * (sel ? 5 : 7.2), s: sel ? 1.045 : 1, f: 0, l: sel ? .55 : 0 }; }
-    var av = L.w - w * 1.07, st = Math.max(w * (voceQui() ? .235 : .262), Math.min(w * .60, av / Math.max(1, n - 1))), over = Math.max(0, st * (n - 1) - av) / 2; TV.over = over; TV.scorri = clamp(TV.scorri || 0, -over, over);
+    var av = L.w - w * 1.07, st = Math.max(w * (tvF().stretta || (voceQui() ? .235 : .262)), Math.min(w * .60, av / Math.max(1, n - 1))), over = Math.max(0, st * (n - 1) - av) / 2; TV.over = over; TV.scorri = clamp(TV.scorri || 0, -over, over);
     var x = L.cx + k * st + TV.scorri, u = (x - L.cx) / (L.w / 2), up = sel ? w * .22 : 0; return { x: x + u * up * .18, y: L.y + w * .16 + w * .7 + u * u * w * .17 - up, r: u * 10.5, s: sel ? 1.03 : 1, f: 0, l: sel ? .5 : 0 };
   }
   function posaOpp(r, i, n, scoperta) {
@@ -3384,7 +3384,7 @@ var CT = CT_F();
   });
 
   FAM.asino = Object.assign({}, CENTRO, {
-    oppGrande: false, grande: function () { return true; }, railPad: function (L) { return [L.dk + 18, 0]; }, geo: function () { },
+    oppGrande: false, stretta: .1, grande: function () { return true; }, railPad: function (L) { return [L.dk + 18, 0]; }, geo: function () { },
     pila: function () { return Object.assign({ su: true }, ST.L.deck); },
     pile: function () { var V = TV.V, n = V.scarti.length; if (V.mazzo.length) tvPila('mazzo', ST.L.deck, V.mazzo.length, { cls: 'maz', conta: false }); else { if (TV.pile.mazzo) tvPila('mazzo', ST.L.deck, 0, { vuoto: false }); tvPila('scarti', ST.L.deck, n, { cls: 'maz', su: n ? V.scarti[n - 1] : null, vuoto: false, conta: false }); } },
     scelgo: function () { return tvMio() && !TV.V.apri; }, zonaOpp: function (p) { return this.scelgo() && p === TV.D.vittima(TV.V, TV.io); },
@@ -4308,7 +4308,7 @@ return schemi;
     fine: async function () { await later(420); }
   };
   function tvDopo(primo) {
-    if (!TV || S.view !== 'tavolo') return; var V = TV.V, r = S.run; if (V.fase === 'fine' || V.fase === 'partita') { later(350).then(function () { if (r === S.run && TV && !topDialog()) tvRisultato(); }); return; }
+    if (!TV || S.view !== 'tavolo') return; var V = TV.V, r = S.run; if (V.fase === 'fine' || V.fase === 'partita') { later(350).then(function mostra() { if (r !== S.run || !TV || S.view !== 'tavolo' || $('dialog.sheet[open]')) return; if (topDialog()) setTimeout(mostra, 300); else tvRisultato(); }); return; }      /* chi ha una finestra aperta prima la chiude */
     if (tvMio()) { if (!document.hidden && !TV.passo) { beep('tick'); if (!primo) tvMano().forEach(function (c, i) { if (ST.n[c]) hop(ST.n[c], 1.2, i * (V.mani[TV.io].length > 5 ? 22 : 50)); }); } TV.passo = true; if (tvF().mioTurno) tvF().mioTurno(); } else TV.passo = false;
     if (TV.G && !(TV.umani && TV.umani[V.turno]) && V.turno !== TV.io) tvIaPresto(); reteCoda();
   }
@@ -4784,7 +4784,7 @@ return schemi;
   function readyUi() {
     var other = G ? esc(names()[1 - S.viewer]) : '', b = $('dialog[open] [data-a="next"]') || $('[data-act="rematch"]');
     if (!b || !online() || G.phase === 'play') return;
-    if (iAmReady()) { b.disabled = true; b.textContent = 'In attesa di ' + names()[1 - S.viewer] + '\u2026'; }
+    if (iAmReady()) { b.disabled = true; b.textContent = 'In attesa di ' + names()[1 - S.viewer] + '\u2026'; attesaVia(b, N.on && !peerOn() ? '<b>' + other + '</b> non risponde' : '', 'Metti in pausa', goHome); }
     else if (G.ready && G.ready[1 - S.viewer]) { var f = $('dialog[open]:not(.chat) .fine') || $('.narrow .fine'); if (f) f.innerHTML = '<b>' + other + '</b> \u00e8 pronto.'; }
   }
   function dropTable() { var was = G && G.mode === 'online'; netStop(); G = null; if (was) store('sbz-game', null); closeDialogs(); S.gioco = 'sbarazzino'; S.view = 'scheda'; S.sel = null; render(); }
@@ -4806,7 +4806,7 @@ return schemi;
   function netUi() {
     if (!N) return;
     if (S.view === 'lobby') { render(); return; }
-    if (S.view === 'game' && G) hud();
+    if (S.view === 'game' && G) hud(); if (G && !S.busy) readyUi();
   }
   function waitCards() { var h = '<div class="waitCards" aria-hidden="true">'; for (var i = 0; i < 3; i++) h += '<span class="card" style="--i:' + i + '">' + backImg() + '</span>'; return h + '</div>'; }
   function renderLobby() {
@@ -4872,7 +4872,7 @@ return schemi;
   function rtT(k) { return RTV + RT.code + '/' + k; }
   function rtHost() { return !!RT && RT.ruolo === 'host'; }
   function pulisci(x, d) {                                  /* ciò che arriva dalla rete: solo numeri, vero/falso e parole senza segni strani */
-    d = d || 0; if (typeof x === 'number') return isFinite(x) ? x : 0; if (typeof x === 'boolean' || x === null) return x; if (typeof x === 'string') return x.replace(/[<>&"'`\\\x00-\x1f]/g, '').slice(0, 40); if (d > 7 || typeof x !== 'object') return null;
+    d = d || 0; if (typeof x === 'number') return isFinite(x) ? x : 0; if (typeof x === 'boolean' || x === null) return x; if (typeof x === 'string') return x.replace(/'/g, '\u2019').replace(/[<>&"`\\\x00-\x1f]/g, '').slice(0, 40); if (d > 7 || typeof x !== 'object') return null;
     if (Array.isArray(x)) return x.slice(0, 230).map(function (y) { return pulisci(y, d + 1); }); var o = {}; Object.keys(x).slice(0, 70).forEach(function (k) { if (/^[\w]{1,14}$/.test(k) && k !== '__proto__' && k !== 'constructor') o[k] = pulisci(x[k], d + 1); }); return o;
   }
   function rtApri(o) { rtChiudi(); RT = Object.assign({ id: rid(), nome: P.name || 'Giocatore', q: 0, visto: {}, coda: [], posta: [], pronti: {}, sedie: [], stato: 'attesa', t0: Date.now(), on: false, mai: true }, o); rtTieni(); rtCollega(); }
@@ -4903,7 +4903,7 @@ return schemi;
       RT.sedie[s].v = m.v | 0; RT.visto[id] = Date.now(); rtTieni(); rtInfo(); if (RT.stato === 'gioco') rtVista(s, null); rtMostra(); if (RT.stato === 'attesa' && RT.sedie.indexOf(null) < 0) { var io = RT; setTimeout(function () { if (RT === io && RT.stato === 'attesa' && RT.sedie.indexOf(null) < 0) rtComincia(); }, RT.n === 2 ? 500 : 2600); } return;
     }
     if (s < 0) return; RT.visto[id] = Date.now(); if (TV && TV.rete && TV.umani && !TV.umani[s] && m.t !== 'bye') { TV.umani[s] = true; toast('<b>' + esc(RT.sedie[s].nome) + '</b> \u00e8 di nuovo al tavolo'); }
-    if (m.t === 'hb') return; if (m.t === 'bye') { RT.visto[id] = 0; toast('<b>' + esc(RT.sedie[s].nome) + '</b> ha lasciato il tavolo', 3200); if (RT.stato === 'attesa') { RT.sedie[s] = null; rtInfo(); } else if (RT.n > 2) rtSostituisci(s); rtTieni(); rtMostra(); return; }
+    if (m.t === 'hb') return; if (m.t === 'bye') { RT.visto[id] = 0; toast('<b>' + esc(RT.sedie[s].nome) + '</b> ha lasciato il tavolo', 3200); if (RT.stato === 'attesa') { RT.sedie[s] = null; rtInfo(); } else if (RT.n > 2 || (TV && TV.rete && (TV.V.fase === 'fine' || TV.V.fase === 'partita'))) rtSostituisci(s); rtTieni(); rtMostra(); return; }
     if (RT.stato !== 'gioco' || !TV || !TV.rete) return; if (m.q !== RT.q) { rtVista(s, null); return; } if (m.t === 'pronto') { RT.pronti[id] = 1; rtTutti(); return; } if (m.t === 'a') { RT.coda.push({ s: s, q: m.q, a: pulisci(m.a) }); reteCoda(); }
   }
   function rtComincia() {
@@ -4913,8 +4913,8 @@ return schemi;
   function rtVista(s, ev) { if (!RT.sedie[s] || !TV || !TV.G) return; rtManda('v/' + RT.sedie[s].id, { q: RT.q, io: s, V: TV.D.vista(TV.G, s), ev: ev ? ev.map(function (e) { return TV.D.maschera(e, s); }) : null, u: TV.umani }, true); if (!ev && TV.mis) rtManda('v/' + RT.sedie[s].id, { mis: misVista(TV.mis, s) }); }
   function rtViste(ev) { if (!TV || !TV.rete) return; RT.sedie.forEach(function (x, s) { if (x && s) rtVista(s, ev); }); }
   function reteAnnuncia(ev) { if (!rtHost()) return; RT.q++; RT.pronti = {}; rtViste(ev); rtTieni(); }
-  function rtSostituisci(s) { if (!TV || !TV.umani) return; TV.umani[s] = false; if (!S.busy && TV.V.turno === s) tvIaPresto(200); else tvHud(); if (TV.V.fase === 'fine' || S.view === 'tvfine') rtTutti(); }
-  function rtAssenti() { if (TV && TV.rete && S.view === 'tavolo' && !S.busy) tvHud(); }
+  function rtSostituisci(s) { if (!TV || !TV.umani) return; TV.umani[s] = false; if (!S.busy && TV.V.turno === s) tvIaPresto(200); else if (S.view === 'tavolo') tvHud(); if (TV.V.fase === 'fine' || S.view === 'tvfine') rtTutti(); }
+  function rtAssenti() { if (TV && TV.rete && S.view === 'tavolo' && !S.busy) tvHud(); if (TV && TV.rete && !S.busy) reteProntiUi(); }
   function rtTutti() {
     if (!rtHost() || !TV) return; reteProntiUi(); if (!RT.sedie.every(function (x, s) { return !x || RT.pronti[x.id] || !TV.umani[s]; })) return; RT.pronti = {}; var fine = TV.V.fase === 'partita', D = TV.D, v = TV.V; closeDialogs();
     if (fine) { var g = D.nuova({ n: RT.n, opz: rtOpz(), lv: RT.lv, nomi: v.nomi, mz: Math.floor(Math.random() * RT.n) }, Math.random), um = TV.umani; g.modo = 'rete'; tvApri(RT.g, g, 0); TV.rete = true; TV.umani = um; } else { D.mano(TV.G, Math.random); TV.V = D.vista(TV.G, 0); } RT.q++; rtViste([{ k: 'dai' }]); rtTieni(); S.view = 'tavolo'; tvMostraMano();
@@ -4935,7 +4935,8 @@ return schemi;
   }
   function rtPosta() {
     if (!RT || rtHost() || S.busy) return; var m = RT.posta.shift(); if (!m) return; var V = m.V, D = CT.giochi[RT.g] || CT.giochi[V.g]; if (!D || V.g !== D.id || D.posti.indexOf(V.n) < 0 || !Array.isArray(V.mani) || V.mani.length !== V.n || !(m.io >= 0 && m.io < V.n) || !Array.isArray(V.nomi)) return; V.nomi = V.nomi.map(function (x) { return cleanName(String(x), 'Ospite'); });
-    var pr = RT.q, dentro = TV && TV.rete && S.view === 'tavolo' && RT.stato === 'gioco', nuovo = !dentro || m.q !== pr; if (RT.pend && m.q >= RT.pend.q) RT.pend = null; RT.q = m.q; RT.stato = 'gioco'; if (nuovo) RT.prontoMio = false;
+    var pr = RT.q; if (TV && TV.rete && S.view === 'tvfine' && RT.stato === 'gioco' && m.q === pr) { TV.umani = m.u; rtPosta(); return; }      /* ricollegato a partita finita: resto dove sono */
+    var dentro = TV && TV.rete && S.view === 'tavolo' && RT.stato === 'gioco', nuovo = !dentro || m.q !== pr; if (RT.pend && (RT.pend.t === 'pronto' ? m.q > RT.pend.q : m.q >= RT.pend.q)) RT.pend = null; RT.q = m.q; RT.stato = 'gioco'; if (nuovo) RT.prontoMio = false;
     var dai = m.ev && m.ev.length && m.ev[0].k === 'dai'; if (dentro) { TV.attesa = false; TV.umani = m.u; }
     if (dentro && m.q === pr) { TV.V = V; tvRender(); rtTieni(); rtPosta(); return; }
     if (dentro && !dai && m.ev && m.q === pr + 1) { rtTieni(); tvAnima(m.ev, V); return; }
@@ -4947,6 +4948,12 @@ return schemi;
   function retePronto() { if (!RT || !TV) return; if (rtHost()) { RT.pronti[RT.id] = 1; rtTutti(); } else { RT.prontoMio = true; RT.pend = { t: 'pronto', id: RT.id, q: RT.q }; RT.pendT = Date.now(); rtManda('c', RT.pend); reteProntiUi(); } }
   function reteProntiUi() {
     var b = $('dialog[open] [data-a="next"]') || $('[data-act="tv-rivincita"]'); if (!b || !RT || !TV) return; var mio = rtHost() ? RT.pronti[RT.id] : RT.prontoMio; if (!mio) return; var chi = rtHost() ? RT.sedie.filter(function (x, s) { return x && TV.umani[s] && !RT.pronti[x.id]; }).map(function (x) { return x.nome; }) : []; b.disabled = true; b.textContent = chi.length === 1 ? 'Aspetto ' + chi[0] + '\u2026' : 'Aspetto gli altri\u2026';
+    var via = -1; if (rtHost()) RT.sedie.forEach(function (x, s) { if (x && s && TV.umani[s] && !RT.pronti[x.id] && !rtPresente(x.id)) via = s; });
+    if (rtHost()) attesaVia(b, via < 0 || !RT.on ? '' : '<b>' + esc(RT.sedie[via].nome) + '</b> non risponde', 'Gioca il computer', function () { rtSostituisci(via); }); else attesaVia(b, RT.on && Date.now() - (RT.visto.oste || 0) > 20000 ? 'Chi tiene il tavolo non risponde' : '', 'Metti in pausa', function () { closeDialogs(); tvEsci(false); });
+  }
+  /* sotto il bottone che aspetta: chi non risponde, e come andare avanti senza restare chiusi lì */
+  function attesaVia(b, testo, nome, fai) {
+    var e = b.nextElementSibling, h = testo ? '<span>' + testo + '</span><button type="button" class="mini2">' + nome + '</button>' : ''; if (!e || !e.classList.contains('nonc')) { if (!h) return; e = document.createElement('p'); e.className = 'fine nonc'; e.setAttribute('role', 'status'); b.insertAdjacentElement('afterend', e); } if (e._h !== h) { e._h = h; e.innerHTML = h; } var x = $('button', e); if (x) x.onclick = fai;
   }
   function reteEsci(butta) { if (!RT) return; chatChiudi(true); if (butta) { if (rtHost()) { rtManda('h', { t: 'bye' }); rtManda('t', '', true); RT.sedie.forEach(function (x, s) { if (x && s) rtManda('v/' + x.id, '', true); }); } else rtManda('c', { t: 'bye', id: RT.id }); rtChiudi(); RT = null; store('cit-rete', null); } else { rtTieni(); rtChiudi(); RT = null; } }
   function rtVia() { reteEsci(true); clearTimeout(S.aiT); S.run++; S.busy = false; TV = null; ST.el = null; ST.n = {}; closeDialogs(); S.gioco = null; S.view = 'home'; render(); }
