@@ -4512,14 +4512,14 @@ return schemi;
 
   /* --- collegamento: aperto solo con l'app davanti e se c'è qualcuno a cui scrivere --- */
   function chatSync() {
-    if (!chatPuo() || document.hidden || !chGente().length) { voceSegui(); chScollega(); return; } if (!CH.cl.length) BROKERS.forEach(chCollega); CH.cl.forEach(chSegui); voceSegui();
+    if (!chatPuo() || document.hidden || !chGente().length) { voceSegui(); chScollega(); return; } if (!CH.cl.length) BROKERS.forEach(chCollega); CH.cl.forEach(chSegui); CH.cl.forEach(vmSegui); voceSegui(); vmGira();
   }
-  function chCollega(url) {
-    var x = { on: false, sub: {}, detto: {}, visto: {} }; CH.cl.push(x);
+  function chCollega(url, nb) {
+    var x = { nb: nb, on: false, sub: {}, detto: {}, visto: {} }; CH.cl.push(x);
     x.cli = new Mqtt(url, {
       onstate: function (su) {
         if (CH.cl.indexOf(x) < 0) return; x.on = su; x.detto = {}; x.visto = {}; if (!su) return;
-        chIo().then(function (io) { if (x.on) x.cli.publish(CHT + 'chiave/' + myPid(), JSON.stringify({ k: io.p, vo: vocePuo() ? 1 : 0 }), true); }, function () { }); chGente().forEach(chSpedisci);
+        chIo().then(function (io) { if (x.on) x.cli.publish(CHT + 'chiave/' + myPid(), JSON.stringify({ k: io.p, vo: vmPuo() ? 2 : vocePuo() ? 1 : 0 }), true); }, function () { }); chGente().forEach(chSpedisci);
         setTimeout(function () { if (x.on) chGente().forEach(function (p) { var c = chC(p); if (c.ok.length && !CH.cl.some(function (y) { return y.on && y.visto[p]; })) { c.ok = []; chSalva(); chSpedisci(p); } }); }, 9000);      /* la sua cassetta è vuota: le ricevute non servono più */
       },
       onmessage: function (tp, t) { if (CH.cl.indexOf(x) >= 0) chArriva(x, tp, t); }
@@ -4529,8 +4529,9 @@ return schemi;
   function chSegui(x) { chGente().forEach(function (p) { if (x.sub[p]) return; x.sub[p] = 1; x.cli.subscribe(CHT + 'chiave/' + p); x.cli.subscribe(CHT + 'posta/' + myPid() + '/' + p); if (x.on) chSpedisci(p); }); }
   function chArriva(x, tp, t) {
     var q = tp.slice(CHT.length).split('/'), p, m; if (t.length > 120000) return;
+    if (q[0] === 'audio') { vmArriva(q, t); return; }
     if (q[0] === 'voce') { voceArriva(q, t); return; }
-    if (q[0] === 'chiave') { p = pidOk(q[1]); try { m = JSON.parse(t); } catch (e) { return; } if (!p || !m || typeof m.k !== 'string' || !/^[A-Za-z0-9+\/]{87}=$/.test(m.k)) return; if (x.detto[p] && chC(p).k === m.k) delete x.detto[p]; chC(p).vo = m.vo ? 1 : 0; chChiave(p, m.k); return; }      /* si è appena collegato: gli rimando ciò che aspetta, nel caso il server non l'avesse tenuto */
+    if (q[0] === 'chiave') { p = pidOk(q[1]); try { m = JSON.parse(t); } catch (e) { return; } if (!p || !m || typeof m.k !== 'string' || !/^[A-Za-z0-9+\/]{87}=$/.test(m.k)) return; if (x.detto[p] && chC(p).k === m.k) delete x.detto[p]; chC(p).vo = m.vo === 2 ? 2 : m.vo ? 1 : 0; chChiave(p, m.k); return; }      /* si è appena collegato: gli rimando ciò che aspetta, nel caso il server non l'avesse tenuto */
     p = pidOk(q[2]); if (q[0] !== 'posta' || q[1] !== myPid() || chGente().indexOf(p) < 0) return; x.visto[p] = !!t; chBusta(p, t);
   }
   function chBusta(p, t) {                    /* una alla volta per persona, nell'ordine in cui arrivano */
@@ -4542,23 +4543,26 @@ return schemi;
     var c = chC(p); if (c.k && c.k !== k) { if (c.nk !== k) { c.nk = k; c.x = (c.x || 0) + 1; chSalva(); chDipingi(); } return; }
     if (!c.k || c.nk) { c.k = k; delete c.nk; chSalva(); chDipingi(); } chRiprova(p);
   }
-  function chAccetta(p) { var c = chC(p); if (!c.nk) return; c.k = c.nk; delete c.nk; delete CH.k[p]; CH.cl.forEach(function (x) { delete x.detto[p]; }); chSalva(); chRiprova(p); chDipingi(); }
+  function chAccetta(p) { var c = chC(p); if (!c.nk) return; c.k = c.nk; delete c.nk; delete CH.k[p]; vmRichiesti(p, vmConti() && Object.keys(vmConti()).map(function (q) { return q.split('>')[0]; })); CH.cl.forEach(function (x) { delete x.detto[p]; }); chSalva(); chRiprova(p); chDipingi(); }
   /* ciò che p non ha ancora ricevuto da me */
-  function chAttesa(p) { var t = chTutte(), o = []; Object.keys(t).forEach(function (k) { t[k].l.forEach(function (m) { if (m.d === 1 && m.a && m.a.indexOf(p) >= 0) { var x = { i: m.i, t: m.t, q: m.q }; if (m.u) x.u = 1; if (chGruppo(k)) x.g = k.slice(2); o.push(x); } }); }); return o.sort(function (a, b) { return a.q - b.q; }).slice(0, 40); }
+  function chAttesa(p) { var t = chTutte(), o = []; Object.keys(t).forEach(function (k) { t[k].l.forEach(function (m) { if (m.d === 1 && m.a && m.a.indexOf(p) >= 0 && (!m.s || chC(p).vo >= 2)) { var x = { i: m.i, t: m.t, q: m.q }; if (m.s) x.s = m.s; if (m.u) x.u = 1; if (chGruppo(k)) x.g = k.slice(2); o.push(x); } }); }); return o.sort(function (a, b) { return a.q - b.q; }).slice(0, 40); }
   function chSpedisci(p) {
+    vmGira();
     var c = chC(p), l = CH.cl.filter(function (x) { return x.on; }), m, s; if (!c.k || !l.length) return; if (CH.giro[p]) { CH.giro[p] = 2; return; }
-    m = chAttesa(p); s = m.length || c.ok.length ? JSON.stringify({ m: m, ok: c.ok }) : ''; l = l.filter(function (x) { return x.detto[p] !== s; }); if (!l.length) return; CH.giro[p] = 1;
+    m = chAttesa(p); s = m.length || c.ok.length || c.vm && c.vm.length ? JSON.stringify({ m: m, ok: c.ok, vm: c.vm && c.vm.length ? c.vm : undefined }) : ''; l = l.filter(function (x) { return x.detto[p] !== s; }); if (!l.length) return; CH.giro[p] = 1;
     (s ? chChiudiBusta(p, s) : Promise.resolve('')).then(function (t) { l.forEach(function (x) { if (x.on && x.cli.publish(CHT + 'posta/' + p + '/' + myPid(), t, true)) x.detto[p] = s; }); }).catch(function () { }).then(function () { var di = CH.giro[p] === 2; CH.giro[p] = 0; if (di) chSpedisci(p); });
   }
   function chLeggi(p, o) {
     var c = chC(p), ids = [], per = {}, t = chTutte(), cam = false;
     (Array.isArray(o.m) ? o.m.slice(0, 40) : []).forEach(function (x) {
-      var i = pidOk(x && x.i), s = i && chTesto(x.t), k = p, q = +(x && x.q) || Date.now(); if (!i) return; ids.push(i); if (c.v.indexOf(i) >= 0) return; c.v.push(i); cam = true; if (!s) return;
-      if (typeof x.g === 'string') { if (chCodice() !== x.g) return; k = 'g:' + x.g; } q = Math.min(q, Date.now() + 6e4); chC(k).l.push({ i: i, d: 0, t: s, q: q, u: x.u ? 1 : 0, p: p }); (per[k] = per[k] || []).push({ t: s, q: q, u: !!x.u });
+      var i = pidOk(x && x.i), s = i && chTesto(x.t), k = p, q = +(x && x.q) || Date.now(); if (!i) return; var au = vmDesc(x.s), gia = au && vmTrova(i); if (!au || (c.v.indexOf(i) >= 0 && !(gia && !gia.au))) ids.push(i); if (c.v.indexOf(i) >= 0) return;      /* di un vocale la ricevuta parte quando è arrivato anche l'audio */
+      c.v.push(i); cam = true; if (!s) return;
+      if (typeof x.g === 'string') { if (chCodice() !== x.g) { if (au) ids.push(i); return; } k = 'g:' + x.g; } q = Math.min(q, Date.now() + 6e4); var nv = { i: i, d: 0, t: s, q: q, u: x.u ? 1 : 0, p: p }; if (au) { nv.s = au; nv.au = 0; } chC(k).l.push(nv); (per[k] = per[k] || []).push({ t: s, q: q, u: !!x.u });
     });
     if (c.v.length > 150) c.v = c.v.slice(-150); if (ids.join() !== c.ok.join()) { c.ok = ids; cam = true; }
     (Array.isArray(o.ok) ? o.ok.slice(0, 60) : []).forEach(function (i) { Object.keys(t).forEach(function (k) { t[k].l.forEach(function (m) { if (m.d === 1 && m.i === i && m.a && m.a.indexOf(p) >= 0) { m.a = m.a.filter(function (x) { return x !== p; }); cam = true; } }); }); });
-    if (!cam) return; Object.keys(per).forEach(function (k) { chAvvisa(k, p, per[k]); }); chSalva(); chSpedisci(p); chDipingi();
+    if (Array.isArray(o.vm)) vmRichiesti(p, o.vm.slice(0, 20));
+    if (!cam) return; CH.cl.forEach(vmSegui); Object.keys(per).forEach(function (k) { chAvvisa(k, p, per[k]); }); chSalva(); chSpedisci(p); chDipingi();
   }
   function chManda(k, t, urla) {
     t = chTesto(t); if (!t) return false; var a = chGruppo(k) ? chTavolo().map(function (x) { return x.pid; }).filter(Boolean) : [k], m = { i: rid(), d: 1, t: t, q: Date.now(), a: a }; if (urla) m.u = 1;
@@ -4636,7 +4640,7 @@ return schemi;
     h = '<p class="fine nota">' + (gr ? 'La leggono tutti quelli seduti al tavolo.' : !c.k ? n + ' non ha ancora aperto l\u2019app con questa versione: appena lo fa riceve quello che scrivi.' : 'I messaggi sono cifrati: li leggete solo voi due.') + '</p>' + (c.l.length ? '<button type="button" class="quiet small" data-svuota>Svuota</button>' : '');
     c.l.forEach(function (m) {
       var d = chGiorno(m.q), att = m.d && m.a && m.a.length; if (d !== g) { g = d; h += '<p class="giorno">' + d + '</p>'; }
-      h += '<div class="fg' + (m.d ? ' mio' : '') + (m.u ? ' urla' : '') + '">' + (gr && !m.d ? '<b>' + esc(chNome(m.p)) + '</b>' : '') + '<span>' + esc(m.t) + '</span><small>' + chOra(m.q) + (m.d ? ic(att ? 'orologio' : 'check', 13) + '<i class="lettore">' + (att ? 'non ancora arrivato' : 'arrivato') + '</i>' : '') + '</small></div>';
+      h += '<div class="fg' + (m.d ? ' mio' : '') + (m.u ? ' urla' : '') + '">' + (gr && !m.d ? '<b>' + esc(chNome(m.p)) + '</b>' : '') + (m.s ? vmHtml(m) : '<span>' + esc(m.t) + '</span>') + '<small>' + chOra(m.q) + (m.d ? ic(att ? 'orologio' : 'check', 13) + '<i class="lettore">' + (att ? 'non ancora arrivato' : 'arrivato') + '</i>' : '') + '</small></div>';
     });
     return h + (c.nk ? '<div class="nota nuova"><p class="fine">' + n + ' ha una chiave nuova: succede se ha cancellato i dati dell\u2019app. Chiediglielo a voce, poi confermala.</p><button type="button" class="btn mini" data-nuova>Usa la chiave nuova</button></div>' : '');
   }
@@ -4646,21 +4650,21 @@ return schemi;
     if (!chatPuo()) return; if (k === '*') { chatLista(); return; } if (!k) k = chConv(); if (!k) { toast(chTavolo().length ? '<b>' + esc(chTavolo()[0].n) + '</b> ha ancora la versione di prima: appena l\u2019app si aggiorna potete scrivervi.' : 'Puoi scrivere quando al tavolo c\u2019\u00e8 qualcun altro.', 4200); return; }
     if (CH.d) { if (CH.d._conv === k) return; CH.cambio = true; CH.d.close2(); CH.cambio = false; } var gr = chGruppo(k), nm = gr ? 'Chat del tavolo' : chNome(k), v = $('.toast'), i, d; if (v && v.dataset.chat) v.remove();
     d = CH.d = dialog({
-      title: esc(nm), cls: 'chat', body: '<div class="fogli" role="log" aria-live="polite"></div><div class="pronte" role="group" aria-label="Frasi pronte">' + PRONTE.map(function (t, j) { return '<button type="button" data-p="' + j + '">' + esc(t) + '</button>'; }).join('') + '</div><form class="scrivi"><input name="t" maxlength="240" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Messaggio" placeholder="' + esc(gr ? 'Scrivi a tutti' : 'Scrivi a ' + nm) + '"><button class="invia" type="submit" aria-label="Manda">' + ic('invia', 22) + '</button></form>',
+      title: esc(nm), cls: 'chat' + (vmPuo() ? ' vocali' : ''), body: '<div class="fogli" role="log" aria-live="polite"></div><div class="pronte" role="group" aria-label="Frasi pronte">' + PRONTE.map(function (t, j) { return '<button type="button" data-p="' + j + '">' + esc(t) + '</button>'; }).join('') + '</div><form class="scrivi"><input name="t" maxlength="240" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Messaggio" placeholder="' + esc(gr ? 'Scrivi a tutti' : 'Scrivi a ' + nm) + '"><button class="invia" type="submit" aria-label="Manda">' + ic('invia', 22) + '</button>' + (vmPuo() ? '<button class="invia vocaleB" type="button" data-vocale aria-label="Tieni premuto per registrare un messaggio vocale">' + ic('mic', 24) + '</button><div class="reg" role="status"></div>' : '') + '</form>',
       onClick: function (e) {
         var b = e.target.closest('[data-p]'), z = e.target.closest('[data-zitto]'), s = e.target.closest('[data-svuota]'), c = chC(k); if (b) { if (performance.now() - (d._t || -999) < 500) return; d._t = performance.now(); chManda(k, PRONTE[+b.dataset.p], b.dataset.p === '0'); chFogli(true); beep('slide'); }
         else if (z) { c.z = c.z ? 0 : 1; chSalva(); z.outerHTML = chCampana(k); toast(c.z ? 'Silenziato: i messaggi arrivano ma non ti avvisano' : 'I messaggi ti avvisano di nuovo'); }
-        else if (s) { if (s.dataset.sure) { var a = {}; c.l.forEach(function (m) { (m.a || []).forEach(function (p) { a[p] = 1; }); }); c.l = []; chSalva(); Object.keys(a).forEach(chSpedisci); chDipingi(); } else { s.dataset.sure = 1; s.textContent = 'Tocca ancora per cancellare tutto da questo telefono'; s.classList.add('rosso'); } }
+        else if (s) { if (s.dataset.sure) { var a = {}; c.l.forEach(function (m) { (m.a || []).forEach(function (p) { a[p] = 1; }); }); vmFerma(); c.l = []; chSalva(); vmSpazza(); Object.keys(a).forEach(chSpedisci); chDipingi(); } else { s.dataset.sure = 1; s.textContent = 'Tocca ancora per cancellare tutto da questo telefono'; s.classList.add('rosso'); } }
         else if (e.target.closest('[data-nuova]')) chAccetta(k);
       },
       onClose: function () {
-        window.removeEventListener('resize', d._giu); if (CH.d === d) CH.d = null; if (CH.cambio) return; var f = CH.dopo; CH.dopo = null; if (f) { f(); return; }
+        window.removeEventListener('resize', d._giu); vmSu(true); vmFerma(); if (CH.d === d) CH.d = null; if (CH.cambio) return; var f = CH.dopo; CH.dopo = null; if (f) { f(); return; }
         if (TV && S.view === 'tavolo' && !S.busy && (TV.V.fase === 'fine' || TV.V.fase === 'partita') && !topDialog()) tvRisultato(); else if (inCasa()) updEvent();
       }
     });
-    d._conv = k; $('.bar .icon', d).insertAdjacentHTML('beforebegin', chCampana(k)); i = $('[name=t]', d); i.value = CH.bozza[k] || ''; i.addEventListener('input', function () { CH.bozza[k] = i.value; });
+    d._conv = k; $('.bar .icon', d).insertAdjacentHTML('beforebegin', chCampana(k)); i = $('[name=t]', d); i.value = CH.bozza[k] || ''; function pieno() { i.form.classList.toggle('pieno', !!i.value.trim()); } pieno(); i.addEventListener('input', function () { CH.bozza[k] = i.value; pieno(); });
     $$('.pronte button,.invia', d).forEach(function (b) { b.addEventListener('mousedown', function (e) { e.preventDefault(); }); });      /* la tastiera resta aperta fra un messaggio e l'altro */
-    $('form', d).addEventListener('submit', function (e) { e.preventDefault(); if (!chManda(k, i.value)) return; i.value = ''; delete CH.bozza[k]; chFogli(true); beep('slide'); });
+    $('form', d).addEventListener('submit', function (e) { e.preventDefault(); if (!chManda(k, i.value)) return; i.value = ''; pieno(); delete CH.bozza[k]; chFogli(true); beep('slide'); });
     d._giu = function () { chFogli(true); }; window.addEventListener('resize', d._giu); chFogli(true); chDipingi(); chatSync();
   }
   function chListaHtml() {
@@ -4673,7 +4677,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 233 ? '<span>Adesso al tavolo online potete parlarvi: tieni premuto il microfono</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 243 ? '<span>Adesso in chat puoi mandare messaggi vocali: tieni premuto il microfono</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
@@ -4757,9 +4761,13 @@ return schemi;
         x.st = 'parlo'; x.da = performance.now(); buzz(18); vocePill(); x.g = setInterval(function () { if (performance.now() - x.da > VOMAX * 1000) { voceSu(); toast('Mezzo minuto alla volta: premi ancora per continuare', 2800); } else vocePill(); }, 200);
       });
     }).catch(function (e) {
-      if (x.m) voceSpegni(x.m); if (VO.io === x) { VO.io = null; vocePill(); voceRiprendi(); } var n = e && e.name;
-      toast(n === 'NotAllowedError' ? 'Il gioco non pu\u00f2 usare il microfono. Consentilo da Impostazioni \u2192 App \u2192 ' + nomeQui() + ' \u2192 Autorizzazioni.' : n === 'NotFoundError' ? 'Non trovo il microfono' : 'Il microfono non risponde: forse lo sta usando un\u2019altra app', 5200);
+      if (x.m) voceSpegni(x.m); if (VO.io === x) { VO.io = null; vocePill(); voceRiprendi(); }
+      voceErrore(e);
     });
+  }
+  function voceErrore(e) {
+    var n = e && e.name;
+      toast(n === 'NotAllowedError' ? 'Il gioco non pu\u00f2 usare il microfono. Consentilo da Impostazioni \u2192 App \u2192 ' + nomeQui() + ' \u2192 Autorizzazioni.' : n === 'NotFoundError' ? 'Non trovo il microfono' : 'Il microfono non risponde: forse lo sta usando un\u2019altra app', 5200);
   }
   function voceModulo(ac) {
     if (VO.mod) return VO.mod; var c = "registerProcessor('sbz-voce',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(" + VOPEZZO + ");this.n=0;this.x=false;this.port.onmessage=()=>{this.x=true}}process(i){const c=i[0][0];if(c)for(let j=0;j<c.length;j++){this.b[this.n++]=c[j];if(this.n===this.b.length){this.port.postMessage({a:this.b.slice()});this.n=0}}if(this.x){this.port.postMessage({a:this.b.slice(0,this.n),fine:true});return false}return true}})", u = URL.createObjectURL(new Blob([c], { type: 'application/javascript' }));
@@ -4807,6 +4815,117 @@ return schemi;
     document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-voce]')) e.preventDefault(); }, true);
     document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('[data-voce]')) return; e.preventDefault(); e.stopPropagation(); if (e.detail === 0) { if (VO.io) voceSu(); else voceGiu(); } }, true);      /* tastiera e lettore di schermo non possono tenere premuto: un tocco apre, un altro chiude */
     function via() { VO.dito = null; voceSu(true); } document.addEventListener('visibilitychange', function () { if (document.hidden) via(); }); window.addEventListener('pagehide', via);
+  }
+
+  /* ---------- messaggi vocali nella chat ----------
+     Il messaggio viaggia nella solita cassetta della chat; la registrazione, troppo grande per starci, sta a pezzi in cassette sue: 'audio/<a chi>/<chi>/<messaggio>/<pezzo>'.
+     Anche queste restano sui due server finché l'altro non apre l'app, cifrate con la stessa chiave della chat, e si svuotano quando ha ricevuto tutto.
+     La ricevuta parte solo a registrazione completa. Se un server l'ha persa chi ascolta la richiede e chi l'ha mandata, che la tiene sul telefono, la rimanda.
+     Le registrazioni stanno in IndexedDB: nella memoria delle preferenze non c'è posto. */
+  var VMMAX = 60, VMPEZZO = 15000, VMPEZZI = 16, VMTIPO = 'audio/webm;codecs=opus', VMTESTO = 'Messaggio vocale';
+  var VM = { io: null, buf: {}, db: null, a: null, on: '', u: null, giro: 0, manca: {} };
+  Object.assign(IC, { play: '<path d="M7 4.5v15l12-7.5z"/>' });
+  function vmPuo() { return vocePuo() && !!(window.MediaRecorder && window.indexedDB) && MediaRecorder.isTypeSupported(VMTIPO); }
+  function vmDb(modo, f) {
+    if (!VM.db) { VM.db = new Promise(function (ok, no) { var r = indexedDB.open('sbz-vocali', 1); r.onupgradeneeded = function () { r.result.createObjectStore('a'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); VM.db.catch(function () { VM.db = null; }); }
+    return VM.db.then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('a', modo), q = f(t.objectStore('a')); t.oncomplete = function () { ok(q && q.result); }; t.onerror = t.onabort = function () { no(t.error); }; }); });
+  }
+  function vmTieni(i, u) { return vmDb('readwrite', function (s) { return s.put(u, i); }); }
+  function vmPrendi(i) { return vmDb('readonly', function (s) { return s.get(i); }); }
+  function vmTutti(f) { var t = chTutte(); Object.keys(t).forEach(function (k) { t[k].l.forEach(function (m) { if (m.s) f(m, k); }); }); }
+  function vmTrova(i) { var r = null; vmTutti(function (m) { if (m.i === i) r = m; }); return r; }
+  function vmDesc(s) { var n = s && s.n, d = s && s.d; return n === (n | 0) && n > 0 && n <= VMPEZZI && d > 0 && d <= VMMAX + 2 ? { n: n, d: Math.max(1, Math.round(d)) } : null; }
+  function vmSpazza() { var vivi = {}; vmTutti(function (m) { vivi[m.i] = 1; }); vmDb('readwrite', function (s) { var q = s.getAllKeys(); q.onsuccess = function () { q.result.forEach(function (i) { if (!vivi[i]) s.delete(i); }); }; }).catch(function () { }); }      /* le registrazioni dei messaggi cancellati */
+
+  /* --- consegna: per ogni server si tiene il conto di ciò che c'è e di ciò che ci dovrebbe essere --- */
+  function vmConti() { return VM.u || (VM.u = load('cit-vocali', {})); }
+  function vmAlgo(da, a, i, j, n, iv) { return { name: 'AES-GCM', iv: iv, additionalData: enc.encode('audio/' + da + '>' + a + '/' + i + '/' + j + '/' + n) }; }
+  function vmDaMandare() { var o = {}; vmTutti(function (m) { if (m.d === 1) (m.a || []).forEach(function (p) { var c = chC(p); if (c.k && c.vo >= 2) o[m.i + '>' + p] = { m: m, p: p }; }); }); return o; }
+  function vmGira() { clearTimeout(VM.giro); VM.giro = setTimeout(function () { CH.cl.forEach(vmServer); }, 250); }
+  function vmServer(x) {
+    if (!x.on) return; if (x.vm) { x.vm = 2; return; } var U = vmConti(), bit = 1 << x.nb, vuole = vmDaMandare(), fila = Promise.resolve(); x.vm = 1;
+    function vivo() { return x.on && CH.cl.indexOf(x) >= 0; } function top(i, p, j) { return CHT + 'audio/' + p + '/' + myPid() + '/' + i + '/' + j; }
+    Object.keys(U).forEach(function (q) { if (vuole[q] || !(U[q].b & bit)) return; var w = q.split('>'), j; for (j = 0; j < U[q].n; j++) if (!x.cli.publish(top(w[0], w[1], j), '', true)) return; U[q].b &= ~bit; if (!U[q].b) delete U[q]; store('cit-vocali', U); });
+    Object.keys(vuole).forEach(function (q) {
+      if (U[q] && U[q].b & bit) return; var m = vuole[q].m, p = vuole[q].p;
+      fila = fila.then(function () { return vivo() ? Promise.all([vmPrendi(m.i), chSegreto(p)]) : null; }).then(function (r) {
+        if (!r) return; if (!r[0]) { m.a = m.a.filter(function (z) { return z !== p; }); m.au = 2; chSalva(); chDipingi(); return; }
+        var j = 0, n = m.s.n; if (!U[q]) U[q] = { n: n, b: 0 }; store('cit-vocali', U);
+        function pezzo() {
+          if (!vivo()) return; if (x.cli.arretrato() > 40000) return new Promise(function (ok) { setTimeout(ok, 200); }).then(pezzo); if (j === n) { if (x.cli.arretrato()) return new Promise(function (ok) { setTimeout(ok, 150); }).then(pezzo); if (U[q]) { U[q].b |= bit; store('cit-vocali', U); } return; }
+          var iv = crypto.getRandomValues(new Uint8Array(12)), k = j++; return crypto.subtle.encrypt(vmAlgo(myPid(), p, m.i, k, n, iv), r[1], r[0].slice(k * VMPEZZO, (k + 1) * VMPEZZO)).then(function (c) { var o = new Uint8Array(12 + c.byteLength); o.set(iv); o.set(new Uint8Array(c), 12); if (!x.cli.publish(top(m.i, p, k), b64su(o), true)) throw new Error('rete'); }).then(pezzo);
+        }
+        return pezzo();
+      }).catch(function () { });
+    });
+    fila.then(function () { var di = x.vm === 2; x.vm = 0; if (di) vmGira(); });
+  }
+  function vmRichiesti(p, l) { var U = vmConti(), cam = false; l.forEach(function (i) { var q = pidOk(i) + '>' + p; if (U[q] && U[q].b) { U[q].b = 0; cam = true; } }); if (cam) { store('cit-vocali', U); vmGira(); } }
+
+  /* --- arrivo --- */
+  function vmSegui(x) {
+    var l = [], v = x.vs || (x.vs = []); vmTutti(function (m) { if (m.d === 0 && !m.au) { l.push(CHT + 'audio/' + myPid() + '/' + m.p + '/' + m.i + '/+'); if (x.on && !VM.manca[m.i]) VM.manca[m.i] = setTimeout(function () { delete VM.manca[m.i]; var c = chC(m.p), e = vmTrova(m.i); if (!e || e.au) return; c.vm = (c.vm || []).filter(function (z) { return z !== m.i; }).concat([m.i]).slice(-20); chSpedisci(m.p); }, 12000); } });
+    v.forEach(function (q) { if (l.indexOf(q) < 0) x.cli.unsubscribe(q); }); l.forEach(function (q) { if (v.indexOf(q) < 0) x.cli.subscribe(q); }); x.vs = l;
+  }
+  function vmArriva(q, t) {
+    var p = pidOk(q[2]), i = pidOk(q[3]), j = +q[4], m = i && vmTrova(i), b, u; if (!t || t.length > 24000 || q[1] !== myPid() || !p || !m || m.d !== 0 || m.p !== p || m.au || j !== (j | 0) || j < 0 || j >= m.s.n) return;
+    b = VM.buf[i] || (VM.buf[i] = []); if (b[j]) return; try { u = bytesOf(t); } catch (e) { return; }
+    chSegreto(p).then(function (k) { return crypto.subtle.decrypt(vmAlgo(p, myPid(), i, j, m.s.n, u.subarray(0, 12)), k, u.subarray(12)); }).then(function (r) {
+      if (VM.buf[i] !== b || b[j]) return; b[j] = new Uint8Array(r); var n = 0, tot = 0, o; for (; n < m.s.n; n++) { if (!b[n]) return; tot += b[n].length; } delete VM.buf[i]; o = new Uint8Array(tot); tot = 0; b.forEach(function (z) { o.set(z, tot); tot += z.length; });
+      return vmTieni(i, o).then(function () { vmFinito(p, i, 1); }, function () { vmFinito(p, i, 2); });
+    }).catch(function () { });
+  }
+  function vmFinito(p, i, au) { var m = vmTrova(i), c = chC(p); if (m) m.au = au; clearTimeout(VM.manca[i]); delete VM.manca[i]; if (c.vm) c.vm = c.vm.filter(function (z) { return z !== i; }); if (c.ok.indexOf(i) < 0) c.ok.push(i); chSalva(); chSpedisci(p); chDipingi(); CH.cl.forEach(vmSegui); }
+
+  /* --- registrare --- */
+  function vmGiu() {
+    var d = CH.d, k = d && d._conv, x; if (!d || VM.io || VO.io) return; if (!voceGuscio()) { voceInstalla(); return; } vmFerma();
+    x = VM.io = { k: k, q: performance.now(), l: [], via: false }; vmBarra();
+    Promise.resolve(VO.chiuso).then(function () { return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }).then(function (m) {
+      if (VM.io !== x) { voceSpegni(m); if (performance.now() - x.q > 900) toast('Microfono pronto: tieni premuto e parla', 3000); return; }
+      x.m = m; x.r = new MediaRecorder(m, { mimeType: VMTIPO, audioBitsPerSecond: 16000 }); x.r.ondataavailable = function (e) { if (e.data && e.data.size) x.l.push(e.data); }; x.r.onstop = function () { voceSpegni(m); if (!x.via) vmManda(x); }; x.r.start(); x.da = performance.now(); buzz(18); vmBarra();
+      x.g = setInterval(function () { if (performance.now() - x.da > VMMAX * 1000) vmSu(); else vmBarra(); }, 200);
+    }).catch(function (e) { if (x.m) voceSpegni(x.m); clearInterval(x.g); if (VM.io === x) { VM.io = null; vmBarra(); } voceErrore(e); });
+  }
+  function vmSu(butta) {
+    var x = VM.io; if (!x) return; VM.io = null; clearInterval(x.g); x.dur = x.da ? (performance.now() - x.da) / 1000 : 0; var corto = x.dur < .7; x.via = butta || x.annulla || corto; vmBarra();
+    if (x.r && x.r.state !== 'inactive') { if (x.via) x.r.stop(); else setTimeout(function () { if (x.r.state !== 'inactive') x.r.stop(); }, 120); } if (!butta) { if (x.annulla) beep('slide'); else if (corto) toast('Tieni premuto il microfono mentre parli, poi lascia', 2600); }
+  }
+  function vmManda(x) {
+    new Blob(x.l).arrayBuffer().then(function (b) {
+      var u = new Uint8Array(b), n = Math.ceil(u.length / VMPEZZO), k = x.k, a = chGruppo(k) ? chTavolo().map(function (y) { return y.pid; }).filter(Boolean) : [k], m = { i: rid(), d: 1, t: VMTESTO, q: Date.now(), a: a, s: { n: n, d: Math.max(1, Math.min(VMMAX, Math.round(x.dur))) }, au: 1 };
+      if (!n || n > VMPEZZI) { toast('Registrazione non riuscita: riprova', 3000); return; }
+      return vmTieni(m.i, u).then(function () { chC(k).l.push(m); chSalva(); chatSync(); a.forEach(chSpedisci); chDipingi(); chFogli(true); beep('slide'); if (!chGruppo(k) && chC(k).k && !(chC(k).vo >= 2)) toast('<b>' + esc(chNome(k)) + '</b> lo riceve appena la sua app si aggiorna', 3600); });
+    }).catch(function () { toast('Non c\u2019\u00e8 abbastanza spazio sul telefono per il messaggio vocale', 4000); });
+  }
+  function vmBarra() {
+    var x = VM.io, f = CH.d && $('.scrivi', CH.d), b = f && $('.reg', f), s; if (!f) return; f.classList.toggle('registra', !!x); if (!x) return; s = x.da ? Math.floor((performance.now() - x.da) / 1000) : 0;
+    b.className = 'reg' + (x.annulla ? ' via' : ''); b.innerHTML = '<i class="onda' + (x.da ? ' ode' : ' ferma') + '"></i>' + (x.annulla ? '<b>Lascia per buttarlo</b>' : !x.da ? '<b>Apro il microfono\u2026</b>' : '<b>0:' + ('0' + s).slice(-2) + '</b><small>' + (s >= VMMAX - 10 ? 'ancora ' + (VMMAX - s) + ' s' : 'Scorri a sinistra per annullare') + '</small>');
+  }
+
+  /* --- ascoltare --- */
+  function vmDurata(s) { return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function vmHtml(m) {
+    var su = VM.on === m.i; if (m.au === 2) return '<span class="vocale perso">Messaggio vocale non disponibile</span>'; if (!m.au) return '<span class="vocale"><i class="onda ferma"></i>Vocale in arrivo\u2026</span>';
+    return '<span class="vocale' + (m.d || m.as ? '' : ' nuovo') + '"><button type="button" data-vm="' + m.i + '" aria-label="' + (su ? 'Ferma' : 'Ascolta il messaggio vocale') + '">' + ic(su ? 'pause' : 'play', 20) + '</button><i class="pista" data-pista="' + m.i + '"><i></i></i><em>' + vmDurata(m.s.d) + '</em></span>';
+  }
+  function vmFerma() { var a = VM.a; VM.a = null; VM.on = ''; if (a) { a.onended = a.onerror = a.ontimeupdate = null; a.pause(); URL.revokeObjectURL(a.src); } }
+  function vmSuona(i) {
+    if (VM.on === i) { vmFerma(); chFogli(); return; } vmFerma(); VM.on = i; var m = vmTrova(i); if (!m) return;
+    vmPrendi(i).then(function (u) {
+      if (VM.on !== i) return; if (!u) { m.au = 2; VM.on = ''; chSalva(); chFogli(); return; } var a = VM.a = new Audio(URL.createObjectURL(new Blob([u], { type: 'audio/webm' })));
+      a.onended = a.onerror = function () { vmFerma(); chFogli(); }; a.ontimeupdate = function () { var e = $('[data-pista="' + i + '"] i'); if (e) e.style.width = Math.min(100, a.currentTime / m.s.d * 100) + '%'; }; return a.play();
+    }).then(function () { if (!m.as && !m.d) { m.as = 1; chSalva(); } chFogli(); }).catch(function () { if (VM.on === i) { vmFerma(); chFogli(); toast('Non riesco a far sentire questo messaggio', 3000); } });
+  }
+  function vmStart() {
+    var dito = null, x0 = 0; if (!vmPuo()) return; vmSpazza();
+    function lascia(e) { if (dito === null || e.pointerId !== dito) return; dito = null; vmSu(e.type === 'pointercancel'); }
+    document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('[data-vocale]'); if (!b || (e.button || 0) > 0) return; e.preventDefault(); if (dito !== null) return; dito = e.pointerId; x0 = e.clientX; vmGiu(); }, true);
+    window.addEventListener('pointermove', function (e) { var x = VM.io; if (dito === null || e.pointerId !== dito || !x) return; var via = x0 - e.clientX > 90; if (via !== !!x.annulla) { x.annulla = via; buzz(12); vmBarra(); } }, { passive: true });
+    window.addEventListener('pointerup', lascia, true); window.addEventListener('pointercancel', lascia, true);
+    document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-vocale]')) e.preventDefault(); }, true);
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-vocale],[data-vm]'); if (!b) return; if (b.dataset.vm) vmSuona(b.dataset.vm); else if (e.detail === 0) { if (VM.io) vmSu(); else vmGiu(); } });
+    function via() { dito = null; vmSu(true); } document.addEventListener('visibilitychange', function () { if (document.hidden) { via(); if (VM.on) { vmFerma(); chFogli(); } } }); window.addEventListener('pagehide', via);
   }
 
   /* ---------- consiglio dell'esperto ---------- */
@@ -5012,7 +5131,7 @@ return schemi;
     if (!sg || sg.mode !== 'online') store('sbz-net', null);
     var ready = loadArt(), de = document.documentElement;
     ['panno', 'legno', 'bordo', 'dante', 'scopa'].forEach(function (k) { if (IMG[k]) de.style.setProperty('--' + k, 'url("' + IMG[k] + '")'); });
-    ready.then(function () { chatStart(); voceStart(); render(); updStart(); });
+    ready.then(function () { chatStart(); voceStart(); vmStart(); render(); updStart(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.__sbz = { state: function () { return G; }, ui: S, render: render, net: function () { return N; }, lobby: function () { return LB; }, scene: ST, work: WK, tv: function () { return TV; }, rt: function () { return RT; }, nuova: tvNuova, consiglio: tvConsiglio, mossa: tvMossa, chat: function () { return CH; } }; window.SB = SB; window.CT = CT;

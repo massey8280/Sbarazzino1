@@ -22,6 +22,12 @@ La voce passa dagli stessi server della chat, cifrata sul telefono con una chiav
 
 Per parlare serve l'app installata dalla 2.3.0 in poi, che può chiedere il microfono; con l'app di prima, aggiornata via rete, si può solo ascoltare.
 
+## Messaggi vocali
+
+Nella chat, col riquadro vuoto, il tasto microfono registra un messaggio vocale: si tiene premuto, si lascia per mandarlo, si scorre a sinistra per buttarlo (al massimo un minuto).
+Arriva anche a chi ha l'app chiusa, appena la riapre. Viaggia cifrato come i messaggi scritti e resta solo sui telefoni di chi si scrive.
+Per registrare serve l'app installata dalla 2.3.0 in poi; chi ha una versione del gioco precedente alla 2.4.0 lo riceve appena si aggiorna.
+
 ## Installare l'app
 
 Apri questo link dal telefono, scarica il file e installalo (Android chiede di consentire l'installazione dal browser):
