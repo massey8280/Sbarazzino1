@@ -5,7 +5,7 @@ App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tress
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **3.0.0**.
+Versione attuale: **3.1.0**.
 
 ## Chat
 
