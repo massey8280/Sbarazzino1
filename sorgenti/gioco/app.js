@@ -6829,7 +6829,7 @@ return schemi;
   function voceIv(n) { var u = new Uint8Array(12); u[10] = n >> 8; u[11] = n & 255; return u; }      /* la chiave dura una pressione sola: basta il numero del pezzo */
   function voceAlgo(i, n) { return { name: 'AES-GCM', iv: voceIv(n), additionalData: enc.encode(i + '/' + n) }; }
 
-  /* --- chi ascolta: si segue solo la voce di chi è al tavolo adesso --- */
+  /* --- chi ascolta: si segue solo la voce di chi è al tavolo adesso. La voce si sente anche coi suoni del gioco spenti --- */
   function voceSegui() {
     var t = voceTav(), l = t && vocePuo() ? chTavolo().filter(function (x) { return x.pid; }).map(function (x) { return CHT + 'voce/' + t + '/' + x.pid; }) : [];
     CH.cl.forEach(function (x) { var v = x.voce || (x.voce = []); v.forEach(function (q) { if (l.indexOf(q) < 0) x.cli.unsubscribe(q); }); l.forEach(function (q) { if (v.indexOf(q) < 0) x.cli.subscribe(q); }); x.voce = l; });
@@ -6841,7 +6841,7 @@ return schemi;
     if (m.k) {
       if (VO.visti.indexOf(m.i) >= 0 || typeof m.k !== 'object' || typeof m.k[myPid()] !== 'string') return; VO.visti.push(m.i); if (VO.visti.length > 60) VO.visti.shift(); if (VO.su[p]) voceZitto(p, VO.su[p]);
       s = VO.su[p] = { i: m.i, n: chi.n, av: {}, next: 0, t: 0, att: [], ult: Date.now(), coda: null };
-      s.coda = chApriBusta(p, m.k[myPid()]).then(function (o) { if (!o || o.i !== m.i || o.c !== q[1]) throw new Error('voce'); return crypto.subtle.importKey('raw', bytesOf(o.s), 'AES-GCM', false, ['decrypt']); }).then(function (c) { s.k = c; if (VO.su[p] !== s) return; if (P.sound) { voceAc(); beep('radioOn'); } else toast('<b>' + esc(s.n) + '</b> sta parlando, ma hai i suoni spenti', 3500); vocePill(); }).catch(function () { if (VO.su[p] === s) delete VO.su[p]; });
+      s.coda = chApriBusta(p, m.k[myPid()]).then(function (o) { if (!o || o.i !== m.i || o.c !== q[1]) throw new Error('voce'); return crypto.subtle.importKey('raw', bytesOf(o.s), 'AES-GCM', false, ['decrypt']); }).then(function (c) { s.k = c; if (VO.su[p] !== s) return; voceAc(); beep('radioOn'); vocePill(); }).catch(function () { if (VO.su[p] === s) delete VO.su[p]; });
       voceBada(p, s); return;
     }
     s = VO.su[p]; var n = m.n; if (!s || s.i !== m.i || typeof m.a !== 'string' || n !== (n | 0) || n < 0 || n > VOMAX * 5 + 10 || s.av[n]) return; s.av[n] = 1; s.ult = Date.now();
@@ -6849,7 +6849,7 @@ return schemi;
   }
   function voceSuona(p, s) {
     if (VO.su[p] !== s) return; if (VO.io) return;                 /* sto parlando io: lo sento appena lascio */
-    if (!P.sound) s.att = []; if (s.att.length) { var ac = voceAc(); s.att.splice(0).forEach(function (f) { var b = ac.createBuffer(1, f.length, VOHZ), o = ac.createBufferSource(); b.copyToChannel(f, 0); o.buffer = b; o.connect(VO.uscita); if (s.t < ac.currentTime + .01) s.t = ac.currentTime + .28; o.start(s.t); s.t += b.duration; }); }      /* un po' di riserva contro gli inciampi della rete */
+    if (s.att.length) { var ac = voceAc(); s.att.splice(0).forEach(function (f) { var b = ac.createBuffer(1, f.length, VOHZ), o = ac.createBufferSource(); b.copyToChannel(f, 0); o.buffer = b; o.connect(VO.uscita); if (s.t < ac.currentTime + .01) s.t = ac.currentTime + .28; o.start(s.t); s.t += b.duration; }); }      /* un po' di riserva contro gli inciampi della rete */
   }
   function voceBada(p, s) { s.g = setInterval(function () { if (VO.io) { s.ult = Math.max(s.ult, Date.now() - 1000); return; } var resta = VO.ac ? s.t - VO.ac.currentTime : 0; if (s.att.length || (VO.ac && VO.ac.state === 'running' && resta > 0)) return; if (s.fine || Date.now() - s.ult > 3000) { voceZitto(p, s); if (s.k) beep('radioOff'); } }, 120); }
   function voceZitto(p, s) { clearInterval(s.g); if (VO.su[p] === s) delete VO.su[p]; vocePill(); voceDorme(); }
