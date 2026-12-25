@@ -509,6 +509,7 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .p-uva{--cloth:#582a4c;--orlo:#301028;--orlo2:#260b1f;--btn:#34132b;--btn2:#1b0715;--tondo:#2d1025;--panno:var(--panno-uva,none);--mut:#dccbdc;--well:#1d0a20b3}
 .p-senape{--cloth:#684812;--orlo:#3a2706;--orlo2:#2e1f04;--btn:#3d2a08;--btn2:#1f1503;--tondo:#352406;--panno:var(--panno-senape,none);--mut:#e8dabb;--well:#241803b3}
 .p-mare{--cloth:#145058;--orlo:#07292e;--orlo2:#052125;--btn:#0a3238;--btn2:#03191c;--tondo:#082b30;--panno:var(--panno-mare,none);--mut:#c4dcdc;--well:#03191cb3}
+.p-oliva{--cloth:#4e5422;--orlo:#282c0d;--orlo2:#1e2108;--btn:#2b300f;--btn2:#141703;--tondo:#262a0c;--panno:var(--panno-oliva,none);--mut:#dcdfc0;--well:#181b06b3}
 .p-ruggine .acc,.p-ruggine .counter,.p-ruggine .posto em>u{background:#2a0d06;box-shadow:0 0 0 1px #f3e6c659}
 .p-ruggine .btn.accusa{background:#c9502f}
 /* il tavolo: medaglione stampato al centro, e il ricamo si fa da parte dove ci sono nomi, carte e scritte */
