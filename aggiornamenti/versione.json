@@ -1,7 +1,7 @@
 {
- "v": 280,
- "nome": "2.8.0",
- "file": "sbarazzino-280.json",
+ "v": 281,
+ "nome": "2.8.1",
+ "file": "sbarazzino-281.json",
  "shell": 2,
- "note": "Tre giochi nuovi: uomo nero, pinnacola e canasta. La schermata iniziale ha le categorie nuove, con i giochi di famiglia tutti insieme."
+ "note": "Correzioni: il microfono non copre più le carte in mano, e nei giochi in due il nome dell’avversario non finisce più sotto le sue carte."
 }
