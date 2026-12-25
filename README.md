@@ -28,6 +28,16 @@ Nella chat, col riquadro vuoto, il tasto microfono registra un messaggio vocale:
 Arriva anche a chi ha l'app chiusa, appena la riapre. Viaggia cifrato come i messaggi scritti e resta solo sui telefoni di chi si scrive.
 Per registrare serve l'app installata dalla 2.3.0 in poi; chi ha una versione del gioco precedente alla 2.4.0 lo riceve appena si aggiorna.
 
+## Il Bar
+
+Dalla schermata iniziale si entra al Bar. Lì si crea la propria compagnia, con nome e stemma, e si invitano gli amici con un codice di dieci caratteri.
+Ogni partita, a qualsiasi gioco, dà punti per il campionato del mese: chi è primo vince, l'ultimo paga da bere.
+Contro il computer si fanno al massimo 20 punti al giorno. Nella bacheca ci sono trofei, record e le figuracce della settimana.
+Ai tavoli ci sono sei clienti fissi (Gino, Ricky, Pina, il Prof, Tonino e Carla), ognuno col suo modo di giocare e di brontolare.
+
+Non serve un account: ogni telefono tiene i propri punti e manda agli altri della compagnia un foglio cifrato con una chiave ricavata dal codice.
+Chi ha il codice entra e legge la classifica, quindi va dato solo agli amici. I punti li dichiara ogni telefono: è un gioco tra amici, non una gara ufficiale.
+
 ## Culometro e bravurometro
 
 In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte; a fine mano c'è il conto, e toccandole si apre il dettaglio con lo storico.
