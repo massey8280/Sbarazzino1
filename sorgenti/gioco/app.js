@@ -2617,6 +2617,228 @@ var CT_F = function () {
     ia: function (V, p, lv, rnd) { var L; if (V.fase === 'scelta') { L = this.puntate(V, p); return { t: 'punta', x: L[Math.floor(rnd() * Math.min(L.length, lv === 0 ? 4 : 3))] }; } if (lv === 0 && rnd() < .3) return { t: val21(V.mani[p]).v < 15 + rnd() * 3 ? 'carta' : 'sto' }; return this.svelta(V, p, rnd); }
   });
 
+  /* --- il gioco dei terreni: si gira sul tabellone, si comprano le caselle, si costruisce e si riscuotono gli affitti. Regole classiche complete: aste, scambi, ipoteche, prigione, case contate ---
+     I nomi delle caselle stanno tutti in NOMI_CASELLE, nell'ordine del giro: per cambiarli basta cambiare questo elenco. */
+  var NOMI_CASELLE = ['Via!', 'Vicolo Corto', 'Probabilit\u00e0', 'Vicolo Stretto', 'Tassa patrimoniale', 'Stazione Sud', 'Bastioni Gran Sasso', 'Imprevisti', 'Viale Monterosa', 'Viale Vesuvio',
+    'Prigione', 'Via Accademia', 'Societ\u00e0 elettrica', 'Corso Ateneo', 'Piazza Universit\u00e0', 'Stazione Ovest', 'Via Verdi', 'Probabilit\u00e0', 'Corso Raffaello', 'Piazza Dante',
+    'Posteggio gratuito', 'Via Marco Polo', 'Imprevisti', 'Corso Magellano', 'Largo Colombo', 'Stazione Nord', 'Viale Costantino', 'Viale Traiano', 'Societ\u00e0 acqua potabile', 'Piazza Giulio Cesare',
+    'Vai in prigione!', 'Via Roma', 'Corso Impero', 'Probabilit\u00e0', 'Largo Augusto', 'Stazione Est', 'Imprevisti', 'Viale dei Giardini', 'Tassa di lusso', 'Parco della Vittoria'];
+  /* tipi: v partenza, t terreno, p probabilità, i imprevisti, x tassa, s stazione, u società, g prigione (in visita), f posteggio, w in prigione. Dei terreni: gruppo, prezzo, affitti da zero case all'albergo */
+  var CASELLE = (function () {
+    var T = { 1: [0, 60, 2, 10, 30, 90, 160, 250], 3: [0, 60, 4, 20, 60, 180, 320, 450], 6: [1, 100, 6, 30, 90, 270, 400, 550], 8: [1, 100, 6, 30, 90, 270, 400, 550], 9: [1, 120, 8, 40, 100, 300, 450, 600], 11: [2, 140, 10, 50, 150, 450, 625, 750], 13: [2, 140, 10, 50, 150, 450, 625, 750], 14: [2, 160, 12, 60, 180, 500, 700, 900],
+      16: [3, 180, 14, 70, 200, 550, 750, 950], 18: [3, 180, 14, 70, 200, 550, 750, 950], 19: [3, 200, 16, 80, 220, 600, 800, 1000], 21: [4, 220, 18, 90, 250, 700, 875, 1050], 23: [4, 220, 18, 90, 250, 700, 875, 1050], 24: [4, 240, 20, 100, 300, 750, 925, 1100], 26: [5, 260, 22, 110, 330, 800, 975, 1150], 27: [5, 260, 22, 110, 330, 800, 975, 1150], 29: [5, 280, 24, 120, 360, 850, 1025, 1200],
+      31: [6, 300, 26, 130, 390, 900, 1100, 1275], 32: [6, 300, 26, 130, 390, 900, 1100, 1275], 34: [6, 320, 28, 150, 450, 1000, 1200, 1400], 37: [7, 350, 35, 175, 500, 1100, 1300, 1500], 39: [7, 400, 50, 200, 600, 1400, 1700, 2000] };
+    return 'vtptxstittgtuttstpttftittsttutwttptsitxt'.split('').map(function (t, i) { var q = T[i]; return t === 't' ? { t: t, g: q[0], z: q[1], a: q.slice(2), k: 50 * (1 + (q[0] >> 1)) } : { t: t, g: t === 's' ? 8 : t === 'u' ? 9 : -1, z: t === 's' ? 200 : t === 'u' ? 150 : i === 4 ? 200 : i === 38 ? 100 : 0 }; });
+  })();
+  var GRUPPI = [[], [], [], [], [], [], [], [], [], []]; CASELLE.forEach(function (c, i) { if (c.g >= 0) GRUPPI[c.g].push(i); });
+  var ATTIRA = [.9, 1.3, 1.4, 1.75, 1.55, 1.35, 1.1, 1.35], CASE_BANCA = 32, ALBERGHI_BANCA = 12;      /* ATTIRA: quanto rende avere tutto il gruppo, in proporzione al prezzo */
+  /* le carte: testo (lo legge chi disegna) ed effetto. vai: casella; piu: soldi dalla banca (meno di zero: si pagano); tutti: soldi da ognuno; ripara: per casa e per albergo; esci: si tiene */
+  var MAZZI = [
+    [{ d: 'Hai preso tutti i semafori verdi: corri al Via!', vai: 0 }, { d: 'Un amico ti aspetta per pranzo: vai in Largo Colombo', vai: 24 }, { d: 'C\u2019\u00e8 uno sconto da non perdere: vai in Via Accademia', vai: 11 }, { d: '\u00c8 saltata la luce: vai alla societ\u00e0 pi\u00f9 vicina. Se \u00e8 di un altro, tira i dadi e paga dieci volte il numero', vicino: 'u' }, { d: 'Perdi la coincidenza: vai alla stazione pi\u00f9 vicina. Se \u00e8 di un altro, paghi il doppio', vicino: 's' }, { d: 'Il treno cambia binario: vai alla stazione pi\u00f9 vicina. Se \u00e8 di un altro, paghi il doppio', vicino: 's' },
+      { d: 'Trovi un vecchio libretto di risparmio: ritiri', piu: 50 }, { d: 'Il tuo avvocato \u00e8 bravissimo: tieni questa carta per uscire gratis di prigione', esci: 1 }, { d: 'Hai dimenticato l\u2019ombrello: torna indietro di tre caselle', passi: -3 }, { d: 'Ti hanno visto passare col rosso: vai in prigione, senza passare dal Via', dentro: 1 }, { d: 'Temporale sui tetti: ripari le case a 25 l\u2019una e gli alberghi a 100', ripara: [25, 100] }, { d: 'Multa per divieto di sosta: paghi', piu: -15 },
+      { d: 'Gita fuori porta: vai alla Stazione Sud', vai: 5 }, { d: 'Invito a una festa elegante: vai al Parco della Vittoria', vai: 39 }, { d: 'Offri da bere a tutto il tavolo: 50 a ognuno', tutti: -50 }, { d: 'Il palazzo che hai ristrutturato \u00e8 piaciuto: ricevi', piu: 150 }],
+    [{ d: 'Vento in poppa: vai dritto al Via', vai: 0 }, { d: 'La banca ha sbagliato i conti, a tuo favore: ricevi', piu: 200 }, { d: 'Il dentista non fa sconti: paghi', piu: -50 }, { d: 'Vendi la bicicletta del nonno: ricevi', piu: 50 }, { d: 'Il maresciallo \u00e8 tuo cugino: tieni questa carta per uscire gratis di prigione', esci: 1 }, { d: 'Scambio di persona: vai in prigione, senza passare dal Via', dentro: 1 }, { d: 'Arriva la tredicesima: ricevi', piu: 100 }, { d: 'Ti rimborsano le tasse: ricevi', piu: 20 },
+      { d: '\u00c8 il tuo compleanno: 10 da ogni giocatore', tutti: 10 }, { d: 'Scade la polizza: ricevi', piu: 100 }, { d: 'Conto dell\u2019ospedale: paghi', piu: -100 }, { d: 'Gita scolastica dei figli: paghi', piu: -50 }, { d: 'Una consulenza al volo: ricevi', piu: 25 }, { d: 'Lavori in strada: 40 per ogni casa e 115 per ogni albergo', ripara: [40, 115] }, { d: 'Secondo posto alla gara di ballo: ricevi', piu: 10 }, { d: 'Una zia ti ha lasciato qualcosa: ricevi', piu: 100 }]];
+  gioco({
+    id: 'palazzi', nome: 'Palazzinaro', fam: 'monopoli', mazzo: 'it', tabellone: true, posti: [2, 3, 4, 5, 6], meglio: 4, coppie: daSolo, senzaMano: true, unita: 'euro', caselle: CASELLE, nomi: NOMI_CASELLE, gruppi: GRUPPI, mazzi: MAZZI, inizio: 1500, cauzione: 50,
+    opzioni: [{ k: 'giri', nome: 'Quanto dura', tipo: 'scelta', val: [[0, 'Finch\u00e9 ne resta uno'], [20, '20 giri'], [30, '30 giri']], def: 0 }, { k: 'posteggio', nome: 'Soldi al posteggio', testo: 'Tasse e multe restano in mezzo: li prende chi si ferma al Posteggio gratuito. Nelle regole originali non c\u2019\u00e8.', tipo: 'si', def: false }],
+    durata: function (G) { return G.giro === 1 ? 'un giro' : G.giro + ' giri'; },
+    nuova: function (o, rnd) { var G = base(this, o); this.mano(G, rnd); return G; },
+    mano: function (G, rnd) {
+      var n = G.n, i, a = [], b = []; G.round++; for (i = 0; i < 16; i++) { a.push(i); b.push(i); } G.mazzi = [mescola(a, rnd), mescola(b, rnd)]; G.punti = G.punti.map(function () { return 1500; }); G.pos = zeri(n); G.prig = zeri(n); G.fuori = zeri(n); G.esci = [-1, -1]; G.pr = coperte(40); G.ca = zeri(40); G.ip = zeri(40);
+      G.di = G.primo = (G.mz + 1) % n; G.giro = 1; G.tirato = false; G.dp = 0; G.dadi = [0, 0]; G.corsa = 0; G.compra = -1; G.deb = []; G.aste = []; G.asta = null; G.prop = null; G.fatte = 0; G.freno = zeri(n); G.piatto = 0; G.mani = liste(n); G.mazzo = []; G.tav = []; G.ris = null; G.fase = 'gioco'; G.turno = G.di; G.passo = 'tira'; return [{ k: 'dai' }];
+    },
+    /* --- conti --- */
+    vivi: function (G) { var o = []; G.fuori.forEach(function (x, p) { if (!x) o.push(p); }); return o; },
+    tutto: function (G, g, p) { return GRUPPI[g].every(function (c) { return G.pr[c] === p; }); },
+    edificato: function (G, g) { return GRUPPI[g].some(function (c) { return G.ca[c] > 0; }); },
+    inBanca: function (G) { var c = CASE_BANCA, a = ALBERGHI_BANCA; G.ca.forEach(function (x) { if (x === 5) a--; else c -= x; }); return { case: c, alberghi: a }; },
+    di: function (G, p) { var o = []; G.pr.forEach(function (x, c) { if (x === p) o.push(c); }); return o; },
+    /* quanto paga chi si ferma in c; d è la somma dei dadi, per le società */
+    affitto: function (G, c, d, k) {
+      var q = CASELLE[c], p = G.pr[c], n; if (p < 0 || G.ip[c]) return 0; if (q.g < 8) return G.ca[c] ? q.a[G.ca[c]] : q.a[0] * (this.tutto(G, q.g, p) ? 2 : 1);
+      n = GRUPPI[q.g].filter(function (x) { return G.pr[x] === p; }).length; return q.t === 's' ? 25 * Math.pow(2, n - 1) * (k ? 2 : 1) : d * (k || n === 2 ? 10 : 4);
+    },
+    patrimonio: function (G, p) { var s = G.punti[p]; G.pr.forEach(function (x, c) { if (x === p) s += (G.ip[c] ? CASELLE[c].z / 2 : CASELLE[c].z) + (G.ca[c] ? G.ca[c] * CASELLE[c].k : 0); }); return s; },
+    /* quanto può mettere insieme vendendo le case e ipotecando tutto */
+    liquido: function (G, p) { var s = G.punti[p]; G.pr.forEach(function (x, c) { if (x === p) s += (G.ip[c] ? 0 : CASELLE[c].z / 2) + (G.ca[c] ? G.ca[c] * CASELLE[c].k / 2 : 0); }); return s; },
+    riscatto: function (c) { return Math.ceil(CASELLE[c].z / 2 * 1.1); }, interesse: function (c) { return Math.ceil(CASELLE[c].z / 20); },
+    puoCasa: function (G, p, c) {
+      var q = CASELLE[c], B; if (!q || q.t !== 't' || G.pr[c] !== p || !this.tutto(G, q.g, p) || G.ca[c] > 4 || (G.passo !== 'tira' && G.passo !== 'fine')) return false; if (GRUPPI[q.g].some(function (x) { return G.ip[x] || G.ca[x] < G.ca[c]; })) return false;
+      B = this.inBanca(G); return (G.ca[c] === 4 ? B.alberghi > 0 : B.case > 0) && G.punti[p] >= q.k;
+    },
+    puoVendi: function (G, p, c) { var q = CASELLE[c]; return !!q && G.pr[c] === p && G.ca[c] > 0 && GRUPPI[q.g].every(function (x) { return G.ca[x] <= G.ca[c]; }); },
+    puoIpoteca: function (G, p, c) { var q = CASELLE[c]; return !!q && G.pr[c] === p && !G.ip[c] && !this.edificato(G, q.g); },
+    puoRiscatta: function (G, p, c) { return !!CASELLE[c] && G.pr[c] === p && !!G.ip[c] && G.passo !== 'debito' && G.passo !== 'asta' && G.punti[p] >= this.riscatto(c); },
+    puoCedere: function (G, p, c) { return !!CASELLE[c] && G.pr[c] === p && !this.edificato(G, CASELLE[c].g); },
+    /* --- il turno. Dopo ogni mossa _avanti guarda che cosa resta da fare, in quest'ordine: debiti, aste, spostamento in sospeso, casella da comprare, altro tiro, fine del turno --- */
+    _debito: function (G, p, a, x, m) { if (x > 0) G.deb.push({ p: p, a: a, x: x, m: m || '' }); },
+    _incassa: function (G, p, x, ev, m) { G.punti[p] += x; ev.push({ k: 'soldi', da: -1, a: p, x: x, m: m || '' }); },
+    _avanti: function (G, ev) {
+      var D = this, d, v = D.vivi(G), i, q; if (v.length === 1) { D.conta(G, v[0], ev); return ev; }
+      for (;;) {
+        if (G.prop) { G.passo = 'scambio'; G.turno = G.prop.q; return ev; }
+        if (G.deb.length) {
+          d = G.deb[0]; if (G.fuori[d.p]) { G.deb.shift(); continue; } if (d.a >= 0 && G.fuori[d.a]) d.a = -1;
+          if (G.punti[d.p] < d.x) { if (G.passo !== 'debito' || G.turno !== d.p) ev.push({ k: 'debito', p: d.p, x: d.x, a: d.a }); G.passo = 'debito'; G.turno = d.p; return ev; }
+          G.deb.shift(); G.punti[d.p] -= d.x; if (d.a >= 0) G.punti[d.a] += d.x; else if (G.opz.posteggio && d.m !== 'interesse') G.piatto += d.x; ev.push({ k: 'soldi', da: d.p, a: d.a, x: d.x, m: d.m }); continue;
+        }
+        if (G.asta) { if (D._giraAsta(G, ev)) return ev; continue; }
+        if (G.aste.length) { D._asta(G, G.aste.shift(), ev); continue; }
+        if (G.fuori[G.di]) { if (D._prossimo(G, ev)) return ev; continue; }
+        if (G.corsa) { i = G.corsa; G.corsa = 0; D._muovi(G, G.di, i, ev); D._arriva(G, G.di, ev, G.dadi[0] + G.dadi[1]); continue; }
+        G.turno = G.di; G.passo = G.compra >= 0 ? 'compra' : G.tirato ? 'fine' : 'tira'; return ev;
+      }
+    },
+    _prossimo: function (G, ev) {
+      var q = G.di; do { q = (q + 1) % G.n; if (q === G.primo) { if (G.opz.giri && G.giro >= G.opz.giri) { this.conta(G, -1, ev); return true; } G.giro++; } } while (G.fuori[q]);
+      G.di = q; G.tirato = false; G.dp = 0; G.fatte = 0; G.compra = -1; G.corsa = 0; ev.push({ k: 'turno', p: q }); return false;
+    },
+    _muovi: function (G, p, n, ev) { var da = G.pos[p], a = (da + n + 40) % 40; G.pos[p] = a; ev.push({ k: 'muovi', p: p, da: da, n: n }); if (n > 0 && da + n >= 40) this._incassa(G, p, 200, ev, 'via'); },
+    _dentro: function (G, p, ev) { ev.push({ k: 'prigione', p: p, da: G.pos[p] }); G.pos[p] = 10; G.prig[p] = 1; G.tirato = true; G.dp = 0; },
+    _arriva: function (G, p, ev, d, carta, rnd) {
+      var D = this, c = G.pos[p], q = CASELLE[c], x, m, k; rnd = rnd || Math.random; ev.push({ k: 'arriva', p: p, c: c });
+      if (q.g >= 0) { if (G.pr[c] < 0) G.compra = c; else if (G.pr[c] !== p && !G.ip[c]) { if (carta && q.t === 'u') { x = [1 + Math.floor(rnd() * 6), 1 + Math.floor(rnd() * 6)]; ev.push({ k: 'dadi', p: p, d: x, solo: 1 }); d = x[0] + x[1]; } D._debito(G, p, G.pr[c], D.affitto(G, c, d, carta), 'affitto'); } return; }
+      if (q.t === 'x') { D._debito(G, p, -1, q.z, 'tassa'); return; } if (q.t === 'w') { D._dentro(G, p, ev); return; } if (q.t === 'f') { if (G.piatto) { x = G.piatto; G.piatto = 0; D._incassa(G, p, x, ev, 'posteggio'); } return; } if (q.t !== 'i' && q.t !== 'p') return;
+      m = q.t === 'i' ? 0 : 1; k = G.mazzi[m].shift(); x = MAZZI[m][k]; ev.push({ k: 'carta', p: p, m: m, i: k }); if (x.esci) G.esci[m] = p; else G.mazzi[m].push(k);
+      if (x.vicino) { for (k = 1; CASELLE[(c + k) % 40].t !== x.vicino; k++); D._muovi(G, p, k, ev); D._arriva(G, p, ev, d, true, rnd); } else if (x.vai != null) { D._muovi(G, p, (x.vai - c + 40) % 40, ev); D._arriva(G, p, ev, d, false, rnd); } else if (x.passi) { D._muovi(G, p, x.passi, ev); D._arriva(G, p, ev, d, false, rnd); }
+      else if (x.dentro) D._dentro(G, p, ev); else if (x.piu > 0) D._incassa(G, p, x.piu, ev, 'carta'); else if (x.piu) D._debito(G, p, -1, -x.piu, 'multa'); else if (x.tutti) D.vivi(G).forEach(function (o) { if (o !== p) { if (x.tutti > 0) D._debito(G, o, p, x.tutti, 'carta'); else D._debito(G, p, o, -x.tutti, 'carta'); } });
+      else if (x.ripara) { k = 0; D.di(G, p).forEach(function (y) { k += G.ca[y] === 5 ? x.ripara[1] : G.ca[y] * x.ripara[0]; }); D._debito(G, p, -1, k, 'multa'); }
+    },
+    /* --- aste: partecipano tutti, anche chi non ha voluto comprare --- */
+    _asta: function (G, c, ev) { G.asta = { c: c, pt: 0, chi: -1, d: G.fuori.map(function (x) { return x ? 0 : 1; }), u: G.di }; ev.push({ k: 'asta', c: c }); },
+    minimo: function (G) { return G.asta.pt ? G.asta.pt + 1 : 10; },
+    _giraAsta: function (G, ev) {
+      var A = G.asta, D = this, i, q, m = D.minimo(G); for (i = 1; i <= G.n; i++) { q = (A.u + i) % G.n; if (!A.d[q] || q === A.chi) continue; if (G.punti[q] < m) { A.d[q] = 0; continue; } G.passo = 'asta'; G.turno = q; return true; }
+      G.asta = null; if (A.chi >= 0) { G.punti[A.chi] -= A.pt; G.pr[A.c] = A.chi; } ev.push({ k: 'aggiudica', p: A.chi, c: A.c, x: A.pt }); return false;
+    },
+    /* --- scambi --- */
+    /* a = { q: a chi, c: ciò che do, v: ciò che voglio, x: soldi che do (meno di zero: che chiedo), e: tessere di uscita che do, w: che voglio } */
+    controllaScambio: function (G, p, a) {
+      var D = this, x = a.x || 0, visto = {}, ok = function (l, chi) { return Array.isArray(l) && l.length <= 8 && l.every(function (c) { if (visto[c]) return false; visto[c] = 1; return D.puoCedere(G, chi, c); }); }, h = function (chi) { return G.esci.filter(function (e) { return e === chi; }).length; };
+      if (!(a.q >= 0 && a.q < G.n) || a.q === p || G.fuori[a.q]) return 'Scegli con chi scambiare'; if (!ok(a.c, p) || !ok(a.v, a.q)) return 'Questi terreni non si possono scambiare'; if (x !== Math.floor(x) || G.punti[p] < x || G.punti[a.q] < -x) return 'Non ci sono abbastanza soldi'; if ((a.e | 0) < 0 || (a.w | 0) < 0 || (a.e | 0) > h(p) || (a.w | 0) > h(a.q)) return 'Tessera di uscita non valida';
+      if (!(a.c.length || x > 0 || a.e) || !(a.v.length || x < 0 || a.w)) return 'Ognuno deve dare qualcosa'; return '';
+    },
+    _scambia: function (G, S, ev) {
+      var D = this; function dai(l, a) { l.forEach(function (c) { G.pr[c] = a; if (G.ip[c] && ev) D._debito(G, a, -1, D.interesse(c), 'interesse'); }); } function tess(k, da, a) { G.esci.forEach(function (e, i) { if (k > 0 && e === da) { G.esci[i] = a; k--; } }); }
+      dai(S.c, S.q); dai(S.v, S.p); G.punti[S.p] -= S.x; G.punti[S.q] += S.x; tess(S.e, S.p, S.q === S.p ? -1 : -2 - S.q); tess(S.w, S.q, S.p); G.esci = G.esci.map(function (e) { return e < -1 ? -2 - e : e; });
+    },
+    /* chi non può pagare dà tutto al creditore; se il creditore è la banca i terreni vanno all'asta uno per uno */
+    _fallisce: function (G, p, a, ev) {
+      var D = this, int = []; D.di(G, p).forEach(function (c) { if (G.ca[c]) { G.punti[p] += G.ca[c] * CASELLE[c].k / 2; G.ca[c] = 0; } if (a >= 0) { G.pr[c] = a; if (G.ip[c]) int.push({ p: a, a: -1, x: D.interesse(c), m: 'interesse' }); } else { G.pr[c] = -1; G.ip[c] = 0; G.aste.push(c); } });
+      ev.push({ k: 'fallito', p: p, a: a, x: G.punti[p] }); if (a >= 0) G.punti[a] += G.punti[p]; G.punti[p] = 0; G.fuori[p] = D.vivi(G).length; G.esci = G.esci.map(function (e, m) { if (e !== p) return e; if (a >= 0) return a; G.mazzi[m].push(m ? 4 : 7); return -1; }); G.deb = int.concat(G.deb.filter(function (d) { return d.p !== p; })); if (p === G.di) { G.compra = -1; G.corsa = 0; }
+    },
+    mosse: function (G, p) {
+      var D = this, o = [], d; if (G.fase !== 'gioco' || G.turno !== p) return o; d = G.deb[0];
+      if (G.passo === 'tira') { o.push({ t: 'tira' }); if (G.prig[p]) { if (G.punti[p] >= 50) o.push({ t: 'paga' }); if (G.esci.indexOf(p) >= 0) o.push({ t: 'tessera' }); } } else if (G.passo === 'compra') { o.push({ t: 'asta' }); if (G.punti[p] >= CASELLE[G.compra].z) o.push({ t: 'compra' }); } else if (G.passo === 'asta') o.push({ t: 'lascia' }, { t: 'offre', x: D.minimo(G) }); else if (G.passo === 'scambio') o.push({ t: 'rifiuta' }, { t: 'accetta' }); else if (G.passo === 'fine') o.push({ t: 'passa' });
+      else if (G.passo === 'debito' && D.liquido(G, p) < d.x) o.push({ t: 'fallisci' }); if (G.passo !== 'scambio') D.di(G, p).forEach(function (c) { if (D.puoVendi(G, p, c)) o.push({ t: 'vendi', c: c }); if (D.puoIpoteca(G, p, c)) o.push({ t: 'ipoteca', c: c }); }); return o;
+    },
+    fai: function (G, p, a, rnd) {
+      var D = this, ev = [], c, x, y, l, S, P = G.passo; if (G.turno !== p) err('Non tocca a te'); if (G.fase !== 'gioco') err(); rnd = rnd || Math.random; function solo(q) { if (P !== q) err(); }
+      if (a.t === 'tira') {
+        solo('tira'); x = 1 + Math.floor(rnd() * 6); y = 1 + Math.floor(rnd() * 6); G.dadi = [x, y]; ev.push({ k: 'dadi', p: p, d: [x, y] });
+        if (G.prig[p]) { G.tirato = true; if (x === y) { G.prig[p] = 0; ev.push({ k: 'libero', p: p, m: 'doppio' }); G.corsa = x + y; } else if (G.prig[p] < 3) { G.prig[p]++; ev.push({ k: 'resta', p: p }); } else { G.prig[p] = 0; ev.push({ k: 'libero', p: p, m: 'paga' }); D._debito(G, p, -1, 50, 'cauzione'); G.corsa = x + y; } }
+        else { if (x === y) G.dp++; if (G.dp === 3) { ev.push({ k: 'tre', p: p }); D._dentro(G, p, ev); } else { G.tirato = x !== y; D._muovi(G, p, x + y, ev); D._arriva(G, p, ev, x + y, false, rnd); } }
+      } else if (a.t === 'paga') { solo('tira'); if (!G.prig[p] || G.punti[p] < 50) err('Non hai 50 euro'); G.prig[p] = 0; D._debito(G, p, -1, 50, 'cauzione'); ev.push({ k: 'libero', p: p, m: 'paga' }); }
+      else if (a.t === 'tessera') { solo('tira'); x = G.esci.indexOf(p); if (!G.prig[p] || x < 0) err(); G.esci[x] = -1; G.mazzi[x].push(x ? 4 : 7); G.prig[p] = 0; ev.push({ k: 'libero', p: p, m: 'tessera' }); }
+      else if (a.t === 'compra') { solo('compra'); c = G.compra; if (G.punti[p] < CASELLE[c].z) err('Ti mancano ' + (CASELLE[c].z - G.punti[p]) + ' euro: puoi ipotecare qualcosa'); G.punti[p] -= CASELLE[c].z; G.pr[c] = p; G.compra = -1; ev.push({ k: 'compra', p: p, c: c, x: CASELLE[c].z }); }
+      else if (a.t === 'asta') { solo('compra'); c = G.compra; G.compra = -1; D._asta(G, c, ev); }
+      else if (a.t === 'offre') { solo('asta'); if (a.x !== Math.floor(a.x) || !(a.x >= D.minimo(G))) err('Offri di pi\u00f9'); if (a.x > G.punti[p]) err('Non hai abbastanza soldi'); G.asta.pt = a.x; G.asta.chi = G.asta.u = p; ev.push({ k: 'offre', p: p, x: a.x }); }
+      else if (a.t === 'lascia') { solo('asta'); G.asta.d[p] = 0; G.asta.u = p; ev.push({ k: 'lascia', p: p }); }
+      else if (a.t === 'casa') { l = Array.isArray(a.l) ? a.l.slice(0, 24) : [a.c]; if (!l.length) err(); l.forEach(function (c) { if (!D.puoCasa(G, p, c)) err('Qui adesso non si pu\u00f2 costruire'); G.punti[p] -= CASELLE[c].k; G.ca[c]++; ev.push({ k: 'casa', p: p, c: c, n: G.ca[c], x: -CASELLE[c].k }); }); }
+      else if (a.t === 'vendi') {
+        if (P === 'scambio' || !D.puoVendi(G, p, a.c)) err('Le case si vendono in modo uniforme'); c = a.c; x = D.inBanca(G);
+        if (G.ca[c] < 5 || x.case >= 4) { G.ca[c]--; G.punti[p] += CASELLE[c].k / 2; ev.push({ k: 'casa', p: p, c: c, n: G.ca[c], x: CASELLE[c].k / 2 }); }
+        else {      /* in banca non ci sono quattro case per rompere l'albergo: si scende tutti insieme fin dove le case bastano */
+          l = GRUPPI[CASELLE[c].g]; y = x.case; S = 0; l.forEach(function (z) { if (G.ca[z] < 5) y += G.ca[z]; S += G.ca[z]; }); y = Math.min(y, 4 * l.length, S - 1); l.forEach(function (z, i) { G.ca[z] = Math.floor(y / l.length) + (i >= l.length - y % l.length ? 1 : 0); }); x = (S - y) * CASELLE[c].k / 2; G.punti[p] += x; l.forEach(function (z, i) { ev.push({ k: 'casa', p: p, c: z, n: G.ca[z], x: i ? 0 : x }); });
+        }
+      }
+      else if (a.t === 'ipoteca') { if (P === 'scambio' || !D.puoIpoteca(G, p, a.c)) err('Prima vendi le case del gruppo'); G.ip[a.c] = 1; G.punti[p] += CASELLE[a.c].z / 2; ev.push({ k: 'ipoteca', p: p, c: a.c, si: 1, x: CASELLE[a.c].z / 2 }); }
+      else if (a.t === 'riscatta') { if (P === 'scambio' || !D.puoRiscatta(G, p, a.c)) err('Non hai abbastanza soldi'); G.ip[a.c] = 0; x = D.riscatto(a.c); G.punti[p] -= x; ev.push({ k: 'ipoteca', p: p, c: a.c, si: 0, x: -x }); }
+      else if (a.t === 'scambio') { if (P === 'scambio' || P === 'asta') err(); if (G.fatte > 2) err('Hai gi\u00e0 fatto tre proposte in questo turno'); x = D.controllaScambio(G, p, a); if (x) err(x); G.fatte++; G.prop = { p: p, q: a.q, c: a.c.slice(), v: a.v.slice(), x: a.x || 0, e: a.e | 0, w: a.w | 0 }; ev.push({ k: 'propone', p: p, q: a.q }); }
+      else if (a.t === 'accetta' || a.t === 'rifiuta') { solo('scambio'); S = G.prop; G.prop = null; G.passo = ''; if (a.t === 'accetta') D._scambia(G, S, ev); else G.freno[p] = G.giro + 3; ev.push({ k: 'risposta', p: S.p, q: p, si: a.t === 'accetta' ? 1 : 0 }); }
+      else if (a.t === 'fallisci') { solo('debito'); if (D.liquido(G, p) >= G.deb[0].x) err('Puoi ancora pagare: ipoteca o vendi qualcosa'); D._fallisce(G, p, G.deb[0].a, ev); }
+      else if (a.t === 'passa') { solo('fine'); D._prossimo(G, ev); if (G.fase !== 'gioco') return ev; } else err();
+      return D._avanti(G, ev);
+    },
+    /* l'ultimo rimasto, o il più ricco quando finiscono i giri */
+    conta: function (G, chi, ev) { var D = this, v = G.fuori.map(function (x, p) { return x ? 0 : D.patrimonio(G, p); }); if (chi < 0) chi = massimi(v)[0]; G.ris = { tot: v.map(function (x) { return x - 1500; }), chi: chi, soldi: G.punti.slice(), fuori: G.fuori.slice() }; G.punti = v; G.fase = 'partita'; G.vince = chi; G.passo = ''; ev.push({ k: 'fine' }); },
+    vista: function (G, p) { var V = copia(G); V.io = p; V.mazzi = [G.mazzi[0].length, G.mazzi[1].length]; return V; }, maschera: function (e) { return e; }, niente: function () { return true; },
+    /* ========== come ragiona il computer ==========
+       vale: quanto conta per p ciò che ha, contando i gruppi completi o quasi. Il resto confronta il prima e il dopo. */
+    vale: function (G, p) {
+      var s = G.punti[p], g, k, n, z, i, c, L; for (g = 0; g < 10; g++) {
+        L = GRUPPI[g]; k = z = 0; for (i = 0; i < L.length; i++) { c = L[i]; if (G.pr[c] !== p) continue; k++; z += CASELLE[c].z; if (G.ip[c]) s -= CASELLE[c].z * .55; if (G.ca[c]) s += G.ca[c] * CASELLE[c].k; } if (!k) continue; n = L.length;
+        if (g === 8) s += z * (.85 + .2 * k); else if (g === 9) s += z * (k === 2 ? 1.2 : .9); else s += z * (k === n ? 1 + ATTIRA[g] : k === n - 1 ? 1.2 : 1);
+      } return s + 40 * ((G.esci[0] === p ? 1 : 0) + (G.esci[1] === p ? 1 : 0));
+    },
+    /* quanto guadagna chi, fra p e q, se lo scambio si fa. Un gruppo regalato a un altro è un danno, più grave se si è in pochi */
+    guadagno: function (G, S, chi) {
+      var D = this, al = chi === S.p ? S.q : S.p, W = { punti: G.punti.slice(), pr: G.pr.slice(), ip: G.ip, ca: G.ca, esci: G.esci.slice() }, a = D.vale(G, chi), b = D.vale(G, al), v = D.vivi(G).length, costa = 0; D._scambia(W, S, null); (chi === S.p ? S.v : S.c).forEach(function (c) { if (G.ip[c]) costa += D.interesse(c); });
+      return D.vale(W, chi) - a - costa - Math.max(0, D.vale(W, al) - b) * (v === 2 ? .7 : v === 3 ? .4 : .28);
+    },
+    /* soldi da tenere da parte: gli affitti che si possono incontrare nel prossimo tiro o due */
+    riserva: function (G, p, lv) { var D = this, m = 0, s = 0, i, c, x; if (!lv) return 40; for (i = 2; i < 24; i++) { c = (G.pos[p] + i) % 40; if (G.pr[c] < 0 || G.pr[c] === p) continue; x = D.affitto(G, c, 7) * (i < 13 ? (6 - Math.abs(i - 7)) / 6 * .8 + .2 : .45); s += x; m = Math.max(m, x); } return Math.max(lv > 1 ? 90 : 60, lv > 1 ? .55 * m + .1 * s : .3 * m); },
+    /* completa: comprando c finisce un gruppo; toglie: lo toglie a un altro che ne ha già il resto */
+    importa: function (G, p, c) { var g = CASELLE[c].g, L = GRUPPI[g].filter(function (x) { return x !== c; }), q = G.pr[L[0]]; if (g > 7) return { mio: L.filter(function (x) { return G.pr[x] === p; }).length / L.length * .5, suo: 0 }; return q >= 0 && L.every(function (x) { return G.pr[x] === q; }) ? { mio: q === p ? 1 : 0, suo: q === p ? 0 : 1 } : { mio: 0, suo: 0 }; },
+    limite: function (G, p, c, lv) { var z = CASELLE[c].z, i = this.importa(G, p, c), t = G.punti[p] - (lv > 1 ? this.riserva(G, p, lv) * .5 : 20); return Math.floor(Math.min(i.mio === 1 ? G.punti[p] : t, z * (lv === 0 ? .75 : (lv > 1 ? 1.08 : .95) + i.mio * ATTIRA[CASELLE[c].g < 8 ? CASELLE[c].g : 0] + i.suo * (lv > 1 ? .8 : .3)))); },
+    /* che cosa ipotecare o vendere per primo, quando servono soldi */
+    raccogli: function (G, p, salva) {
+      var D = this, b = null, bv = 1e9; D.di(G, p).forEach(function (c) { var g = CASELLE[c].g, v; if (salva != null && g === salva) return; if (D.puoIpoteca(G, p, c)) { v = g < 8 ? (D.tutto(G, g, p) ? 60 + 10 * ATTIRA[g] : 10 * GRUPPI[g].filter(function (x) { return G.pr[x] === p; }).length) : g === 8 ? 22 : 5; if (v < bv) { bv = v; b = { t: 'ipoteca', c: c }; } } else if (D.puoVendi(G, p, c)) { v = 40 + 10 * ATTIRA[g] + (G.ca[c] > 3 ? -8 : 0); if (v < bv) { bv = v; b = { t: 'vendi', c: c }; } } }); return b;
+    },
+    /* le case da costruire adesso, tutte insieme: prima tre per terreno, dove l'affitto cresce di più */
+    cantiere: function (G, p, lv) {
+      var D = this, W = { punti: G.punti.slice(), pr: G.pr, ip: G.ip, ca: G.ca.slice(), passo: 'fine' }, o = [], ris = D.riserva(G, p, lv), b, bv; for (;;) {
+        b = -1; bv = 0; W.pr.forEach(function (x, c) { var q = CASELLE[c], n, v; if (x !== p || q.t !== 't' || !D.puoCasa(W, p, c)) return; n = W.ca[c]; if (W.punti[p] - q.k < ris * (n < 3 ? 1 : 1.6) + (n < 3 ? 0 : 120)) return; v = (q.a[n + 1] - q.a[n] + (n < 2 ? .5 * (q.a[3] - q.a[n]) / (3 - n) : 0)) / q.k * (.8 + .25 * ATTIRA[q.g]); if (lv && n > 2) v *= .7; if (v > bv + 1e-9) { bv = v; b = c; } });
+        if (b < 0 || o.length > 20) return o; W.punti[p] -= CASELLE[b].k; W.ca[b]++; o.push(b);
+      }
+    },
+    /* cerca uno scambio che completi un gruppo e che convenga anche all'altro */
+    affare: function (G, p, lv) {
+      var D = this, best = null, bv = 40, mie = D.di(G, p).filter(function (c) { return D.puoCedere(G, p, c); }), g, L, q, m, i, r = D.riserva(G, p, lv) * .5;
+      for (g = 0; g < 8; g++) {
+        L = GRUPPI[g]; m = L.filter(function (c) { return G.pr[c] !== p; }); if (!m.length || m.length === L.length) continue; q = G.pr[m[0]]; if (q < 0 || m.some(function (c) { return G.pr[c] !== q; }) || G.freno[q] > G.giro) continue;
+        [[]].concat(mie.filter(function (c) { return CASELLE[c].g !== g; }).map(function (c) { return [c]; })).forEach(function (do_) {
+          var S = { p: p, q: q, c: do_, v: m, x: 0, e: 0, w: 0 }, io = D.guadagno(G, S, p), lui = D.guadagno(G, S, q), x; if (io + lui < 60) return; x = Math.ceil((60 - lui) / 10) * 10; if (x < 0) { x = Math.ceil(x / 2 / 10) * 10; if (-x > G.punti[q] - 100) x = Math.min(0, -Math.max(0, Math.floor((G.punti[q] - 100) / 10) * 10)); }
+          if (x > 0 && G.punti[p] - x < r) return; if (!do_.length && x <= 0) return; S.x = x; io = D.guadagno(G, S, p); if (io > bv && D.guadagno(G, S, q) >= 30) { bv = io; best = S; }
+        });
+      }
+      return best && { t: 'scambio', q: best.q, c: best.c, v: best.v, x: best.x, e: 0, w: 0 };
+    },
+    svelta: function (G, p, rnd) { return this.ia(G, p, 1, rnd); },
+    ia: function (G, p, lv, rnd) {
+      var D = this, P = G.passo, c, z, i, x, a, L, m;
+      if (P === 'tira') {
+        if (!G.fatte && !G.tirato && !G.dp && rnd() < (lv > 1 ? .9 : lv ? .5 : .2) && (a = D.affare(G, p, lv))) return a;
+        if (G.prig[p]) { x = G.pr.filter(function (o, c) { return o < 0 && CASELLE[c].g >= 0; }).length; if (x > (lv ? 7 : 0) || D.riserva(G, p, 2) < 160) { if (G.esci.indexOf(p) >= 0) return { t: 'tessera' }; if (G.punti[p] > 250) return { t: 'paga' }; } } return { t: 'tira' };
+      }
+      if (P === 'compra') {
+        c = G.compra; z = CASELLE[c].z; i = D.importa(G, p, c); x = i.mio === 1 || i.suo && lv ? 0 : lv ? D.riserva(G, p, lv) * .6 : 0; if (lv === 0 && !i.mio && rnd() < .15) return { t: 'asta' }; if (G.punti[p] >= z + x) return { t: 'compra' };
+        if (G.punti[p] < z && lv && (i.mio === 1 || i.suo && lv > 1) && D.liquido(G, p) > z * 1.4 && (a = D.raccogli(G, p, CASELLE[c].g))) return a; return { t: 'asta' };
+      }
+      if (P === 'asta') { L = D.limite(G, p, G.asta.c, lv) * (lv ? .94 + .12 * rnd() : .7 + .6 * rnd()); L = Math.min(L, G.punti[p]); m = D.minimo(G); z = CASELLE[G.asta.c].z; x = G.asta.pt < .55 * Math.min(L, z) ? G.asta.pt + Math.max(10, Math.round(z * (.1 + .15 * rnd()) / 10) * 10) : G.asta.pt + 10; if (x > L) x = m; return x <= L ? { t: 'offre', x: Math.max(m, x) } : { t: 'lascia' }; }
+      if (P === 'scambio') { x = D.guadagno(G, G.prop, p); return { t: x >= (lv === 0 ? -60 + 120 * rnd() : lv === 1 ? 10 : 25) ? 'accetta' : 'rifiuta' }; }
+      if (P === 'debito') return D.liquido(G, p) < G.deb[0].x ? { t: 'fallisci' } : D.raccogli(G, p) || { t: 'fallisci' };
+      if (P === 'fine') {
+        L = lv === 0 && rnd() < .35 ? [] : D.cantiere(G, p, lv); if (L.length) return { t: 'casa', l: lv ? L : L.slice(0, 2) }; x = D.riserva(G, p, lv);
+        a = null; z = -1; D.di(G, p).forEach(function (c) { if (!D.puoRiscatta(G, p, c)) return; var t = CASELLE[c].g < 8 && D.tutto(G, CASELLE[c].g, p), v = (t ? 1000 : 0) + CASELLE[c].z; if (G.punti[p] - D.riscatto(c) >= x + (t ? 50 : 350) && v > z) { z = v; a = { t: 'riscatta', c: c }; } }); return a || { t: 'passa' };
+      }
+      return { t: 'passa' };
+    }
+  });
+  /* culo e bravura: una partita intera è troppo lunga da rigiocare tante volte, quindi si guarda quanto lascia per strada ogni scelta che conta */
+  MIS.palazzi = {
+    unita: 'euro', sd: { 2: 7100, 3: 5600, 4: 4900, 5: 4800, 6: 4800 },
+    stima: function (D, V, p) { return (D.vale(V, p) - altri(V, p, function (q) { return D.vale(V, q); })) * (V.opz.giri ? 1.2 : V.giro < 11 ? 3 : V.giro < 21 ? 1.7 : V.giro < 31 ? 1 : .7); },      /* un vantaggio preso presto alla fine vale il triplo: pesi ricavati da duemila partite fra computer */
+    perdita: function (D, V, p, a) { return 3 * this.lascia(D, V, p, a); },
+    lascia: function (D, V, p, a) {
+      var r, x, z, S; if (V.passo === 'compra' && (a.t === 'compra' || a.t === 'asta')) { r = D.ia(V, p, 2, FERMO); z = CASELLE[V.compra].z; x = D.importa(V, p, V.compra); return r.t === a.t ? 0 : a.t === 'compra' ? .1 * z : V.punti[p] < z ? 0 : z * (.3 + .7 * x.mio + .4 * x.suo); }
+      if (a.t === 'offre') { x = D.limite(V, p, V.asta.c, 2) * 1.1; return Math.max(0, a.x - Math.max(x, V.asta.pt + 1)) * .6; } if (a.t === 'lascia') return .35 * Math.max(0, D.limite(V, p, V.asta.c, 2) * .9 - V.asta.pt - 10);
+      if (a.t === 'accetta' || a.t === 'rifiuta') { x = D.guadagno(V, V.prop, p) * (a.t === 'accetta' ? -1 : 1); return .6 * Math.max(0, x - 40); } if (a.t === 'scambio') { S = { p: p, q: a.q, c: a.c, v: a.v, x: a.x | 0, e: a.e | 0, w: a.w | 0 }; return D.controllaScambio(V, p, a) ? 0 : .6 * Math.max(0, -D.guadagno(V, S, p) - 40); }
+      if (a.t === 'passa') { r = D.cantiere(V, p, 2); return .25 * somma(r.map(function (c) { return CASELLE[c].k; })); } if (a.t === 'casa') { x = V.punti[p] - somma((a.l || [a.c]).map(function (c) { return CASELLE[c].k; })); return .3 * Math.max(0, .5 * D.riserva(V, p, 2) - x); } return 0;
+    }
+  };
+
   /* --- otto americano: stesso seme o stesso valore. L'otto cambia seme, la donna salta, l'asso cambia giro, il due fa pescare --- */
   function valOtto(c) { var r = rg(c); return r === 7 ? 50 : r > 9 ? 10 : r + 1; }
   gioco({
@@ -4619,9 +4841,10 @@ var CT = CT_F();
     texas: { sotto: 'Due carte in mano, cinque per tutti', carte: [0, 13, 23, 37, 51] },
     blackjack: { sotto: 'Pi\u00f9 vicino a ventuno del banco', carte: [6, 0, 50, 33, 22] },
     spider: { sotto: 'Otto scale intere, dal re all\u2019asso', carte: [51, 50, 49, 48, 47] },
+    palazzi: { sotto: 'Compri, costruisci e riscuoti gli affitti', carte: [1, 11, 16, 24, 39] },
     freecell: { sotto: 'Quattro posti liberi, e quasi sempre riesce', carte: [38, 12, 24, 49, 13] }
   };
-  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'tombola', 'mercante', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'uomonero', 'pinnacola', 'canasta', 'famiglia', 'poker', 'texas', 'blackjack', 'oca', 'klondike', 'piramide', 'spider', 'freecell'];
+  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'tombola', 'mercante', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'uomonero', 'pinnacola', 'canasta', 'famiglia', 'poker', 'texas', 'blackjack', 'oca', 'palazzi', 'klondike', 'piramide', 'spider', 'freecell'];
   function giocoNome(id) { return SCAFFALE[id].nome || CT.giochi[id].nome; }
   function giocoMazzo(id) { return id === 'sbarazzino' ? 'it' : CT.giochi[id].mazzo; }
   function cartaDi(id, c) { if (id === 'tombola') return '<span class="card numero">' + c + '</span>'; if (FAM[id] && FAM[id].finta) return FAM[id].finta(c); return '<span class="card"' + (giocoMazzo(id) === 'fr' ? ' data-fr="' + c + '"' : '') + '>' + faccia(c, giocoMazzo(id), id === 'asso' || id === 'sbarazzino') + '</span>'; }
@@ -4692,6 +4915,7 @@ var CT = CT_F();
   var REGOLE = {
     oca: '<p>Ognuno ha una pedina. A turno si tirano <b>due dadi</b> e si va avanti di altrettante caselle: vince chi arriva per primo alla <b>63</b>. Non c\u2019\u00e8 niente da scegliere, \u00e8 tutta fortuna.</p><h3>Le oche</h3><p>Chi arriva su un\u2019<b>oca</b> va avanti ancora dello stesso numero, anche di oca in oca. Chi fa <b>9 al primo tiro</b> arriverebbe subito in fondo: con 6 e 3 va invece alla 26, con 5 e 4 alla 53.</p><h3>Le caselle speciali</h3><ol><li><b>Ponte</b> (6): si passa alla 12.</li><li><b>Locanda</b> (19): fermi due turni.</li><li><b>Pozzo</b> (31) e <b>prigione</b> (52): fermi tre turni, o meno se arriva un altro.</li><li><b>Labirinto</b> (42): si torna alla 39.</li><li><b>Scheletro</b> (58): si ricomincia dalla partenza.</li></ol><h3>L\u2019arrivo</h3><p>Al 63 bisogna arrivare <b>con il numero giusto</b>: i punti che avanzano si contano tornando indietro, e se cos\u00ec si trova un\u2019oca si continua indietro.</p><h3>Caselle occupate</h3><p>Chi arriva dove c\u2019\u00e8 un\u2019altra pedina ne prende il posto, e quella va dov\u2019era lui prima del tiro. Se era ferma, torna libera.</p><p>Nelle varianti puoi togliere lo scambio di posto, giocare al meglio di pi\u00f9 partite, o scegliere che da pozzo e prigione si esca solo quando arriva un altro. Se cos\u00ec restano bloccati tutti, esce chi aspetta da pi\u00f9 tempo.</p>',
     famiglia: '<p>Una <b>famiglia</b> sono le quattro carte dello stesso valore: i quattro re, i quattro due e cos\u00ec via. Vince chi alla fine le raccoglie <b>tutte e dieci</b>.</p><h3>Prima si fanno le famiglie</h3><ol><li>Si danno tutte le carte. Comincia chi ha il <b>quattro di denari</b>.</li><li>Nel tuo turno chiedi a chi vuoi una carta precisa. Devi avere gi\u00e0 in mano una carta della stessa famiglia.</li><li>Se ce l\u2019ha te la d\u00e0, e chiedi ancora. Se <b>sbagli</b>, tocca a lui.</li><li>Se in mano hai solo famiglie intere e gli altri no, <b>passi la mano</b> a chi vuoi.</li></ol><h3>Poi si chiamano, a memoria</h3><p>Quando tutti hanno solo famiglie intere, chi ha finito per ultimo comincia a chiamare le famiglie degli altri. Se indovina chi ce l\u2019ha la prende tutta e continua; se sbaglia, tocca a quello a cui l\u2019ha chiesta.</p><p>Chi resta senza carte \u00e8 fuori. Al tavolo si vede solo l\u2019ultima richiesta: le altre bisogna ricordarsele.</p>',
+    palazzi: '<p>Si gira sul tabellone, si comprano terreni, si costruisce e si riscuotono gli <b>affitti</b>. Vince chi resta in piedi quando gli altri sono falliti. Si parte con 1.500 euro. Le regole sono quelle classiche, senza varianti di casa.</p><h3>Il turno</h3><ol><li>Tiri due dadi e avanzi. Con un <b>doppio</b> tiri ancora; al terzo doppio di fila vai in prigione.</li><li>Se arrivi su un terreno <b>libero</b> puoi comprarlo. Se non lo compri va all\u2019<b>asta</b>, e possono offrire tutti, anche tu.</li><li>Se \u00e8 di un altro paghi l\u2019affitto. Se \u00e8 ipotecato non paghi.</li><li>Ogni volta che passi dal <b>Via</b> ricevi 200 euro.</li></ol><h3>Case e alberghi</h3><p>Con tutti i terreni di un colore l\u2019affitto raddoppia e nel tuo turno puoi costruire. Si costruisce in modo <b>uniforme</b>: la seconda casa solo quando ce n\u2019\u00e8 una su ogni terreno del gruppo. Dopo quattro case c\u2019\u00e8 l\u2019albergo. In banca ci sono 32 case e 12 alberghi: finiti quelli, non si costruisce pi\u00f9. Alla banca si rivendono a met\u00e0 prezzo.</p><h3>Stazioni e societ\u00e0</h3><p>Le stazioni rendono 25, 50, 100 o 200 euro secondo quante ne ha il padrone. Con una societ\u00e0 si pagano 4 volte i punti dei dadi, con tutte e due 10 volte.</p><h3>Prigione</h3><p>Si esce con un <b>doppio</b>, pagando <b>50 euro</b> prima di tirare o con la tessera. Al terzo tentativo senza doppio si paga e si esce. Dalla prigione gli affitti si riscuotono lo stesso. Chi ci arriva coi dadi \u00e8 solo in visita.</p><h3>Ipoteche</h3><p>Un terreno senza case nel gruppo si pu\u00f2 ipotecare a met\u00e0 prezzo. Per riscattarlo si paga la stessa cifra pi\u00f9 il 10%.</p><h3>Scambi</h3><p>Nel tuo turno puoi proporre terreni, soldi e tessere in cambio di quelli degli altri, fino a tre proposte per turno. I gruppi con le case non si scambiano. Chi riceve un terreno ipotecato paga subito il 10%.</p><h3>Fallimento</h3><p>Se non puoi pagare, vendi case, ipoteca o scambia. Se non basta sei fuori: tutto va a chi dovevi pagare. Se dovevi pagare la banca, i tuoi terreni vanno all\u2019asta.</p><p>Se scegli 20 o 30 giri, alla fine vince chi ha pi\u00f9 tra soldi, terreni e case. Tocca una casella per leggerne il contratto.</p>',
     texas: '<p>Il poker che si vede nei tornei: <b>due carte</b> a testa, coperte, e <b>cinque in comune</b> al centro. Vince chi fa il punto migliore con cinque carte scelte fra le sue e quelle in tavola. Si parte da 100 <b>gettoni</b>, che servono solo a tenere il conto e non valgono niente.</p><h3>La mano</h3><ol><li>I due dopo chi ha il mazzo mettono i <b>bui</b>, il piccolo e il grande: si parte da 1 e 2, e crescono ogni cinque mani.</li><li>Ognuno riceve due carte. Primo giro di puntate.</li><li><b>Flop</b>: si girano tre carte comuni. Si punta.</li><li><b>Turn</b>: la quarta carta. Si punta.</li><li><b>River</b>: la quinta. Si punta un\u2019ultima volta, poi si scoprono le carte.</li></ol><p>Quando tocca a te dici <b>parola</b> se nessuno ha puntato, oppure <b>punti</b>, <b>vedi</b>, <b>rilanci</b> o <b>lasci</b>. Un rilancio \u00e8 almeno grande quanto quello prima. Chi resta solo vince senza far vedere le carte. Chi ha messo tutto concorre solo alla parte di piatto che ha coperto.</p><h3>In due</h3><p>Chi ha il mazzo mette il piccolo buio: parla per primo prima del flop, e per ultimo dopo.</p><h3>I punti, dal pi\u00f9 forte</h3><p><b>Scala colore</b> (cinque in fila dello stesso seme; all\u2019asso si chiama scala reale), <b>poker</b>, <b>full</b>, <b>colore</b>, <b>scala</b>, <b>tris</b>, <b>doppia coppia</b>, <b>coppia</b>, <b>carta alta</b>. Qui il full batte il colore, al contrario del poker all\u2019italiana. L\u2019asso vale anche sotto il due. I semi non contano: a pari punto decidono le carte pi\u00f9 alte, e se sono uguali il piatto si divide.</p><p>Vince chi ha pi\u00f9 gettoni dopo le mani scelte, o chi li prende tutti.</p>',
     poker: '<p>Poker all\u2019italiana: cinque carte a testa, un cambio e due giri di puntate. I <b>gettoni</b> servono solo a tenere il conto: si parte da 100 e non valgono niente.</p><h3>Le carte</h3><p>In meno si \u00e8, meno carte si usano: in quattro si va dal sette all\u2019asso, in cinque dal sei, in sei dal cinque, in tre dall\u2019otto, in due dal nove.</p><h3>La mano</h3><ol><li>Ognuno mette l\u2019<b>invito</b> nel piatto. Raddoppia ogni cinque mani.</li><li>Primo giro: si dice <b>parola</b> se nessuno ha puntato, si <b>punta</b>, si <b>vede</b>, si <b>rilancia</b> o si <b>lascia</b>.</li><li>Si cambiano da zero a quattro carte.</li><li>Secondo giro di puntate, poi si scoprono le carte.</li></ol><p>In ogni giro si rilancia al massimo tre volte. Per aprire basta qualsiasi carta. Chi resta solo vince senza farle vedere. Chi ha messo tutto concorre solo alla parte di piatto che ha coperto.</p><h3>I punti, dal pi\u00f9 forte</h3><p><b>Scala reale</b> (cinque in fila dello stesso seme), <b>poker</b>, <b>colore</b>, <b>full</b>, <b>scala</b>, <b>tris</b>, <b>doppia coppia</b>, <b>coppia</b>, <b>carta alta</b>. Il colore batte il full, perch\u00e9 con meno carte \u00e8 pi\u00f9 raro. L\u2019asso vale anche sotto la carta pi\u00f9 bassa. A parit\u00e0 decide il seme: cuori, quadri, fiori, picche.</p><p>Vince chi ha pi\u00f9 gettoni dopo le mani scelte, o chi li prende tutti.</p>',
     blackjack: '<p>Ognuno gioca contro il <b>banco</b>, che sta sempre al computer. I <b>gettoni</b> servono solo a tenere il conto: si parte da 100 e non valgono niente.</p><h3>Quanto valgono le carte</h3><p>Le figure valgono 10, l\u2019asso 1 oppure 11, le altre il loro numero. Si usano due mazzi, rimescolati a ogni mano.</p><h3>La mano</h3><ol><li>Punti da 5 a 50 gettoni e ricevi due carte. Del banco se ne vede una.</li><li>Chiedi <b>carta</b>, oppure <b>stai</b>. Chi supera <b>21</b> ha sballato e perde.</li><li>Con le prime due carte puoi <b>raddoppiare</b>: punti il doppio e ricevi una carta sola.</li><li>Poi il banco pesca fino a 17 e si ferma.</li></ol><p>Chi \u00e8 pi\u00f9 vicino a 21 vince la puntata, a pari punti la riprende. Asso e dieci (o figura) con le prime due carte sono <b>blackjack</b>, pagato una volta e mezza. Non si dividono le coppie.</p><p>Vince la partita chi ha pi\u00f9 gettoni alla fine, banco compreso.</p>',
@@ -5655,6 +5879,178 @@ return schemi;
     frase: function (R) { return (R.chi === TV.io ? 'Hai raccolto' : esc(tvNome(R.chi)) + ' ha raccolto') + (R.carte[R.chi] === 40 ? ' tutte e dieci le famiglie.' : ' pi\u00f9 famiglie di tutti.'); }
   });
 
+  /* ---------- il gioco dei terreni: il tabellone, le pedine, e in mezzo ciò che succede. Niente carte in mano: tutto si vede ---------- */
+  Object.assign(IC, {
+    moka: '<path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>', ombrello: '<path d="M22 12a10.06 10.06 1 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0M12 2v1"/>', bici: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
+    gatto: '<path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M8 14v.5M16 14v.5M11.25 16.25h1.5L12 17l-.75-.75Z"/>', chiave: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>', pizza: '<path d="m12 14-1 1M13.75 18.25l-1.25 1.42M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12M18.8 9.3a1 1 0 0 0 2.1 7.7"/><path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z"/>',
+    treno: '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1M9 15l-1-1M15 15l1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5ZM8 19l-2 3M16 19l2 3"/>', luce: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>', acqua: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+    probabilita: '<path d="M3 9h18v11H3zM3 9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4M12 9v6M10 12h4"/>', tassa: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h8M8 12h8M8 16h5"/>', sosta: '<circle cx="12" cy="12" r="10"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>', sirena: '<path d="M7 18v-6a5 5 0 1 1 10 0v6M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2zM21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.9 4.9l.7.7"/>',
+    via: '<path d="M18 15h-6v4l-7-7 7-7v4h6v6z"/>', sbarre: '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M8 3v18M12 3v18M16 3v18"/>', casetta: '<path d="M4 11 12 4l8 7v9H4z" fill="currentColor"/>', stretta: '<path d="m11 17 2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8"/>'
+  });
+  var COL_GRUPPO = ['#7a4a2b', '#8cc7e6', '#cf4f93', '#e8842a', '#d0342b', '#f0cb2e', '#2f8f4e', '#27489c', '#3a3a3a', '#8b8f94'], COL_PED = ['#c9372a', '#2468b8', '#2f8a45', '#b97708', '#7d3fa8', '#12868d'], ICO_PED = ['moka', 'ombrello', 'bici', 'gatto', 'chiave', 'pizza'], ICO_CASELLA = { v: 'via', p: 'probabilita', x: 'tassa', s: 'treno', g: 'sbarre', f: 'sosta', w: 'sirena' };
+  function eu(n) { return meno(n).toString().replace(/\B(?=(\d{3})+$)/g, '.') + '\u00a0\u20ac'; }
+  function pedina(p, cls) { return '<span class="ped ' + (cls || '') + '" style="--pc:' + COL_PED[p] + '">' + ic(ICO_PED[p], 14) + '</span>'; }
+  function casNome(c) { return TV.D.nomi[c]; }
+  function casIcona(c) { var q = TV.D.caselle[c]; return q.t === 'u' ? (c === 12 ? 'luce' : 'acqua') : ICO_CASELLA[q.t]; }
+  function casCol(c) { var g = TV.D.caselle[c].g; return g < 0 ? '#1b223a' : COL_GRUPPO[g]; }
+  function casetteHtml(n) { return n === 5 ? '<i class="alb"></i>' : new Array(n + 1).join('<i class="cas"></i>'); }
+  function casetteTesto(n) { return n === 5 ? 'un albergo' : n === 1 ? 'una casa' : n + ' case'; }
+  /* due parole su una casella: di chi è e quanto si paga adesso */
+  function casStato(c) {
+    var V = TV.V, D = TV.D, q = D.caselle[c], p = V.pr[c], n, t = { v: 'Chi passa di qui riceve 200\u00a0\u20ac', p: 'Si pesca una carta', i: 'Si pesca una carta', g: 'Se ci arrivi coi dadi sei solo in visita', f: V.opz.posteggio ? (V.piatto ? 'Chi si ferma qui prende ' + eu(V.piatto) : 'Tasse e multe finiscono qui') : 'Qui non succede niente', w: 'Si va dritti in prigione', x: 'Si pagano ' + eu(q.z) }[q.t]; if (t) return t;
+    if (p < 0) return 'Libero, costa <b>' + eu(q.z) + '</b>'; t = p === TV.io ? '<b>Tuo</b>' : 'Di <b>' + esc(tvNome(p)) + '</b>'; if (V.ip[c]) return t + ', ipotecato: non si paga'; if (q.t === 'u') { n = D.gruppi[9].every(function (x) { return V.pr[x] === p; }); return t + ', si paga ' + (n ? '10' : '4') + ' volte i dadi'; } return t + (V.ca[c] ? ', ' + casetteTesto(V.ca[c]) : '') + ', affitto <b>' + eu(D.affitto(V, c, 7)) + '</b>';
+  }
+  function attoTabella(c) {
+    var V = TV.V, D = TV.D, q = D.caselle[c], p = V.pr[c], ora = -1, r; if (q.g < 0) return ''; if (q.t === 't') { r = [['Terreno', q.a[0]], ['Gruppo intero', q.a[0] * 2], ['1 casa', q.a[1]], ['2 case', q.a[2]], ['3 case', q.a[3]], ['4 case', q.a[4]], ['Albergo', q.a[5]]]; if (p >= 0) ora = V.ca[c] ? V.ca[c] + 1 : D.tutto(V, q.g, p) ? 1 : 0; r.push(['Una casa costa', q.k]); }
+    else if (q.t === 's') { r = [['1 stazione', 25], ['2 stazioni', 50], ['3 stazioni', 100], ['4 stazioni', 200]]; if (p >= 0) ora = D.gruppi[8].filter(function (x) { return V.pr[x] === p; }).length - 1; } else return '<p class="attoN">Si pagano 4 volte i punti dei dadi. Chi ha tutte e due le societ\u00e0 ne prende 10 volte.</p>';
+    return '<ul class="attoT">' + r.map(function (x, i) { return '<li' + (i === ora && !V.ip[c] ? ' class="ora"' : '') + '><span>' + x[0] + '</span><b>' + eu(x[1]) + '</b></li>'; }).join('') + '</ul>';
+  }
+  function attoHtml(c, tab) { return '<div class="atto" style="--g:' + casCol(c) + '"><h4' + (TV.D.caselle[c].g === 1 || TV.D.caselle[c].g === 5 ? ' class="chiaro"' : '') + '>' + casNome(c) + '</h4><p>' + casStato(c) + '</p>' + (tab ? attoTabella(c) : '') + '</div>'; }
+  /* ciò che uno dà in uno scambio, in etichette */
+  function scambioLista(l, x, e) { var h = l.map(function (c) { return '<li><i style="background:' + casCol(c) + '"></i>' + casNome(c) + (TV.V.ip[c] ? ' <em>ipotecato</em>' : '') + '</li>'; }).join(''); if (x > 0) h += '<li><b>' + eu(x) + '</b></li>'; if (e) h += '<li>' + (e > 1 ? '2 tessere' : 'Tessera') + ' per uscire di prigione</li>'; return '<ul>' + (h || '<li>Niente</li>') + '</ul>'; }
+  function scambioHtml(S, esito) { return '<div class="cambio"><div><b>' + (S.p === TV.io ? 'Tu dai' : esc(tvNome(S.p)) + ' d\u00e0') + '</b>' + scambioLista(S.c, S.x, S.e) + '</div><div><b>' + (S.q === TV.io ? 'Tu dai' : esc(tvNome(S.q)) + ' d\u00e0') + '</b>' + scambioLista(S.v, -S.x, S.w) + '</div>' + (esito ? '<strong class="timbro' + (esito > 0 ? ' si' : '') + '">' + (esito > 0 ? 'Affare fatto' : 'Rifiutato') + '</strong>' : '') + '</div>'; }
+
+  FAM.palazzi = Object.assign({}, CENTRO, {
+    due: false, posaOpp: function () { return { x: 0, y: 0, r: 0, s: .1, f: 180, l: 0 }; },
+    finta: function (c) { var q = CT.giochi.palazzi.caselle[c]; return '<span class="card"><span class="attoC" style="--g:' + COL_GRUPPO[q.g] + '"><i></i>' + ic('casetta', 24) + '<b>' + q.z + '</b></span></span>'; },
+    conto: function () { return 'Tu ' + eu(TV.V.punti[TV.io]).slice(0, -2); }, testa: function () { var V = TV.V; return 'Giro ' + V.giro + (V.opz.giri ? ' di ' + V.opz.giri : ''); },
+    classe: function (p) { var V = TV.V; return p === V.vince ? 1e9 : V.fuori[p] ? -V.fuori[p] : V.punti[p]; }, esito: function (p) { return TV.V.fuori[p] ? 'fallito' : eu(TV.V.punti[p]); },
+    geo: function (L) {
+      var W = L.W, H = L.H, n = TV.V.n - 1, voc = voceQui() ? 70 : 0, y, r, q, x0, w; if (L.land) {
+        L.S = Math.min(H - 10, W * .56); L.bx = 6; L.by = (H - L.S) / 2; x0 = L.S + 16; w = W - x0 - 10; for (r = 1; r <= n; r++) { q = L.posti[r]; q.solo = false; q.m = clamp(H * .11, 28, 44); q.w = n === 1 ? W * .4 : w / n - 4; q.x = x0 + (n - r + .5) * w / n; q.y = 4; q.lw = q.w; } y = 4 + clamp(H * .11, 28, 44) + 46; L.miaR = { x: x0, y: y, w: w, h: 42 }; L.rail = { x: x0, y: y + 48, w: w - voc, h: H - y - 56 }; L.ultima = 0;
+      } else {
+        y = n === 1 ? 62 : L.posti[1].m + 50 + (n > 2 ? 8 : 0); r = 96; L.S = Math.min(W - 8, H - y - r - 44 - 18); L.bx = (W - L.S) / 2; L.by = y + Math.max(0, (H - y - r - 44 - 18 - L.S) / 2); q = L.by + L.S + 7; L.miaR = { x: Math.max(10, L.bx), y: q, w: Math.min(W - 20, L.S), h: 44 }; L.rail = { x: 10, y: Math.max(q + 50, H - r - 6), w: W - 20 - voc, h: r }; if (H - q - 50 > r + 24) L.rail.y = q + 56 + (H - q - 50 - r - 24) / 3;
+      }
+      L.dado = clamp(L.S * .1, 26, 60); L.table.cx = L.bx + L.S / 2; L.table.cy = L.by + L.S / 2; L.table.y = L.by + L.S * .16; L.deck = { cx: L.table.cx, cy: L.table.cy, w: 40 }; L.hand = { x: 0, y: L.miaR.y, w: L.miaR.w, h: 0, cx: L.miaR.x + L.miaR.w / 2, cy: L.miaR.y };
+    },
+    /* rettangolo di una casella dentro il tabellone: i è il posto nel giro, dalla Partenza in basso a destra */
+    dove: function (i) { var S = ST.L.S, u = S / 12.1, k = u * 1.55, l = Math.floor(i / 10), j = i % 10; if (!j) return { x: l === 0 || l === 3 ? S - k : 0, y: l < 2 ? S - k : 0, w: k, h: k, l: 4 }; return l === 0 ? { x: S - k - j * u, y: S - k, w: u, h: k, l: 0 } : l === 1 ? { x: 0, y: S - k - j * u, w: k, h: u, l: 1 } : l === 2 ? { x: k + (j - 1) * u, y: 0, w: u, h: k, l: 2 } : { x: S - k, y: k + (j - 1) * u, w: k, h: u, l: 3 }; },
+    _pos: function (p) { return TV.ped && TV.ped[p] != null ? TV.ped[p] : TV.V.pos[p]; },
+    /* centro di una pedina: chi è sulla stessa casella si mette in fila accanto agli altri */
+    postoPed: function (p) {
+      var V = TV.V, me = this, c = me._pos(p), d = me.dove(c), qui = [], i, k, u = ST.L.S / 12.1, s = u * .6, vert = d.l === 1 || d.l === 3, a, b, dentro = c === 10 && V.prig[p]; V.pos.forEach(function (_, q) { if (!V.fuori[q] && me._pos(q) === c && !!(c === 10 && V.prig[q]) === !!dentro) qui.push(q); }); i = qui.indexOf(p); k = qui.length;
+      if (c === 10) { if (dentro) return { x: d.x + d.w * (.64 + (i % 2 ? .2 : -.08) * (k > 1 ? 1 : 0)), y: d.y + d.h * (.34 + (i > 1 ? .22 : 0)) }; return i % 2 ? { x: d.x + d.w * (.3 + .24 * (i >> 1)), y: d.y + d.h * .86 } : { x: d.x + d.w * .14, y: d.y + d.h * (.72 - .26 * (i >> 1)) }; }
+      a = k > 1 ? (i % 2 ? .5 : -.5) : 0; b = k > 2 ? (i >> 1) - (Math.ceil(k / 2) - 1) / 2 : 0; if (d.l === 4) return { x: d.x + d.w / 2 + a * s * .95, y: d.y + d.h / 2 + b * s * .8 }; i = d.x + d.w / 2; k = d.y + d.h / 2; if (d.l === 0) k += u * .22; if (d.l === 1) i -= u * .22; if (d.l === 2) k -= u * .22; if (d.l === 3) i += u * .22; return vert ? { x: i + b * s * .72 * 1, y: k + a * s * .7 } : { x: i + a * s * .7, y: k + b * s * .72 };
+    },
+    costruisci: function () {
+      var e = document.createElement('div'), h = '<div class="mezzo"><div class="dadi"></div><div class="fatto"></div></div>', i; e.className = 'plancia'; for (i = 0; i < 40; i++) h += '<span class="cs" data-pila="c' + i + '" role="button" aria-label="' + TV.D.nomi[i] + '"></span>'; for (i = 0; i < TV.V.n; i++) h += pedina(i, 'gira'); e.innerHTML = h; ST.el.appendChild(e); i = document.createElement('button'); i.type = 'button'; i.className = 'miaR'; i.dataset.act = 'tv-mie'; ST.el.appendChild(i); return TV.pl = { e: e, cs: $$('.cs', e), pd: $$('.gira', e), mz: $('.mezzo', e), dd: $('.dadi', e), ft: $('.fatto', e), mia: i };
+    },
+    pile: function () {
+      var V = TV.V, L = ST.L, D = TV.D, me = this, X = TV.pl, u = L.S / 12.1, i; if (!X || !X.e.isConnected) { X = me.costruisci(); X.S = 0; } i = $('#tv'); i.style.setProperty('--hh', '10px'); i.classList.toggle('tanti', V.n > 4 && !L.land && L.W < 560);
+      if (X.S !== L.S || X.bx !== L.bx || X.by !== L.by) {
+        X.S = L.S; X.bx = L.bx; X.by = L.by; X.e.style.cssText = 'left:' + L.bx + 'px;top:' + L.by + 'px;width:' + L.S + 'px;height:' + L.S + 'px;--u:' + u.toFixed(2) + 'px;--d:' + L.dado.toFixed(0) + 'px'; X.cs.forEach(function (e, c) { var d = me.dove(c); e.style.cssText = 'left:' + d.x.toFixed(2) + 'px;top:' + d.y.toFixed(2) + 'px;width:' + d.w.toFixed(2) + 'px;height:' + d.h.toFixed(2) + 'px;--g:' + casCol(c); e._l = d.l; }); d_mezzo(X.mz, u);
+      }
+      function d_mezzo(e, u) { var k = u * 1.55 + 3; e.style.cssText = 'inset:' + k.toFixed(1) + 'px'; }
+      X.cs.forEach(function (e, c) {
+        var q = D.caselle[c], p = V.pr[c], sel = V.asta && V.asta.c === c || V.compra === c || TV.fuoco === c && !V.asta, cl = 'cs l' + e._l + ' t-' + q.t + (V.ip[c] ? ' ipo' : '') + (sel ? ' qui' : '') + (u > 54 ? ' ampia' : ''), h = ''; if (e.className !== cl) e.className = cl;
+        if (q.t === 't') h += '<span class="fa">' + casetteHtml(V.ca[c]) + '</span>'; h += '<span class="co">' + (q.t === 'i' ? '<b class="pu">?</b>' : q.t === 't' ? '' : ic(casIcona(c), 18)) + (u > 54 ? '<small>' + D.nomi[c] + '</small>' : '') + (q.z ? '<b>' + (V.ip[c] ? 'ip.' : q.z) + '</b>' : '') + '</span>'; if (p >= 0) h += '<span class="pa" style="background:' + COL_PED[p] + '"></span>'; put(e, h);
+      });
+      X.pd.forEach(function (e, p) { var q = me.postoPed(p); e.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px)'; e.classList.toggle('via', !!V.fuori[p]); e.classList.toggle('sua', V.di === p && V.fase === 'gioco'); });
+      if (!X.gira) put(X.dd, V.dadi[0] ? dado(V.dadi[0]) + dado(V.dadi[1]) : ''); put(X.ft, me.mezzo());
+      X.mia.style.cssText = 'left:' + L.miaR.x + 'px;top:' + L.miaR.y + 'px;width:' + L.miaR.w + 'px;height:' + L.miaR.h + 'px'; put(X.mia, V.fuori[TV.io] ? '<span>Hai fallito: guardi gli altri</span>' + ic('chevron-right', 18) : pedina(TV.io) + '<b>' + eu(V.fase === 'partita' && V.ris ? V.ris.soldi[TV.io] : V.punti[TV.io]) + '</b><span class="mieG">' + me.gruppetti(TV.io) + '</span>' + ic('chevron-right', 18));
+      if (TV.foglio) { if (TV.foglio.d.isConnected && !TV.foglio.d._shut) { if (!S.busy) TV.foglio.rifa(); } else TV.foglio = null; }
+    },
+    /* i miei terreni in piccolo, gruppo per gruppo */
+    gruppetti: function (p) { var V = TV.V, D = TV.D; return D.gruppi.map(function (L, g) { return L.some(function (c) { return V.pr[c] === p; }) ? '<i>' + L.map(function (c) { return '<u style="' + (V.pr[c] === p ? 'background:' + COL_GRUPPO[g] : '') + '"></u>'; }).join('') + '</i>' : ''; }).join('') || '<small>Ancora nessun terreno</small>'; },
+    /* ciò che si legge in mezzo al tabellone */
+    mezzo: function () {
+      var V = TV.V, D = TV.D, A = V.asta, x; if (TV.daDare) return '<div class="insegna"><b>' + D.nome + '</b></div>';
+      if (V.prop || TV.cambio) return '<h3>' + ic('stretta', 18) + 'Scambio</h3>' + scambioHtml(V.prop || TV.cambio.S, V.prop ? 0 : TV.cambio.si ? 1 : -1);
+      if (A) return '<h3>All\u2019asta</h3>' + attoHtml(A.c) + '<div class="astaP"><b>' + (A.pt ? eu(A.pt) : 'Si parte da ' + eu(10)) + '</b>' + (A.chi >= 0 ? '<span>' + (A.chi === TV.io ? 'Sei in testa tu' : 'In testa ' + esc(tvNome(A.chi))) + '</span>' : '') + '</div><div class="astaG">' + V.nomi.map(function (_, p) { return V.fuori[p] ? '' : '<span class="' + (A.d[p] ? '' : 'no') + (A.chi === p ? ' su' : '') + '">' + pedina(p) + '</span>'; }).join('') + '</div>';
+      if (TV.carta) { x = D.mazzi[TV.carta.m][TV.carta.i]; return '<div class="pesca m' + TV.carta.m + '"><h4>' + (TV.carta.m ? 'Probabilit\u00e0' : 'Imprevisti') + '</h4><p>' + x.d + (x.piu ? ' <b>' + eu(Math.abs(x.piu)) + '</b>' : '') + '.</p></div>'; }
+      x = V.compra >= 0 ? V.compra : TV.fuoco; return x == null ? '<div class="insegna"><b>' + D.nome + '</b></div>' : attoHtml(x, D.caselle[x].g >= 0 && (V.compra >= 0 || ST.L.S > 330));
+    },
+    nota: function (p) { var V = TV.V; return pedina(p) + (V.fuori[p] ? '<small>fallito</small>' : '<i>' + eu(V.fase === 'partita' && V.ris ? V.ris.soldi[p] : V.punti[p]) + '</i>' + (V.prig[p] ? '<u>in prigione</u>' : '')); },
+    stato: function (mio) {
+      var V = TV.V, D = TV.D, P = V.passo, io = TV.io, chi = '<b>' + esc(tvNome(V.turno)) + '</b>', c = V.compra; if (V.fase !== 'gioco') return 'Partita finita'; if (!mio) return P === 'asta' ? 'Offre ' + chi : P === 'scambio' ? chi + ' ci pensa' : P === 'debito' ? chi + ' cerca i soldi per pagare' : 'Tocca a ' + chi;
+      if (P === 'tira') return V.prig[io] ? 'Sei in prigione, tentativo ' + V.prig[io] + ' di 3<small class="tip">Esci con un doppio, pagando 50\u00a0\u20ac' + (V.esci.indexOf(io) >= 0 ? ' o con la tessera' : '') + '</small>' : V.dp ? 'Doppio: tiri ancora' : 'Tocca a te';
+      if (P === 'compra') return 'Compri <b>' + casNome(c) + '</b> per ' + eu(D.caselle[c].z) + '?' + (V.punti[io] < D.caselle[c].z ? '<small class="tip">Ti mancano ' + eu(D.caselle[c].z - V.punti[io]) + ': puoi ipotecare qualcosa</small>' : ''); if (P === 'asta') return 'Asta per <b>' + casNome(V.asta.c) + '</b>: quanto offri?';
+      if (P === 'debito') return 'Devi pagare <b>' + eu(V.deb[0].x) + '</b>' + (V.deb[0].a >= 0 ? ' a ' + esc(tvNome(V.deb[0].a)) : '') + '<small class="tip">' + (D.liquido(V, io) < V.deb[0].x ? 'Anche vendendo tutto non ci arrivi' : 'Ti mancano ' + eu(V.deb[0].x - V.punti[io]) + ': ipoteca, vendi o scambia') + '</small>'; if (P === 'scambio') return '<b>' + esc(tvNome(V.prop.p)) + '</b> ti propone uno scambio'; return D.di(V, io).some(function (c) { return D.puoCasa(V, io, c); }) ? 'Puoi costruire, oppure finire il turno' : 'Hai finito?';
+    },
+    azioni: function (mio) {
+      var V = TV.V, D = TV.D, P = V.passo, io = TV.io, h = '', m, x; if (V.fuori[io] && TV.G && !TV.rete && V.fase === 'gioco') return bott('tv-salta', 'Vai alla fine', 'playBtn'); if (!mio) return ''; function gest(oro) { return bott('tv-mie', 'Terreni', oro ? 'gold' : ''); } function cambio() { return V.fatte > 2 ? '' : bott('tv-scambia', 'Scambia', ''); }
+      if (P === 'tira') { if (V.prig[io]) return bott('tv-tira', 'Prova il doppio', 'gold') + (V.punti[io] >= 50 ? bott('tv-paga', 'Paga ' + eu(50), '') : '') + (V.esci.indexOf(io) >= 0 ? bott('tv-tessera', 'Tessera', '') : '') + bulbo(); return bott('tv-tira', 'Tira i dadi', 'gold') + gest() + cambio(); }
+      if (P === 'compra') return bott('tv-compra', 'Compra', 'gold', V.punti[io] < D.caselle[V.compra].z ? ' disabled' : '') + bott('tv-asta', 'All\u2019asta', '') + gest() + bulbo();
+      if (P === 'asta') { m = V.asta.pt; [10, 50, 100].forEach(function (y) { x = m + y; if (x <= V.punti[io]) h += bott('tv-offre', eu(x), 'segno num', ' data-x="' + x + '"'); }); if (!h) h = bott('tv-offre', eu(V.punti[io]), 'segno num', ' data-x="' + V.punti[io] + '"'); return bott('tv-lascia', 'Lascio', 'segno num') + h + bulbo(); }
+      if (P === 'scambio') return bott('tv-rifiuta', 'No, grazie', '') + bott('tv-accetta', 'Accetto', 'gold') + bulbo(); if (P === 'debito') return (D.liquido(V, io) < V.deb[0].x ? bott('tv-fallisci', 'Fallimento', 'accusa') : '') + gest(true) + cambio() + bulbo(); return bott('tv-passa', 'Fine turno', 'gold') + gest() + cambio() + bulbo();
+    },
+    ultima: function () { return ''; }, tocca: function () { },
+    pilaTocca: function (n) { if (/^c\d+$/.test(n)) this.scheda(+n.slice(1)); },
+    act: function (a, b) {
+      if (a === 'tv-mie') { this.terreni(TV.io); return; } if (!tvMio()) return; if (a === 'tv-scambia') { this.scambio(); return; } if (a === 'tv-offre') { tvMossa({ t: 'offre', x: +b.dataset.x }); return; } if (a === 'tv-fallisci' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Conferma: hai perso'; return; }
+      a = a.slice(3); if (['tira', 'paga', 'tessera', 'compra', 'asta', 'lascia', 'accetta', 'rifiuta', 'fallisci', 'passa'].indexOf(a) >= 0) tvMossa({ t: a });
+    },
+    consiglioTesto: function (a) { var V = TV.V, D = TV.D, n = {}; if (a.t === 'casa') { (a.l || [a.c]).forEach(function (c) { n[c] = (n[c] || 0) + 1; }); return 'Costruisci: ' + elenca(Object.keys(n).map(function (c) { return n[c] === 1 && V.ca[c] === 4 ? 'un albergo in ' + casNome(c) : (n[c] === 1 ? 'una casa' : n[c] + ' case') + ' in ' + casNome(c); })); } if (a.t === 'offre') return 'Offri ' + eu(a.x); if (a.t === 'ipoteca') return 'Ipoteca ' + casNome(a.c); if (a.t === 'vendi') return 'Vendi una casa in ' + casNome(a.c); if (a.t === 'riscatta') return 'Togli l\u2019ipoteca a ' + casNome(a.c); if (a.t === 'scambio') return 'Proponi a ' + esc(tvNome(a.q)) + ' uno scambio per avere ' + elenca(a.v.map(casNome)); if (a.t === 'accetta') return 'Accetta, ti conviene'; if (a.t === 'rifiuta') return 'Rifiuta: ci guadagna di pi\u00f9 l\u2019altro';
+      return { tira: 'Tira i dadi', paga: 'Paga ed esci: ci sono ancora terreni da comprare', tessera: 'Usa la tessera ed esci', compra: 'Compralo', asta: 'Lascialo all\u2019asta: tieni i soldi per gli affitti', lascia: 'Lascia perdere, costa gi\u00e0 abbastanza', passa: 'Finisci il turno, i soldi ti servono', fallisci: 'Non c\u2019\u00e8 pi\u00f9 niente da fare' }[a.t] || ''; },
+    mostraConsiglio: function (R) { beep('tick'); toast(this.consiglioTesto(R.a) + '.', 4600); },
+
+    /* --- finestre --- */
+    apriFoglio: function (titolo, corpo, clic, cls) { var d = dialog({ title: titolo, body: '<div class="fogT">' + corpo() + '</div>', cls: cls || '', onClick: function (e, dd, close) { clic(e, close); } }), F = TV.foglio = { d: d, rifa: function () { put($('.fogT', d), corpo()); } }; return F; },
+    /* i bottoni di un terreno mio: costruire, vendere, ipotecare, riscattare */
+    lavori: function (c) {
+      var V = TV.V, D = TV.D, io = TV.io, q = D.caselle[c], h = '', ok = tvMio() && V.passo !== 'scambio'; if (V.pr[c] !== io) return ''; function b(t, n, si) { return '<button type="button" class="mini2" data-f="' + t + '" data-c="' + c + '"' + (ok && si ? '' : ' disabled') + '>' + n + '</button>'; }
+      if (q.t === 't' && D.tutto(V, q.g, io) && !V.ip[c]) { if (V.ca[c] < 5) h += b('casa', V.ca[c] === 4 ? '+ albergo' : '+ casa', D.puoCasa(V, io, c)); if (V.ca[c]) h += b('vendi', '\u2212 ' + (V.ca[c] === 5 ? 'albergo' : 'casa'), D.puoVendi(V, io, c)); } if (V.ip[c]) h += b('riscatta', 'Riscatta ' + eu(D.riscatto(c)), D.puoRiscatta(V, io, c)); else if (!D.edificato(V, q.g)) h += b('ipoteca', 'Ipoteca +' + eu(q.z / 2), D.puoIpoteca(V, io, c)); return h;
+    },
+    clicLavori: function (e) { var b = e.target.closest('[data-f]'); if (!b || b.disabled || !tvMio()) return false; tvMossa({ t: b.dataset.f, c: +b.dataset.c }); return true; },
+    scheda: function (c) { var me = this, q = TV.D.caselle[c]; me.apriFoglio(casNome(c), function () { var h = attoHtml(c, true).replace(/<h4.*?<\/h4>/, '<h4 class="striscia"></h4>'), l = me.lavori(c); if (q.g >= 0) h += '<p class="fine">Prezzo ' + eu(q.z) + ', ipoteca ' + eu(q.z / 2) + '.</p>'; return h + (l ? '<div class="lavori">' + l + '</div>' : ''); }, function (e) { me.clicLavori(e); }); },
+    terreni: function (chi) {
+      var me = this; me.apriFoglio('Terreni', function () {
+        var V = TV.V, D = TV.D, l = [], B = D.inBanca(V), h = '<div class="chiT">' + V.nomi.map(function (_, p) { return '<button type="button" data-p="' + p + '" aria-pressed="' + (p === chi) + '">' + pedina(p) + esc(tvNome(p)) + '</button>'; }).join('') + '</div>'; D.gruppi.forEach(function (L) { L.forEach(function (c) { if (V.pr[c] === chi) l.push(c); }); });
+        h += '<p class="soldiT">' + (V.fuori[chi] ? 'Fallito' : '<b>' + eu(V.fase === 'partita' && V.ris ? V.ris.soldi[chi] : V.punti[chi]) + '</b> in tasca, ' + eu(V.fase === 'partita' ? V.punti[chi] : D.patrimonio(V, chi)) + ' in tutto' + (V.esci.indexOf(chi) >= 0 ? ', tessera per uscire di prigione' : '')) + '</p>'; if (!l.length) h += '<p class="fine">Nessun terreno.</p>'; else h += '<ul class="terr">' + l.map(function (c) { var k = me.lavori(c); return '<li' + (V.ip[c] ? ' class="ipo"' : '') + '><i style="background:' + casCol(c) + '"></i><div><b>' + casNome(c) + '</b><small>' + (V.ip[c] ? 'ipotecato' : D.caselle[c].t === 'u' ? 'dadi per ' + (D.tutto(V, 9, chi) ? 10 : 4) : (V.ca[c] ? casetteTesto(V.ca[c]) + ', ' : '') + 'affitto ' + eu(D.affitto(V, c, 7))) + '</small></div>' + (k ? '<span>' + k + '</span>' : '') + '</li>'; }).join('') + '</ul>';
+        return h + '<p class="fine">In banca restano ' + B.case + ' case e ' + B.alberghi + ' alberghi. Si costruisce nel proprio turno, avendo tutto il gruppo, un piano per volta su tutti i terreni.</p>';
+      }, function (e) { var b = e.target.closest('[data-p]'); if (b) { chi = +b.dataset.p; beep('tick'); TV.foglio.rifa(); } else me.clicLavori(e); }, 'larga');
+    },
+    scambio: function () {
+      var me = this, V0 = TV.V, D = TV.D, io = TV.io, q = D.vivi(V0).filter(function (p) { return p !== io; })[0], do_ = {}, vo = {}, x = 0, e1 = 0, e2 = 0; function lista(p, o, k, t) { var V = TV.V, l = []; D.gruppi.forEach(function (L) { L.forEach(function (c) { if (D.puoCedere(V, p, c)) l.push(c); }); }); return '<div><b>' + (p === io ? 'Tu dai' : esc(tvNome(p)) + ' d\u00e0') + '</b>' + l.map(function (c) { return '<button type="button" data-k="' + k + '" data-c="' + c + '" aria-pressed="' + !!o[c] + '"><i style="background:' + casCol(c) + '"></i>' + casNome(c) + (V.ip[c] ? ' <em>ip.</em>' : '') + '</button>'; }).join('') + (V.esci.indexOf(p) >= 0 ? '<button type="button" data-k="' + k + 't" aria-pressed="' + !!t + '">Tessera prigione</button>' : '') + (l.length ? '' : '<small>Nessun terreno da scambiare</small>') + '</div>'; }
+      function num(o) { return Object.keys(o).filter(function (c) { return o[c]; }).map(Number); } function mossa() { return { t: 'scambio', q: q, c: num(do_), v: num(vo), x: x, e: e1, w: e2 }; }
+      var F = me.apriFoglio('Proponi uno scambio', function () {
+        var V = TV.V, no = D.controllaScambio(V, io, mossa()); return '<div class="chiT">' + D.vivi(V).filter(function (p) { return p !== io; }).map(function (p) { return '<button type="button" data-p="' + p + '" aria-pressed="' + (p === q) + '">' + pedina(p) + esc(tvNome(p)) + '</button>'; }).join('') + '</div><div class="cambioS">' + lista(io, do_, 'd', e1) + lista(q, vo, 'v', e2) + '</div><div class="soldiS"><button type="button" class="mini2" data-x="-100">\u2212100</button><button type="button" class="mini2" data-x="-10">\u221210</button><b>' + (x > 0 ? 'Dai ' + eu(x) : x < 0 ? 'Chiedi ' + eu(-x) : 'Senza soldi') + '</b><button type="button" class="mini2" data-x="10">+10</button><button type="button" class="mini2" data-x="100">+100</button></div><p class="fine">Tu hai ' + eu(V.punti[io]) + ', ' + esc(tvNome(q)) + ' ' + eu(V.punti[q]) + '. I gruppi con le case non si scambiano. Chi riceve un terreno ipotecato paga subito il 10% alla banca.</p><button type="button" class="btn gold" data-a="manda"' + (no || !tvMio() ? ' disabled' : '') + '>Proponi</button>';
+      }, function (e, close) {
+        var b = e.target.closest('button'); if (!b) return; if (b.dataset.p != null) { q = +b.dataset.p; vo = {}; x = 0; e2 = 0; } else if (b.dataset.k === 'd') do_[b.dataset.c] = !do_[b.dataset.c]; else if (b.dataset.k === 'v') vo[b.dataset.c] = !vo[b.dataset.c]; else if (b.dataset.k === 'dt') e1 = 1 - e1; else if (b.dataset.k === 'vt') e2 = 1 - e2; else if (b.dataset.x) x = clamp(x + +b.dataset.x, -Math.floor(TV.V.punti[q]), Math.floor(TV.V.punti[io])); else if (b.dataset.a === 'manda' && !b.disabled) { b = mossa(); close(); if (tvMio()) tvMossa(b); return; } else return; beep('tick'); F.rifa();
+      }, 'larga');
+    },
+
+    /* --- ciò che succede, un pezzo per volta --- */
+    entra: async function () { var X, r = S.run; tvPile(); X = TV.pl; if (reduce.matches || !X.e.animate) return; X.e.animate([{ transform: 'scale(.72) rotate(-5deg)', opacity: 0 }, { transform: 'scale(1.03) rotate(.6deg)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' }); beep('slide'); beep('stamp', 330); await later(760); if (r !== S.run) return; beep('tick'); },
+    puntoDi: function (p) { var L = ST.L, r = tvRel(p), q = r ? L.posti[r] : null; return !q ? { x: L.miaR.x + 90, y: L.miaR.y - 4 } : q.solo ? { x: 110, y: 52 } : { x: q.x, y: q.y + q.m + 26 }; },
+    volaSoldi: function (p, x) { var q = FAM.palazzi.puntoDi(p), e = fx('soldiF ' + (x > 0 ? 'piu' : 'giu'), (x > 0 ? '+' : '\u2212') + eu(Math.abs(x)), 'left:' + clamp(q.x, 46, ST.L.W - 46).toFixed(0) + 'px;top:' + q.y.toFixed(0) + 'px'); fxRun(e, [{ transform: 'translate(-50%,8px) scale(.7)', opacity: 0 }, { transform: 'translate(-50%,-4px) scale(1.06)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-8px)', opacity: 1, offset: .75 }, { transform: 'translate(-50%,-24px)', opacity: 0 }], { duration: 1500, easing: 'ease-out' }); },
+    scritta: function (t, cls) { callout(t, ST.L.table.cx, ST.L.by + ST.L.S * .26, cls || 'wide'); },
+    ev: {
+      dadi: async function (e) {
+        var X = TV.pl, V = TV.V, r = S.run, i; TV.cambio = null; if (!e.solo) { TV.carta = null; TV.fuoco = null; } X.gira = true; tvPile(); X.dd.classList.add('gira'); for (i = 0; i < 5; i++) { put(X.dd, dado(1 + Math.floor(Math.random() * 6)) + dado(1 + Math.floor(Math.random() * 6))); beep('tick'); await later(75); if (r !== S.run) return; } V.dadi = e.d; X.gira = false; X.dd.classList.remove('gira'); tvPile(); beep('slap'); if (e.p === TV.io) buzz(12); await later(e.d[0] === e.d[1] ? 520 : 330);
+      },
+      muovi: async function (e) {
+        var V = TV.V, me = FAM.palazzi, r = S.run, n = Math.abs(e.n), i, s = e.n < 0 ? -1 : 1, ms = n > 12 ? 62 : 118; TV.ped = V.pos.slice(); for (i = 1; i <= n; i++) { TV.ped[e.p] = (e.da + s * i + 40) % 40; me.ferma(ms); tvPile(); beep('tick'); await later(ms); if (r !== S.run) return; if (TV.ped[e.p] === 0 && s > 0) { V.punti[e.p] += 200; me.volaSoldi(e.p, 200); beep('coin'); tvHud(); } } V.pos[e.p] = TV.ped[e.p]; TV.ped = null; tvPile();
+      },
+      arriva: async function (e) { TV.carta = null; TV.fuoco = e.c; tvPile(); await later(e.p === TV.io ? 260 : 420); },
+      carta: async function (e) { TV.carta = e; beep('flip'); tvPile(); await later(e.p === TV.io ? 2300 : 1900); },
+      soldi: async function (e) {
+        var V = TV.V, me = FAM.palazzi; if (e.m === 'via') return; if (e.da >= 0) { V.punti[e.da] -= e.x; me.volaSoldi(e.da, -e.x); } else if (e.m === 'posteggio') V.piatto = 0; if (e.a >= 0) { V.punti[e.a] += e.x; me.volaSoldi(e.a, e.x); } else if (V.opz.posteggio && e.m !== 'interesse') V.piatto += e.x; beep(e.a === TV.io ? 'coin' : e.da === TV.io ? 'slide' : 'card'); if (e.da === TV.io && e.x > 200) buzz([20, 30, 20]); if (e.a >= 0 && e.x >= 150 && e.da >= 0) { detto(e.a, 'bene', .3); detto(e.da, 'male', .3); } tvPile(); tvHud(); await later(e.m === 'carta' ? 260 : e.a === TV.io || e.da === TV.io ? 800 : 620);
+      },
+      compra: async function (e) { var V = TV.V, me = FAM.palazzi; V.pr[e.c] = e.p; V.compra = -1; TV.fuoco = e.c; V.punti[e.p] -= e.x; me.volaSoldi(e.p, -e.x); beep('stamp'); me.scritta(e.p === TV.io ? '\u00c8 tuo!' : '<b>' + esc(tvNome(e.p)) + '</b> compra ' + casNome(e.c), e.p === TV.io ? 'gem' : ''); tvPile(); tvHud(); await later(e.p === TV.io ? 520 : 780); },
+      asta: async function (e) { var V = TV.V; V.compra = -1; V.asta = { c: e.c, pt: 0, chi: -1, d: V.fuori.map(function (x) { return x ? 0 : 1; }), u: V.di }; V.passo = 'asta'; TV.carta = null; beep('stamp'); tvPile(); await later(650); },
+      offre: async function (e) { var V = TV.V; if (V.asta) { V.asta.pt = e.x; V.asta.chi = e.p; } if (e.p !== TV.io) fumetto(e.p, eu(e.x), 900); beep('card'); tvPile(); await later(e.p === TV.io ? 120 : 330); },
+      lascia: async function (e) { var V = TV.V; if (V.asta) V.asta.d[e.p] = 0; if (e.p !== TV.io) fumetto(e.p, 'Lascio', 800); tvPile(); await later(200); },
+      aggiudica: async function (e) { var V = TV.V, me = FAM.palazzi; V.asta = null; TV.fuoco = e.c; if (e.p >= 0) { V.pr[e.c] = e.p; V.punti[e.p] -= e.x; me.volaSoldi(e.p, -e.x); } beep('stamp'); me.scritta(e.p < 0 ? 'Nessuno lo vuole: resta alla banca' : (e.p === TV.io ? 'Aggiudicato a te' : 'Aggiudicato a <b>' + esc(tvNome(e.p)) + '</b>') + ' per ' + eu(e.x), e.p === TV.io ? 'gem' : ''); tvPile(); tvHud(); await later(1250); },
+      casa: async function (e) { var V = TV.V, su = e.x < 0; V.ca[e.c] = e.n; V.punti[e.p] += e.x; TV.fuoco = e.c; TV.carta = null; beep(su ? 'stamp' : 'card'); tvPile(); tvHud(); if (su && e.n === 5) FAM.palazzi.scritta('Albergo in ' + casNome(e.c) + '!', 'gem'); await later(e.p === TV.io ? 160 : 330); },
+      ipoteca: async function (e) { var V = TV.V; V.ip[e.c] = e.si; V.punti[e.p] += e.x; FAM.palazzi.volaSoldi(e.p, e.x); beep('card'); if (e.p !== TV.io) FAM.palazzi.scritta('<b>' + esc(tvNome(e.p)) + '</b> ' + (e.si ? 'ipoteca ' : 'riscatta ') + casNome(e.c)); tvPile(); tvHud(); await later(e.p === TV.io ? 160 : 620); },
+      tre: async function () { FAM.palazzi.scritta('Terzo doppio di fila!'); await later(750); },
+      prigione: async function (e) { var V = TV.V; FAM.palazzi.ferma(420); V.pos[e.p] = 10; V.prig[e.p] = 1; V.compra = -1; TV.fuoco = 10; beep(e.p === TV.io ? 'sad' : 'boom'); if (e.p === TV.io) { word('In prigione!', false, 1100); buzz([20, 40, 20]); } else FAM.palazzi.scritta('<b>' + esc(tvNome(e.p)) + '</b> va in prigione'); tvPile(); tvHud(); await later(1050); },
+      resta: async function (e) { FAM.palazzi.scritta('Niente doppio: ' + (e.p === TV.io ? 'resti' : '<b>' + esc(tvNome(e.p)) + '</b> resta') + ' in prigione'); TV.fuoco = 10; tvPile(); await later(900); },
+      libero: async function (e) { TV.V.prig[e.p] = 0; FAM.palazzi.scritta((e.p === TV.io ? 'Sei' : '<b>' + esc(tvNome(e.p)) + '</b> \u00e8') + ' fuori di prigione', e.p === TV.io ? 'gem' : ''); beep('scopa'); tvPile(); await later(650); },
+      debito: async function (e) { if (e.p !== TV.io) FAM.palazzi.scritta('<b>' + esc(tvNome(e.p)) + '</b> non ha ' + eu(e.x)); beep('sad'); await later(700); },
+      propone: async function (e, ev, dopo) { TV.V.prop = dopo.prop; TV.carta = TV.cambio = null; beep('slide'); if (e.p !== TV.io) fumetto(e.p, 'Facciamo uno scambio?', 1500); if (e.q === TV.io) buzz(20); tvPile(); await later(e.q === TV.io ? 300 : e.p === TV.io ? 350 : 1300); },
+      risposta: async function (e, ev, dopo) { var V = TV.V, p = V.prop; if (p) TV.cambio = { S: p, si: e.si }; V.prop = null; if (e.si) { V.pr = dopo.pr.slice(); V.ip = dopo.ip.slice(); } beep(e.si ? 'scopa' : 'stamp'); if (e.q !== TV.io) fumetto(e.q, e.si ? 'Affare fatto!' : 'No, grazie', 1500); tvPile(); tvHud(); await later(e.si ? 1900 : e.p === TV.io ? 1200 : 750); TV.cambio = null; },
+      fallito: async function (e, ev, dopo) { var V = TV.V; V.fuori[e.p] = 1; V.punti[e.p] = 0; if (e.a >= 0) { V.punti[e.a] += e.x; } V.pr = V.pr.map(function (x) { return x === e.p ? e.a : x; }); V.ca = dopo.ca.slice(); if (e.p === TV.io) word('Fallito!', false, 1300); else FAM.palazzi.scritta('<b>' + esc(tvNome(e.p)) + '</b> \u00e8 fallito' + (e.a >= 0 ? ': va tutto a ' + (e.a === TV.io ? 'te' : esc(tvNome(e.a))) : '')); beep('boom'); shake(.7); tvPile(); tvHud(); await later(1700); },
+      turno: async function (e) { TV.V.di = TV.V.turno = e.p; TV.carta = null; tvPile(); tvHud(); await later(120); },
+      fine: async function () { await later(700); }
+    },
+    ferma: function (ms) { if (TV.pl) TV.pl.e.style.setProperty('--passo', Math.round(ms * S.fast) + 'ms'); },
+    tabella: function (R) { var V = TV.V, me = this; return '<div class="scoperte conti euro">' + V.nomi.map(function (_, p) { return p; }).sort(function (a, b) { return me.classe(b) - me.classe(a); }).map(function (p, i) { return '<div class="scop' + (p === TV.io ? ' io' : '') + '" style="--i:' + i + '"><b>' + esc(tvNome(p)) + '</b><em>' + (R.fuori[p] ? '' : eu(R.soldi[p]) + ' in tasca') + '</em><strong>' + (R.fuori[p] ? 'fallito' : eu(V.punti[p])) + '</strong></div>'; }).join('') + '</div>'; },
+    frase: function (R) { var V = TV.V, io = R.chi === TV.io; return V.fuori.filter(function (x) { return !x; }).length === 1 ? (io ? 'Sono falliti tutti gli altri: la citt\u00e0 \u00e8 tua.' : 'La citt\u00e0 \u00e8 di ' + esc(tvNome(R.chi)) + '.') : 'Finiti i giri, vince chi ha pi\u00f9 tra soldi, terreni e case.'; }
+  });
+  function dado(n) { var P = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[n] || [], h = ''; P.forEach(function (k) { h += '<i style="grid-area:' + Math.ceil(k / 3) + '/' + ((k - 1) % 3 + 1) + '"></i>'; }); return '<span class="dadoP" aria-label="' + n + '">' + h + '</span>'; }
+
   /* ---------- otto americano ---------- */
   var VALE_FR = ['asso', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'jack', 'donna', 're'], SEMI4 = ['Cuori', 'Quadri', 'Fiori', 'Picche'];
   function ordinaFr(h) { return h.slice().sort(function (a, b) { return a < 0 || b < 0 ? 0 : ORDS_FR[CT.sm(a)] - ORDS_FR[CT.sm(b)] || a % 13 - b % 13 || a - b; }); }
@@ -5769,7 +6165,7 @@ return schemi;
   function tvIaPresto(ms) { clearTimeout(S.aiT); var r = S.run; S.aiT = setTimeout(function () { if (r === S.run) tvIa(); }, ms == null ? 60 : ms); }
   function tvIa() {
     if (!TV || !TV.G || S.view !== 'tavolo') return; if (S.busy) { tvIaPresto(120); return; } var G = TV.G, p = G.turno, t = TV, r = S.run, tk = TV.pensa = (TV.pensa || 0) + 1, t0 = performance.now(), D = TV.D, V, fa = G.fase;
-    if (p === TV.io || (TV.umani && TV.umani[p]) || (fa !== 'gioco' && fa !== 'scelta' && fa !== 'monte')) return; V = D.vista(G, p); var stesso = TV.ultimoP === p && (D.fam === 'ramino'), att = (stesso ? 330 : G.n > 2 ? 430 : 620) + Math.random() * 260; TV.ultimoP = p; att = iaPasso(G, p, att);
+    if (p === TV.io || (TV.umani && TV.umani[p]) || (fa !== 'gioco' && fa !== 'scelta' && fa !== 'monte')) return; V = D.vista(G, p); var stesso = TV.ultimoP === p && (D.fam === 'ramino' || D.fam === 'monopoli'), att = (stesso ? 330 : G.n > 2 ? 430 : 620) + Math.random() * 260; TV.ultimoP = p; att = iaPasso(G, p, att);
     function fatto(a) { setTimeout(function () { if (TV !== t || r !== S.run || tk !== TV.pensa || G.turno !== p || S.view !== 'tavolo') return; if (S.busy) { tvIaPresto(120); return; } if (!stesso) iaTic(G, p); tvFai(p, iaCarattere(D, V, p, a)).then(function (ok) { if (ok === false) { var m = D.mosse(G, p); if (m.length) tvFai(p, m[0]); } }); }, Math.max(0, att - (performance.now() - t0)) * S.fast); }
     if (!wkAsk({ k: 'ct', g: TV.id, v: V, p: p, lv: iaLv(G, p), ms: G.n > 2 ? 300 : 480 }, function (m) { fatto(m.err || !m.a ? D.ia(V, p, 1, Math.random) : m.a); })) setTimeout(function () { fatto(D.ia(V, p, Math.min(1, iaLv(G, p)), Math.random)); }, 0);
   }
@@ -5802,7 +6198,7 @@ return schemi;
   function tvGara(n, ora, era, su) { return '<div class="race"><span>' + esc(n) + '</span><i><i style="--was:' + clamp(era / su, 0, 1).toFixed(3) + ';--now:' + clamp(ora / su, 0, 1).toFixed(3) + '"></i></i><b>' + ora + '</b></div>'; }
   function tvAvanti() { if (!TV) return; if (TV.V.fase === 'partita') { barSegna(); if (!TV.rete) { tvStat(); store('cit-' + TV.id, null); } S.view = 'tvfine'; render(); if (TV.rete) reteCoda(); return; } if (!TV.G) return; TV.D.mano(TV.G, Math.random); TV.V = TV.D.vista(TV.G, TV.io); tvSalva(); tvMostraMano(); }
   /* chi è fuori può saltare alla fine: gli altri finiscono la partita in un attimo */
-  function tvSalta() { if (!TV || !TV.G || TV.rete) return; clearTimeout(S.aiT); S.run++; S.busy = false; var G = TV.G, D = TV.D, k = 0; while (G.fase !== 'partita' && k++ < 4000) { if (G.fase === 'fine') D.mano(G, Math.random); else D.fai(G, G.turno, D.ia(D.vista(G, G.turno), G.turno, 1, Math.random), Math.random, true); } TV.V = D.vista(G, TV.io); closeDialogs(); tvAvanti(); }
+  function tvSalta() { if (!TV || !TV.G || TV.rete) return; clearTimeout(S.aiT); S.run++; S.busy = false; var G = TV.G, D = TV.D, k = 0; while (G.fase !== 'partita' && k++ < (D.fam === 'monopoli' ? 20000 : 4000)) { if (G.fase === 'fine') D.mano(G, Math.random); else D.fai(G, G.turno, D.ia(D.vista(G, G.turno), G.turno, 1, Math.random), Math.random, true); } TV.V = D.vista(G, TV.io); closeDialogs(); tvAvanti(); }
   function tvStat() { if (TV.contata) return; TV.contata = true; var s = load('cit-stat', {}), q = s[TV.id] || { g: 0, v: 0 }; q.g++; if (TV.V.vince === TV.V.sq[TV.io]) q.v++; s[TV.id] = q; store('cit-stat', s); }
   function soloFineHtml() {
     var V = TV.V, D = TV.D, si = V.vince === 0, st = load('cit-stat', {})[TV.id], car = SCAFFALE[TV.id].carte; return testata(true, TV.id) + '<div class="center ending' + (si ? ' won' : '') + (S.shown !== 'tvfine' ? ' fresh' : '') + '"><div class="narrow"><div class="victory" aria-hidden="true">' + [1, 3, 2].map(function (i) { return '<span class="card">' + faccia(car[i], D.mazzo, D.asso) + '</span>'; }).join('') + '</div><h1>' + (si ? 'Riuscito!' : 'Non riesce') + '</h1><p class="fine">' + esc(D.nome) + ', ' + mosseTesto(V.mosse) + '.' + (st && st.g > 1 ? '<br>Finora te ne sono riusciti ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('circle-plus') + 'Nuova partita</button>' + (si ? '' : '<button class="btn" data-act="tv-stesse">' + ic('rotate-ccw') + 'Riprova con le stesse carte</button>') + '<button class="quiet" data-act="tv-esci">Altri giochi</button></div></div>';
@@ -6322,7 +6718,7 @@ return schemi;
   /* ---------- tavoli online per tutti i giochi ----------
      Chi crea il tavolo tiene il mazzo: riceve le mosse, le controlla e manda a ognuno solo ciò che può vedere.
      I posti vuoti li occupa il computer. Se qualcuno sparisce la partita non si perde: può tornare, o al suo posto gioca il computer. */
-  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 241, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241, tombola: 251, mercante: 251, dubito: 251, cinquecento: 251, terziglio: 251, camicia: 251, otto: 261, presidente: 261, uomonero: 271, pinnacola: 271, canasta: 271, poker: 282, blackjack: 282, famiglia: 292, texas: 301, oca: 311 };      /* da che versione dell'app c'è un gioco */
+  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 241, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241, tombola: 251, mercante: 251, dubito: 251, cinquecento: 251, terziglio: 251, camicia: 251, otto: 261, presidente: 261, uomonero: 271, pinnacola: 271, canasta: 271, poker: 282, blackjack: 282, famiglia: 292, texas: 301, oca: 311, palazzi: 321 };      /* da che versione dell'app c'è un gioco */
   function versioneDi(g) { return MINIMA[g] || MODERNA; }
   function miaV() { return (UPD || NEGOZIO || { v: 0 }).v; }
   /* chi ha un'app di prima della 2.1.1 a machiavelli non conosce i jolly: con lui si gioca senza */
@@ -7234,7 +7630,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 321 ? '<span>C\u2019\u00e8 il Gioco dell\u2019oca, col tabellone e i dadi</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 331 ? '<span>C\u2019\u00e8 Palazzinaro: terreni, case, alberghi e affitti da riscuotere</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
