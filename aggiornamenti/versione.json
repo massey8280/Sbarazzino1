@@ -1,7 +1,7 @@
 {
- "v": 290,
- "nome": "2.9.0",
- "file": "sbarazzino-290.json",
+ "v": 291,
+ "nome": "2.9.1",
+ "file": "sbarazzino-291.json",
  "shell": 2,
- "note": "Apre il Bar degli amici: compagnia con codice, campionato del mese, trofei e sei clienti fissi. E quattro giochi nuovi: poker all’italiana, blackjack, Spider e FreeCell."
+ "note": "Nel marafone si può di nuovo scegliere la briscola"
 }
