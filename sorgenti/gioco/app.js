@@ -6926,7 +6926,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 292 ? '<span>Nel marafone si sceglie di nuovo la briscola. Ha aperto il Bar degli amici, e ci sono quattro giochi nuovi</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 301 ? '<span>Grafica nuova, il gioco Famiglia, e gli amici al tavolo si sentono anche coi suoni spenti</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
