@@ -1,6 +1,6 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con trentatré giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta** e i solitari **Klondike e Piramide**.
+App Android con trentasette giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Poker (all'italiana), Blackjack** e i solitari **Klondike, Piramide, Spider e FreeCell**.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
@@ -33,7 +33,7 @@ Per registrare serve l'app installata dalla 2.3.0 in poi; chi ha una versione de
 In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte; a fine mano c'è il conto, e toccandole si apre il dettaglio con lo storico.
 La **bravura** confronta ogni mossa con quella di un giocatore attento, usando solo ciò che chi giocava poteva sapere. Il **culo** è ciò che resta del risultato.
 Durante la mano le barre usano solo le carte già viste da chi guarda, così non svelano quelle degli altri.
-I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`.
+I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`. Le smazzate di Spider che si riescono sempre a finire si trovano con `strumenti/spider.js`.
 
 ## Installare l'app
 
