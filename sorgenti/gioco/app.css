@@ -508,6 +508,7 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .p-verde{--cloth:#26583c;--orlo:#0e2f1d;--orlo2:#0a2516;--btn:#0f3522;--btn2:#061b10;--tondo:#0d2f1e;--panno:var(--panno-verde,none);--mut:#cbdccb;--well:#06200fb3}
 .p-uva{--cloth:#582a4c;--orlo:#301028;--orlo2:#260b1f;--btn:#34132b;--btn2:#1b0715;--tondo:#2d1025;--panno:var(--panno-uva,none);--mut:#dccbdc;--well:#1d0a20b3}
 .p-senape{--cloth:#684812;--orlo:#3a2706;--orlo2:#2e1f04;--btn:#3d2a08;--btn2:#1f1503;--tondo:#352406;--panno:var(--panno-senape,none);--mut:#e8dabb;--well:#241803b3}
+.p-mare{--cloth:#145058;--orlo:#07292e;--orlo2:#052125;--btn:#0a3238;--btn2:#03191c;--tondo:#082b30;--panno:var(--panno-mare,none);--mut:#c4dcdc;--well:#03191cb3}
 .p-ruggine .acc,.p-ruggine .counter,.p-ruggine .posto em>u{background:#2a0d06;box-shadow:0 0 0 1px #f3e6c659}
 .p-ruggine .btn.accusa{background:#c9502f}
 /* il tavolo: medaglione stampato al centro, e il ricamo si fa da parte dove ci sono nomi, carte e scritte */
@@ -519,11 +520,12 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .posto.tocca .medal,.sboard[data-t=op] #oppMedal{animation:turno 1.3s ease-in-out infinite alternate}
 @keyframes turno{from{box-shadow:0 0 0 2px #1b223a,0 0 0 4px var(--ochre),0 0 8px 2px #f0b84a66}to{box-shadow:0 0 0 2px #1b223a,0 0 0 5px var(--ochre),0 0 22px 8px #f0b84aa6}}
 .k.blocked .ff{filter:sepia(.5) saturate(.62) brightness(.8)}
-/* in casa ogni gioco sta sulla sua tovaglietta: si riconosce la famiglia a colpo d'occhio */
-.gioco .ventaglio{isolation:isolate}
-.gioco .ventaglio::before{content:"";position:absolute;z-index:-1;inset:30% 3% -3%;border-radius:7px;background:var(--cloth) var(--panno) 0 0/150px;box-shadow:0 0 0 1px var(--orlo2),0 2px 0 1px var(--orlo),0 5px 10px #0007}
-.gioco .ventaglio::after{content:"";position:absolute;z-index:-1;inset:calc(30% + 4px) calc(3% + 4px) calc(-3% + 4px);border:1.5px dashed #f3e6c673;border-radius:4px}
-.gioco .ventaglio{margin-bottom:7px}
+/* in casa ogni categoria ha la sua tovaglia, con l'etichetta di stoffa cucita sull'orlo */
+.elenco{gap:30px;margin-top:12px}
+.sezione{position:relative;padding:32px 10px 18px;border-radius:12px;background:radial-gradient(110% 90% at 50% 30%,#ffe6a81f,transparent 60%,#0000002e),var(--cloth) var(--panno) 0 0/192px;box-shadow:0 0 0 1px var(--orlo2),0 3px 0 1px var(--orlo),0 10px 18px #0009}
+.sezione::before{content:"";position:absolute;inset:6px;border:1.5px dashed #f3e6c666;border-radius:8px;pointer-events:none}
+.sezione h2{position:absolute;left:50%;top:-14px;z-index:1;margin:0;padding:5px 18px 8px;border:0;border-radius:5px;white-space:nowrap;transform:translateX(-50%) rotate(-1.2deg);color:var(--ink);background:#f1e3c0;box-shadow:inset 0 0 0 1px #fff6de,0 2px 5px #0008;outline:1.5px dashed #8d7a4f99;outline-offset:-4px;text-shadow:none}
+.giochi{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 0}.gioco{flex:0 0 33.33%;min-width:0;padding:2px 3px}.ventaglio{width:min(100%,150px)}
 .f-ramino .sstatus .line>span,.f-machi .sstatus .line>span{max-width:210px}
 .posto.solo .pn{min-width:0;flex:0 1 auto}
 /* il Bar */
@@ -558,3 +560,17 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .barRiga{color:var(--ochre)}.fg .btn.mini{width:auto;margin:8px 0 2px}.lbRow>.btn.mini{width:auto}
 @media (orientation:landscape) and (max-height:560px){.bar.scaffale{flex-flow:column nowrap;align-items:center}.scaffale .barStriscia{flex:0 1 330px;width:auto}.clienti{grid-template-columns:repeat(6,minmax(0,1fr))}.clienti .medal{width:64px}}
 .scegliG button.testoB{padding:8px 6px;color:var(--ochre);background:none;box-shadow:none;font:700 14px/1 DM,sans-serif}
+/* finestre: la stessa tovaglia del gioco che si ha davanti */
+dialog:not(.sheet){background:linear-gradient(color-mix(in srgb,var(--orlo2) 58%,transparent),color-mix(in srgb,var(--orlo2) 82%,transparent)),var(--cloth) var(--panno) 0 0/192px}
+.scegliG .fam{display:flex;flex-wrap:wrap;gap:7px;width:100%;padding:10px;border-radius:11px;background:var(--cloth) var(--panno) 0 0/192px;box-shadow:inset 0 0 0 1.5px #f3e6c626}.fam>b{width:100%;font:800 17px/1.1 var(--disp);color:var(--linen)}.scegliG .fam button:not([aria-pressed=true]){color:var(--linen);background:var(--tondo)}
+/* solitari: il ricamo resta sotto le carte, i posti vuoti si vedono */
+.f-solitario .cloth::before{opacity:.32}.hole{border-color:#f3e6c680;background:#0000001f}.pl .semeB{opacity:.55}
+.pl.eti>span{width:max-content;padding:0 9px;border-radius:9px;background:var(--orlo2)}
+/* il Bar: insegna, lavagna, mensola */
+.bar.scaffale .titleGroup{padding:12px 34px 16px;border-radius:12px;background:#4a2c18 var(--legno) 50% 30%/620px;box-shadow:inset 0 0 0 2px #c9a35a,inset 0 0 0 5px #2a1a12,inset 0 0 0 6px #c9a35a66,0 5px 14px #000a}.bar.scaffale h1{text-shadow:0 .05em 0 #1a0d06,0 .1em .2em #000a}
+.barS{padding-top:4px}
+.bar .barT li button{gap:8px;padding:7px 7px 7px 2px}.bar .barT .chi small{font-size:12.5px;letter-spacing:-.01em}.bar .barT.classifica{padding:4px;color:#eef0e6;background:radial-gradient(90% 70% at 30% 20%,#ffffff14,transparent),#222b28;border:8px solid #5a3820;border-radius:11px;box-shadow:inset 0 3px 9px #000b,0 0 0 1px #1a0d06,0 6px 14px #0009}
+.bar .barT li+li{border-top:1px dashed #eef0e633}.bar .barT .chi small{color:#b9c4bb}.bar .barT .pos{color:#a9b5ab}.bar .barT .io .chi b,.bar .barT li:first-child .pos svg,.bar .barT .io strong{color:var(--ochre)}.bar .barT li button:active{background:#ffffff14}
+.clienti .medal{box-shadow:0 0 0 2px #1b223a,0 0 0 4.5px #c9a35a,0 6px 11px #0009}
+.bar .trofei{gap:20px 0}.bar .trofei>*{position:relative;gap:15px}.bar .trofei>*::before,.bar .trofei::after{content:"";background:linear-gradient(#b07a48,#8a5a31 35%,#5e3a1e);box-shadow:0 4px 6px #0008}.bar .trofei>*::before{position:absolute;left:0;right:0;top:53px;height:9px}.bar .trofei::after{height:9px;margin-top:53px}.bar .trofei i{position:relative;z-index:1}
+@media (orientation:landscape) and (max-height:560px){.gioco{flex-basis:16.66%}.gioco .ventaglio{width:min(100%,26vh)}.scaffale .elenco{margin-top:10px}}
