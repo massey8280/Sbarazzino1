@@ -2428,6 +2428,116 @@ var CT_F = function () {
     ia: function (V, p, lv, rnd) { return this.svelta(V, p, rnd, lv === 0 ? .5 : lv === 1 ? .16 : .04, lv > 1 ? 40 : 16); }
   });
 
+  /* --- Texas Hold'em: due carte a testa, cinque in comune, quattro giri di puntate. Tutto il mazzo, ordine solito dei punti (il full batte il colore), nessuno spareggio di seme: a pari si divide --- */
+  var MANI_TEXAS = ['carta alta', 'coppia', 'doppia coppia', 'tris', 'scala', 'colore', 'full', 'poker', 'scala colore'], BUI = [2, 4, 6, 10, 16, 24, 40, 60];
+  function scalaBit(m) { for (var r = 13; r >= 4; r--) if ((m >> (r - 4) & 31) === 31) return r; return 0; }      /* bit 13 e bit 0: l'asso, sopra al re e sotto al due */
+  /* le migliori cinque fra le carte date, da due a sette: un numero, più alto è meglio. Dentro ci sono il punto e poi i cinque valori che contano */
+  function puntoTexas(h) {
+    var q = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], s = [0, 0, 0, 0], b = [0, 0, 0, 0], t = [], i, r, c, v = 0, m, col = -1, a = 0, d = 0, tot = 0;
+    for (i = 0; i < h.length; i++) { c = h[i] / 13 | 0; r = h[i] % 13 || 13; q[r]++; s[c]++; b[c] |= 1 << r | (r === 13 ? 1 : 0); if (s[c] > 4) col = c; } m = b[0] | b[1] | b[2] | b[3];
+    function resto(k) { for (var r = 13; r > 0 && k > 0; r--) if (q[r] && t.indexOf(r) < 0) { t.push(r); k--; } }
+    if (col >= 0 && (r = scalaBit(b[col]))) { v = 8; t = [r]; } else {
+      for (r = 13; r > 0; r--) { if (q[r] === 4) { v = 7; t = [r]; } else if (q[r] === 3 && !a) a = r; } if (v === 7) resto(1); else {
+        if (a) for (r = 13; r > 0; r--) if (r !== a && q[r] > 1) { d = r; break; }
+        if (a && d) { v = 6; t = [a, d]; } else if (col >= 0) { v = 5; for (r = 13; r > 0 && t.length < 5; r--) if (b[col] >> r & 1) t.push(r); } else if ((r = scalaBit(m))) { v = 4; t = [r]; } else if (a) { v = 3; t = [a]; resto(2); }
+        else { for (r = 13; r > 0 && t.length < 2; r--) if (q[r] === 2) t.push(r); v = t.length; resto(v === 2 ? 1 : v ? 3 : 5); }
+      }
+    }
+    tot = v; for (i = 0; i < 5; i++) tot = tot * 14 + (t[i] || 0); return tot;
+  }
+  function famigliaTexas(v) { return Math.floor(v / 537824); }
+  /* quali cinque carte fanno il punto */
+  function cinqueTexas(h) { var v = puntoTexas(h), i, j, x; if (h.length <= 5) return h.slice(); for (i = 0; i < h.length; i++) for (j = h.length === 7 ? i + 1 : i; j < h.length; j++) { x = h.filter(function (_, k) { return k !== i && k !== j; }); if (x.length === 5 && puntoTexas(x) === v) return x; } return h.slice(0, 5); }
+  /* quanto valgono le due carte in mano prima che si veda il tavolo */
+  function dueTexas(a, b) { var x = rP(a), y = rP(b), t, d; if (x < y) { t = x; x = y; y = t; } if (x === y) return 26 + 3 * x; d = x === 13 && y < 5 ? y : x - y; return 2 * x + y + (sm(a) === sm(b) ? 4 : 0) + (d < 5 ? 5 - d : 0); }
+  gioco({
+    id: 'texas', nome: 'Texas Hold\u2019em', fam: 'texas', mazzo: 'fr', posti: [2, 3, 4, 5, 6], meglio: 4, coppie: daSolo, unita: 'gettoni', senzaMano: true, salti: true, punto: puntoTexas, famiglia: famigliaTexas, cinque: cinqueTexas, nomi: MANI_TEXAS,
+    opzioni: [{ k: 'quante', nome: 'Mani da giocare', tipo: 'scelta', val: [[10, '10'], [20, '20'], [0, 'Finch\u00e9 ne resta uno']], def: 10 }],
+    nuova: function (o, rnd) { var G = base(this, o); G.punti = G.punti.map(function () { return 100; }); this.mano(G, rnd); return G; },
+    buio: function (r) { return BUI[Math.min(BUI.length - 1, Math.floor((r - 1) / 5))]; },
+    resta: function (G, p) { return G.punti[p] - G.messo[p]; },
+    chiede: function (G, p) { return Math.max(0, Math.min(G.alta - G.puntata[p], this.resta(G, p))); },
+    piatto: function (G) { return somma(G.messo); },
+    vivi: function (G) { var o = []; G.fuori.forEach(function (x, p) { if (!x) o.push(p); }); return o; },
+    mano: function (G, rnd) {
+      var D = this, n = G.n, m = mescola(FR.slice(), rnd), i, q, v, pos; G.round++; do { if (G.round > 1) G.mz = (G.mz + 1) % n; else if (G.punti[G.mz] <= 0) G.mz = (G.mz + 1) % n; } while (G.punti[G.mz] <= 0);
+      G.rotto = G.punti.map(function (x) { return x > 0 ? 0 : 1; }); G.fuori = G.rotto.slice(); v = []; for (i = 1; i <= n; i++) { q = (G.mz + i) % n; if (!G.rotto[q]) v.push(q); } G.mani = liste(n); for (i = 0; i < 2; i++) v.forEach(function (q) { G.mani[q].push(m.pop()); });
+      G.mazzo = m; G.scarti = []; G.tav = []; G.messo = zeri(n); G.puntata = zeri(n); G.quota = D.buio(G.round); G.passo = G.quota; G.rilanci = 0; G.agito = G.rotto.slice(); G.grinta = zeri(n); G.giro = 0; G.ris = null; G.fase = 'gioco'; G.ult = null;
+      /* in due il piccolo buio è di chi ha il mazzo, che parla per primo adesso e per ultimo dopo */
+      G.bui = v.length === 2 ? [v[1], v[0]] : [v[0], v[1]]; G.bui.forEach(function (q, i) { G.messo[q] = G.puntata[q] = Math.min(G.punti[q], i ? G.quota : G.quota / 2); });
+      G.alta = v.length === 2 ? Math.max(G.puntata[v[0]], G.puntata[v[1]]) : G.quota; G.turno = G.bui[1]; D._avanti(G, G.bui[1], []); return [{ k: 'dai' }];
+    },
+    /* a chi tocca dopo p; se nessuno deve più parlare si girano le carte comuni, e se non può più puntare nessuno si girano tutte */
+    _avanti: function (G, p, ev) {
+      var D = this, n = G.n, i, q, v = D.vivi(G), con, c, corsa = false; if (v.length === 1) { D.conta(G, v, false); ev.push({ k: 'fine' }); return ev; }
+      con = v.filter(function (q) { return D.resta(G, q) > 0; }).length;
+      for (;;) {
+        for (i = 1; i <= n; i++) { q = (p + i) % n; if (G.fuori[q] || !D.resta(G, q)) continue; if (G.puntata[q] < G.alta || (!G.agito[q] && con > 1)) { G.turno = q; return ev; } }
+        if (G.giro === 3) { D.conta(G, v, true); ev.push({ k: 'fine' }); return ev; }
+        corsa = con < 2; G.giro++; c = G.mazzo.splice(G.mazzo.length - (G.giro === 1 ? 3 : 1)); G.tav = G.tav.concat(c); G.puntata = zeri(n); G.alta = 0; G.passo = G.quota; G.rilanci = 0; G.agito = G.rotto.slice(); ev.push({ k: 'tavola', carte: c, giro: G.giro, corsa: corsa }); p = G.mz;
+      }
+    },
+    /* quanto si può rilanciare oltre a vedere: il minimo, metà piatto, il piatto, tutto. Mai più di quanto un altro possa coprire */
+    limite: function (G, p) { var D = this, m = 0; if (G.agito[p] && D.chiede(G, p)) return 0; D.vivi(G).forEach(function (q) { if (q !== p && D.resta(G, q) > 0) m = Math.max(m, G.puntata[q] + D.resta(G, q)); }); return Math.max(0, Math.min(D.resta(G, p) - D.chiede(G, p), m - G.alta)); },
+    rilanciBuoni: function (G, p) { var l = this.limite(G, p), P = this.piatto(G) + this.chiede(G, p), o = []; if (!l) return o; [G.passo, Math.round(P / 2), P, l].forEach(function (x) { x = Math.min(l, Math.max(x, G.passo)); if (o.indexOf(x) < 0) o.push(x); }); return o.sort(function (a, b) { return a - b; }); },
+    mosse: function (G, p) { if (G.turno !== p || G.fase !== 'gioco') return []; return [{ t: 'vedo' }].concat(this.chiede(G, p) ? [{ t: 'lascia' }] : [], this.rilanciBuoni(G, p).map(function (x) { return { t: 'rilancia', x: x }; })); },
+    fai: function (G, p, a) {
+      var D = this, ev = [], c, l, h = G.mani[p], k; if (G.turno !== p) err('Non tocca a te'); if (G.fase !== 'gioco') err(); c = D.chiede(G, p); l = D.resta(G, p);
+      if (a.t === 'lascia') { if (!c) err('Puoi dire parola'); G.fuori[p] = 1; G.scarti = G.scarti.concat(h); G.mani[p] = []; ev.push({ k: 'lascia', p: p }); }
+      else if (a.t === 'vedo') { G.messo[p] += c; G.puntata[p] += c; ev.push({ k: 'punta', p: p, x: c, tot: G.messo[p], t: c ? 'vedo' : 'parola', tutto: c > 0 && c === l }); }
+      else if (a.t === 'rilancia') {
+        k = D.limite(G, p); if (typeof a.x !== 'number' || a.x !== Math.floor(a.x) || a.x < 1 || a.x > k || a.x < Math.min(G.passo, k)) err('Non puoi rilanciare cos\u00ec'); ev.push({ k: 'punta', p: p, x: c + a.x, su: a.x, tot: G.messo[p] + c + a.x, t: G.alta > 0 ? 'rilancio' : 'apro', tutto: c + a.x === l });
+        /* chi mette tutto con meno del rilancio minimo non riapre le puntate a chi ha già parlato */
+        if (a.x >= G.passo) { G.agito = G.rotto.slice(); G.passo = a.x; } G.messo[p] += c + a.x; G.puntata[p] += c + a.x; G.alta = G.puntata[p]; G.rilanci++; G.grinta[p]++;
+      } else err();
+      G.agito[p] = 1; G.ult = { p: p, t: ev[0].t || 'lascia', x: ev[0].x || 0 }; return D._avanti(G, p, ev);
+    },
+    /* chi ha messo tutto concorre solo alla parte di piatto che ha coperto; a pari punto si divide, e il gettone che avanza va al primo dopo il mazzo */
+    conta: function (G, v, scopre) {
+      var D = this, n = G.n, pz = zeri(n), prima = 0, f = G.mani.map(function (h, p) { return G.fuori[p] || !scopre ? -1 : puntoTexas(h.concat(G.tav)); }), ord = G.messo.slice().sort(function (a, b) { return b - a; }), max, vinc, tot; if (!scopre) f[v[0]] = 0;
+      v.map(function (p) { return G.messo[p]; }).sort(function (a, b) { return a - b; }).forEach(function (l, i, L) {
+        var ult = i === L.length - 1, pt, b, chi, r; if (l === prima && !ult) return; pt = somma(G.messo.map(function (m) { return Math.max(0, (ult ? m : Math.min(m, l)) - prima); })); prima = l; if (!pt) return;
+        chi = v.filter(function (p) { return G.messo[p] >= l; }); b = Math.max.apply(null, chi.map(function (p) { return f[p]; })); chi = chi.filter(function (p) { return f[p] === b; }).sort(function (a, b) { return (a - G.mz - 1 + n) % n - (b - G.mz - 1 + n) % n; }); r = pt % chi.length; chi.forEach(function (p, j) { pz[p] += (pt - r) / chi.length + (j < r ? 1 : 0); });
+      });
+      max = Math.max.apply(null, f); vinc = v.filter(function (p) { return f[p] === max; }); tot = pz.map(function (x, p) { return x - G.messo[p]; }); G.punti = G.punti.map(function (x, p) { return x + tot[p]; });
+      G.ris = { tot: tot, chi: vinc[0], vinc: vinc, piatto: D.piatto(G) - (ord[0] - ord[1]), scopre: !!scopre, tav: G.tav.slice(), mani: G.mani.map(function (h, p) { return scopre && !G.fuori[p] ? h.slice() : []; }), fam: f.map(function (x) { return scopre && x >= 0 ? famigliaTexas(x) : -1; }), messo: G.messo.slice(), fuori: G.fuori.slice(), rotto: G.rotto.slice() };
+      if (G.punti.filter(function (x) { return x > 0; }).length === 1) { G.fase = 'partita'; G.vince = massimi(G.punti)[0]; } else chiudiConta(G, G.opz.quante > 0 && G.round >= G.opz.quante);
+    },
+    vista: function (G, p) { var V = copia(G), sc = G.ris && G.ris.scopre; V.io = p; V.mani = G.mani.map(function (h, q) { return q === p || (sc && !G.fuori[q]) ? h.slice() : coperte(h.length); }); V.mazzo = coperte(G.mazzo.length); V.scarti = coperte(G.scarti.length); return V; },
+    maschera: function (e) { return e; },
+    /* quante coppie di carte provare per un avversario, tenendo la migliore: chi ha rilanciato ha più spesso una mano buona */
+    prove: function (G, q, rnd) { var t = 1 + Math.min(2.5, .55 * G.grinta[q]) + (G.giro && !G.grinta[q] ? .15 : 0), i = Math.floor(t); return i + (rnd() < t - i ? 1 : 0); },
+    /* mette in cima a m, dal posto k, due carte credibili per chi è in gioco */
+    _due: function (m, k, tav, t, rnd) {
+      var n = m.length - k, bi = -1, bj = 0, bv = -1, i, j, v, x; while (t-- > 0) { i = k + Math.floor(rnd() * n); j = k + Math.floor(rnd() * (n - 1)); if (j >= i) j++; v = bi < 0 && !t ? 0 : tav.length ? puntoTexas(tav.concat([m[i], m[j]])) : dueTexas(m[i], m[j]); if (v > bv) { bv = v; bi = i; bj = j; } }
+      x = m[k]; m[k] = m[bi]; m[bi] = x; if (bj === k) bj = bi; x = m[k + 1]; m[k + 1] = m[bj]; m[bj] = x;
+    },
+    ignote: function (G, p) { var x = {}; G.mani[p].concat(G.tav).forEach(function (c) { x[c] = 1; }); return FR.filter(function (c) { return !x[c]; }); },
+    campiona: function (V, p, rnd) {
+      var W = copia(V), D = this, m = mescola(D.ignote(V, p), rnd), k = 0, q; for (q = 0; q < V.n; q++) if (q === p) W.mani[q] = V.mani[q].slice(); else if (V.mani[q].length) { D._due(m, k, V.tav, D.prove(V, q, rnd), rnd); W.mani[q] = [m[k], m[k + 1]]; k += 2; }
+      m = mescola(m.slice(k), rnd); W.mazzo = m.splice(0, Math.min(m.length, V.mazzo.length)); W.scarti = m; return W;
+    },
+    finisci: function (G, rnd) { var g = 0; while (G.fase === 'gioco' && g++ < 300) this.fai(G, G.turno, this.svelta(G, G.turno, rnd, 0, 12)); }, utile: function (G, p) { return G.ris.tot[p]; },
+    niente: function () { return true; },
+    /* quanto piatto spetta in media a p se si arriva in fondo contro chi è ancora dentro */
+    stima: function (G, p, rnd, giri) {
+      var D = this, R = rnd === FERMO ? caso(somma(G.mani[p]) * 31 + G.mani[p][0] + G.tav.length * 7) : rnd, m = D.ignote(G, p), l = D.vivi(G).filter(function (q) { return q !== p; }), man = 5 - G.tav.length, i, j, k, x, y, s = 0, tav, io, pari, perde; giri = giri || 40;
+      for (i = 0; i < giri; i++) {
+        k = 0; for (j = 0; j < l.length; j++) { D._due(m, k, G.tav, D.prove(G, l[j], R), R); k += 2; } for (j = 0; j < man; j++) { x = k + j + Math.floor(R() * (m.length - k - j)); y = m[k + j]; m[k + j] = m[x]; m[x] = y; } tav = G.tav.concat(m.slice(k, k + man));
+        io = puntoTexas(G.mani[p].concat(tav)); pari = 1; perde = false; for (j = 0; j < l.length && !perde; j++) { x = puntoTexas(tav.concat([m[2 * j], m[2 * j + 1]])); if (x > io) perde = true; else if (x === io) pari++; } if (!perde) s += 1 / pari;
+      } return s / giri;
+    },
+    svelta: function (G, p, rnd, rum, giri) {
+      var D = this, c = D.chiede(G, p), l = D.resta(G, p), P = D.piatto(G), k = D.vivi(G).length - 1, e = D.stima(G, p, rnd, giri) + (rum || 0) * (rnd() - .5), lim = D.limite(G, p), sg = [1, .56, .43, .35, .3, .27][k] + .05 * G.rilanci, bl = (rum || 0) > .3 ? .12 : .09, x, costa;
+      if (lim && (e > sg || (!c && G.giro && rnd() < bl) || (c && e > .25 && e < .4 && rnd() < bl * .25))) {
+        x = e > sg + .22 ? Math.round((P + c) * (.6 + .5 * rnd())) : Math.round((P + c) * (.4 + .3 * rnd())); x = Math.min(lim, Math.max(x, G.passo)); if (x > lim * .7) x = lim;
+        if (!(e < sg + .14 && c + x > P * 1.2 && c + x > 8 * G.quota)) return { t: 'rilancia', x: x };
+      }
+      if (!c) return { t: 'vedo' }; costa = (rum || 0) > .3 ? .8 : G.giro === 3 || c === l ? 1.02 : G.giro ? 1.06 : k === 1 ? 1.04 : 1.12; return { t: e * (P + c) > c * costa ? 'vedo' : 'lascia' };
+    },
+    ia: function (V, p, lv, rnd) { return this.svelta(V, p, rnd, lv === 0 ? .5 : lv === 1 ? .16 : .03, lv > 1 ? 260 : 90); }
+  });
+
   /* --- blackjack: ognuno contro il banco, che sta all'ultimo posto e non sceglie mai. Due mazzi rimescolati a ogni mano --- */
   function val21(h) { var s = 0, a = 0; h.forEach(function (c) { if (c < 0) return; var r = rg(c); if (!r) { a++; s++; } else s += Math.min(10, r + 1); }); return { v: a && s <= 11 ? s + 10 : s, m: a > 0 && s <= 11 }; }
   function bj21(h) { return h.length === 2 && h[0] >= 0 && h[1] >= 0 && val21(h).v === 21; }
@@ -3636,7 +3746,7 @@ var CT = CT_F();
     else {
       m = opp <= 3 ? clamp(Math.min(W * .115, H * .060), 36, 56) : clamp(Math.min(W * .098, H * .052), 32, 46); if (land) m = clamp(H * .105, 30, 44); cw = m * (F.oppGrande ? .74 : .62); th = m * .92 + cw * 1.4 + 23;
       var X = { 2: [.75, .25], 3: [.83, .5, .17], 4: [.88, .63, .37, .12], 5: [.90, .70, .5, .30, .10] }[opp], y0 = opp > 2 ? 5 : 3;
-      for (r = 1; r <= opp; r++) { var k = X[r - 1], g = opp > 2 ? Math.abs(k - .5) * 2 * 7 : 0; L.posti[r] = { x: W * k, y: y0 + g, m: m, cw: cw, fx: W * k, fy: y0 + g + m * .92 + cw * .70, w: Math.min(190, W / opp - 4), lw: 2 * Math.min(W * k, W - W * k) - 40 }; } th += opp > 3 ? 24 : opp > 2 ? 14 : 9; if (F.selez) th += opp > 2 ? 13 : 6; if (F.due) th += opp > 2 ? 14 : 8; if (TV.id === 'poker') th += 14;
+      for (r = 1; r <= opp; r++) { var k = X[r - 1], g = opp > 2 ? Math.abs(k - .5) * 2 * 7 : 0; L.posti[r] = { x: W * k, y: y0 + g, m: m, cw: cw, fx: W * k, fy: y0 + g + m * .92 + cw * .70, w: Math.min(190, W / opp - 4), lw: 2 * Math.min(W * k, W - W * k) - 40 }; } th += opp > 3 ? 24 : opp > 2 ? 14 : 9; if (F.selez) th += opp > 2 ? 13 : 6; if (F.due) th += opp > 2 ? 14 : 8; if (TV.id === 'poker' || TV.id === 'texas') th += 14;
     }
     ST.w0 = hw; L.dk = dk; L.th = th; L.hand = { x: 0, y: H - hh, w: land ? W * .66 : W, h: hh, cx: land ? W * .335 : W / 2, cy: H - hh / 2 };
     if (voceQui()) { L.hand.w -= VOPOSTO; L.hand.cx -= VOPOSTO / 2; b.style.setProperty('--vx', (land ? W * .34 : 0) + 'px'); }      /* il microfono sta in basso, a destra delle carte */
@@ -4360,11 +4470,12 @@ var CT = CT_F();
     pinnacola: { sotto: 'Scale e tris, pescando in fondo agli scarti', carte: [104, 46, 47, 48, 49] },
     canasta: { sotto: 'Sette carte uguali fanno canasta', carte: [105, 25, 12, 51, 38] },
     poker: { sotto: 'Cinque carte, un cambio e la faccia tosta', carte: [48, 49, 50, 51, 39] },
+    texas: { sotto: 'Due carte in mano, cinque per tutti', carte: [0, 13, 23, 37, 51] },
     blackjack: { sotto: 'Pi\u00f9 vicino a ventuno del banco', carte: [6, 0, 50, 33, 22] },
     spider: { sotto: 'Otto scale intere, dal re all\u2019asso', carte: [51, 50, 49, 48, 47] },
     freecell: { sotto: 'Quattro posti liberi, e quasi sempre riesce', carte: [38, 12, 24, 49, 13] }
   };
-  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'tombola', 'mercante', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'uomonero', 'pinnacola', 'canasta', 'famiglia', 'poker', 'blackjack', 'klondike', 'piramide', 'spider', 'freecell'];
+  var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'tombola', 'mercante', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'uomonero', 'pinnacola', 'canasta', 'famiglia', 'poker', 'texas', 'blackjack', 'klondike', 'piramide', 'spider', 'freecell'];
   function giocoNome(id) { return SCAFFALE[id].nome || CT.giochi[id].nome; }
   function giocoMazzo(id) { return id === 'sbarazzino' ? 'it' : CT.giochi[id].mazzo; }
   function cartaDi(id, c) { if (id === 'tombola') return '<span class="card numero">' + c + '</span>'; return '<span class="card"' + (giocoMazzo(id) === 'fr' ? ' data-fr="' + c + '"' : '') + '>' + faccia(c, giocoMazzo(id), id === 'asso' || id === 'sbarazzino') + '</span>'; }
@@ -4434,6 +4545,7 @@ var CT = CT_F();
   var PUNTI_TRE = '<p>L\u2019ordine, dalla pi\u00f9 forte: <b>tre, due, asso</b>, re, cavallo, fante, 7, 6, 5, 4. L\u2019asso vale <b>1 punto</b>; tre, due e figure valgono <b>un terzo</b> ciascuno; l\u2019ultima presa vale 1 punto. I terzi che avanzano si perdono: in ogni mano ci sono 11 punti.</p>';
   var REGOLE = {
     famiglia: '<p>Una <b>famiglia</b> sono le quattro carte dello stesso valore: i quattro re, i quattro due e cos\u00ec via. Vince chi alla fine le raccoglie <b>tutte e dieci</b>.</p><h3>Prima si fanno le famiglie</h3><ol><li>Si danno tutte le carte. Comincia chi ha il <b>quattro di denari</b>.</li><li>Nel tuo turno chiedi a chi vuoi una carta precisa. Devi avere gi\u00e0 in mano una carta della stessa famiglia.</li><li>Se ce l\u2019ha te la d\u00e0, e chiedi ancora. Se <b>sbagli</b>, tocca a lui.</li><li>Se in mano hai solo famiglie intere e gli altri no, <b>passi la mano</b> a chi vuoi.</li></ol><h3>Poi si chiamano, a memoria</h3><p>Quando tutti hanno solo famiglie intere, chi ha finito per ultimo comincia a chiamare le famiglie degli altri. Se indovina chi ce l\u2019ha la prende tutta e continua; se sbaglia, tocca a quello a cui l\u2019ha chiesta.</p><p>Chi resta senza carte \u00e8 fuori. Al tavolo si vede solo l\u2019ultima richiesta: le altre bisogna ricordarsele.</p>',
+    texas: '<p>Il poker che si vede nei tornei: <b>due carte</b> a testa, coperte, e <b>cinque in comune</b> al centro. Vince chi fa il punto migliore con cinque carte scelte fra le sue e quelle in tavola. Si parte da 100 <b>gettoni</b>, che servono solo a tenere il conto e non valgono niente.</p><h3>La mano</h3><ol><li>I due dopo chi ha il mazzo mettono i <b>bui</b>, il piccolo e il grande: si parte da 1 e 2, e crescono ogni cinque mani.</li><li>Ognuno riceve due carte. Primo giro di puntate.</li><li><b>Flop</b>: si girano tre carte comuni. Si punta.</li><li><b>Turn</b>: la quarta carta. Si punta.</li><li><b>River</b>: la quinta. Si punta un\u2019ultima volta, poi si scoprono le carte.</li></ol><p>Quando tocca a te dici <b>parola</b> se nessuno ha puntato, oppure <b>punti</b>, <b>vedi</b>, <b>rilanci</b> o <b>lasci</b>. Un rilancio \u00e8 almeno grande quanto quello prima. Chi resta solo vince senza far vedere le carte. Chi ha messo tutto concorre solo alla parte di piatto che ha coperto.</p><h3>In due</h3><p>Chi ha il mazzo mette il piccolo buio: parla per primo prima del flop, e per ultimo dopo.</p><h3>I punti, dal pi\u00f9 forte</h3><p><b>Scala colore</b> (cinque in fila dello stesso seme; all\u2019asso si chiama scala reale), <b>poker</b>, <b>full</b>, <b>colore</b>, <b>scala</b>, <b>tris</b>, <b>doppia coppia</b>, <b>coppia</b>, <b>carta alta</b>. Qui il full batte il colore, al contrario del poker all\u2019italiana. L\u2019asso vale anche sotto il due. I semi non contano: a pari punto decidono le carte pi\u00f9 alte, e se sono uguali il piatto si divide.</p><p>Vince chi ha pi\u00f9 gettoni dopo le mani scelte, o chi li prende tutti.</p>',
     poker: '<p>Poker all\u2019italiana: cinque carte a testa, un cambio e due giri di puntate. I <b>gettoni</b> servono solo a tenere il conto: si parte da 100 e non valgono niente.</p><h3>Le carte</h3><p>In meno si \u00e8, meno carte si usano: in quattro si va dal sette all\u2019asso, in cinque dal sei, in sei dal cinque, in tre dall\u2019otto, in due dal nove.</p><h3>La mano</h3><ol><li>Ognuno mette l\u2019<b>invito</b> nel piatto. Raddoppia ogni cinque mani.</li><li>Primo giro: si dice <b>parola</b> se nessuno ha puntato, si <b>punta</b>, si <b>vede</b>, si <b>rilancia</b> o si <b>lascia</b>.</li><li>Si cambiano da zero a quattro carte.</li><li>Secondo giro di puntate, poi si scoprono le carte.</li></ol><p>In ogni giro si rilancia al massimo tre volte. Per aprire basta qualsiasi carta. Chi resta solo vince senza farle vedere. Chi ha messo tutto concorre solo alla parte di piatto che ha coperto.</p><h3>I punti, dal pi\u00f9 forte</h3><p><b>Scala reale</b> (cinque in fila dello stesso seme), <b>poker</b>, <b>colore</b>, <b>full</b>, <b>scala</b>, <b>tris</b>, <b>doppia coppia</b>, <b>coppia</b>, <b>carta alta</b>. Il colore batte il full, perch\u00e9 con meno carte \u00e8 pi\u00f9 raro. L\u2019asso vale anche sotto la carta pi\u00f9 bassa. A parit\u00e0 decide il seme: cuori, quadri, fiori, picche.</p><p>Vince chi ha pi\u00f9 gettoni dopo le mani scelte, o chi li prende tutti.</p>',
     blackjack: '<p>Ognuno gioca contro il <b>banco</b>, che sta sempre al computer. I <b>gettoni</b> servono solo a tenere il conto: si parte da 100 e non valgono niente.</p><h3>Quanto valgono le carte</h3><p>Le figure valgono 10, l\u2019asso 1 oppure 11, le altre il loro numero. Si usano due mazzi, rimescolati a ogni mano.</p><h3>La mano</h3><ol><li>Punti da 5 a 50 gettoni e ricevi due carte. Del banco se ne vede una.</li><li>Chiedi <b>carta</b>, oppure <b>stai</b>. Chi supera <b>21</b> ha sballato e perde.</li><li>Con le prime due carte puoi <b>raddoppiare</b>: punti il doppio e ricevi una carta sola.</li><li>Poi il banco pesca fino a 17 e si ferma.</li></ol><p>Chi \u00e8 pi\u00f9 vicino a 21 vince la puntata, a pari punti la riprende. Asso e dieci (o figura) con le prime due carte sono <b>blackjack</b>, pagato una volta e mezza. Non si dividono le coppie.</p><p>Vince la partita chi ha pi\u00f9 gettoni alla fine, banco compreso.</p>',
     spider: '<p>Due mazzi. Si vince mettendo in fila <b>otto scale</b> intere, dal re all\u2019asso, ognuna dello <b>stesso seme</b>: appena completa, la scala esce dal tavolo.</p><h3>Le colonne</h3><ol><li>Una carta va sotto quella pi\u00f9 alta di uno, di <b>qualsiasi seme</b>.</li><li>Si spostano insieme solo carte in fila dello <b>stesso seme</b>.</li><li>In una colonna vuota va qualsiasi carta.</li></ol><h3>Il mazzo</h3><p>Toccandolo si d\u00e0 una carta a ogni colonna, cinque volte in tutto. Prima non ci devono essere colonne vuote.</p><p>Puoi scegliere <b>uno, due o quattro semi</b>: con uno \u00e8 facile, con quattro \u00e8 molto difficile. Con \u201cSempre risolvibile\u201d le carte date hanno almeno una soluzione.</p><p>Tocca una carta per mandarla dove sta meglio, oppure trascinala. Si pu\u00f2 annullare quante volte vuoi.</p>',
@@ -5263,6 +5375,55 @@ return schemi;
     frase: function (R) { var io = R.chi === TV.io; return (R.scopre ? (io ? 'Vinci con ' : 'Vince ' + esc(tvNome(R.chi)) + ' con ') + manoPoker(R.mani[R.chi]) : io ? 'Hanno lasciato tutti: vinci senza scoprire le carte' : esc(tvNome(R.chi)) + ' vince senza scoprire le carte') + '. Piatto di ' + gett(R.piatto) + '.'; }
   });
 
+  /* ---------- texas hold'em: come il poker, con le carte comuni in mezzo al tavolo ---------- */
+  function manoTexas(h) {
+    var D = TV.D, w = D.punto(h), f = D.famiglia(w), a, b; w = Math.floor(w % 537824 / 2744); b = w % 14; a = Math.floor(w / 14); function u(r) { return UNA_FR[r % 13]; } function di(r) { return (r === 13 || r === 7 ? 'd\u2019' : 'di ') + u(r); } function al(r) { return r === 13 ? 'all\u2019asso' : r === 11 ? 'alla donna' : r === 7 ? 'all\u2019otto' : 'al ' + u(r); }
+    return f === 8 ? (a === 13 ? 'scala reale' : 'scala colore ' + al(a)) : f === 7 ? 'poker ' + di(a) : f === 6 ? 'full ' + di(a) + ' e ' + u(b) : f === 5 ? 'colore ' + al(a) : f === 4 ? 'scala ' + al(a) : f === 3 ? 'tris ' + di(a) : f === 2 ? 'doppia coppia ' + di(a) + ' e ' + u(b) : f === 1 ? 'coppia ' + di(a) : ({ 13: 'asso', 10: 'jack', 11: 'donna' }[a] || u(a)) + ' come carta pi\u00f9 alta';
+  }
+  FAM.texas = Object.assign({}, FAM.poker, {
+    geo: function (L) {
+      var T = L.table, w; if (L.land) { var due = TV.V.n === 3; w = clamp(Math.min(T.w / 8.4, due ? T.w * .064 : T.h * (TV.V.n === 2 ? 1.02 : .62)), 34, ST.w0 * .9); L.by = due ? T.y + T.h - w * .72 : T.cy; L.deck = { cx: T.cx - w * 3.55, cy: L.by, w: Math.min(w * .9, T.h * .6) }; L.gt = { cx: T.cx + w * 3.5, cy: L.by - w * .1, w: clamp(w, 40, 74) };      /* di traverso, in tre, le carte comuni stanno fra i due avversari */ }
+      else { w = clamp(Math.min(T.w / 5.5, T.h * .31), 34, ST.w0 * .82); L.by = T.cy - w * .76; L.deck = { cx: T.cx - w * 1.1, cy: T.cy + w * .8, w: w * .84 }; L.gt = { cx: T.cx + w * .9, cy: T.cy + w * .7, w: clamp(w * 1.12, 46, 74) }; } L.ct = w;
+    },
+    posa: function (i) { var L = ST.L; return { x: L.table.cx + (i - 2) * L.ct * 1.07, y: L.by, r: 0, s: L.ct / ST.w0, f: 0, l: 0 }; },
+    pile: function () {
+      var V = TV.V, L = ST.L, i, q; for (i = 0; i < 5; i++) { q = tvPila('posto' + i, { cx: this.posa(i).x, cy: L.by, w: L.ct }, 0, { cls: 'fila', conta: false, vuoto: false, z: 2 }); q.e.style.height = L.ct * 1.4 + 'px'; }
+      tvPila('mazzo', L.deck, V.mazzo.length, { cls: 'maz', conta: false }); gettone('piatto', L.gt, TV.daDare ? 0 : TV.D.piatto(V), 'piatto');
+    },
+    /* a mano finita si illuminano le carte comuni che servono a chi vince */
+    quadro: function (Q) { var me = this, V = TV.V, R = V.ris || TV.esitoT, m = R && R.round === V.round || R && R === V.ris ? R : null, s = m && m.scopre && m.vinc.length === 1 ? TV.D.cinque(m.mani[m.chi].concat(m.tav)) : null; V.tav.forEach(function (c, i) { Q.push({ k: c, id: c, p: me.posa(i), z: 20 + i, zona: 'p', cls: s ? (s.indexOf(c) >= 0 ? 'target' : 'spenta') : '' }); }); },
+    fatto: function (p) { var V = TV.V, x = V.puntata[p]; return V.rotto[p] ? 'senza gettoni' : V.fuori[p] ? 'passato' : V.fase !== 'fine' && V.fase !== 'partita' && TV.D.resta(V, p) <= 0 ? 'ha messo tutto' : x ? (!V.giro && !V.agito[p] && V.bui.indexOf(p) >= 0 ? 'buio ' : 'punta ') + x : ''; },
+    stato: function (mio) {
+      var V = TV.V, D = TV.D, h = V.mani[TV.io], c, ho; if (V.fase !== 'gioco') return 'Mano conclusa'; if (!h.length) return V.rotto[TV.io] ? 'Hai finito i gettoni' : 'Hai lasciato. Tocca a <b>' + esc(tvNome(V.turno)) + '</b>'; ho = 'Hai <b>' + manoTexas(h.concat(V.tav)) + '</b>';
+      if (!mio) return ho + '<small class="tip">' + (V.turno < 0 ? '&nbsp;' : 'Tocca a ' + esc(tvNome(V.turno))) + '</small>'; if (TV.quanto) return 'Quanto vuoi ' + (V.alta ? 'aggiungere' : 'puntare') + '?'; c = D.chiede(V, TV.io); return ho + '<small class="tip">' + (c ? 'Per restare ' + (c === 1 ? 'serve' : 'servono') + ' ' + gett(c) : V.alta ? 'Hai gi\u00e0 coperto la puntata' : 'Nessuno ha ancora puntato') + (this.stretta() ? ', hai ' + gett(D.resta(V, TV.io)) : '') + '</small>';
+    },
+    ultima: function () { var V = TV.V; return V.fase !== 'gioco' || V.rotto[TV.io] || this.stretta() ? '' : (V.fuori[TV.io] ? '' : 'Hai ancora <b>' + TV.D.resta(V, TV.io) + '</b> gettoni' + (V.giro ? '' : ', ')) + (V.giro ? '' : 'bui ' + V.quota / 2 + ' e ' + V.quota); },
+    tocca: function () { },
+    mostraConsiglio: function (R) {
+      var a = R.a, V = TV.V, D = TV.D, c = D.chiede(V, TV.io), v = Math.round(100 * D.stima(V, TV.io, Math.random, 1500)), alto = a.t === 'rilancia' && v < 40; TV.quanto = false; beep('tick'); tvHud();
+      toast('<span>' + (a.t === 'lascia' ? 'Lascia' : a.t === 'vedo' ? (c ? 'Vedi' : 'Di\u2019 parola') : a.x >= D.resta(V, TV.io) - c ? 'Punta tutto' : (V.alta ? 'Rilancia di ' : 'Punta ') + a.x) + ': arrivando in fondo vinceresti circa ' + (v === 1 ? '1 volta' : v + ' volte') + ' su 100' + (a.t === 'lascia' ? ', troppo poco per quello che costa' : alto ? ', ma puoi farli scappare' : a.t === 'vedo' && !c ? ', e restare non costa niente' : '') + '.</span>', 4200);
+    },
+    ev: Object.assign({}, FAM.poker.ev, {
+      tavola: async function (e, ev, dopo) {
+        var V = TV.V, r = S.run, k; if (e.corsa && !V.svela && dopo.ris && dopo.ris.scopre) { await later(260); if (r !== S.run) return; await svelaTutti(dopo); if (r !== S.run) return; tvHud(); await later(700); if (r !== S.run) return; }
+        V.turno = -1; V.puntata = V.puntata.map(function () { return 0; }); V.alta = 0; V.giro = e.giro; callout(['', 'Flop', 'Turn', 'River'][e.giro], ST.L.land ? ST.L.gt.cx + 60 : ST.L.table.cx, ST.L.table.y + 12, 'wide'); await later(260); if (r !== S.run) return;
+        k = e.carte.map(function (c) { var n = mk(c, posaMazzo()); V.mazzo.pop(); V.tav.push(c); ST.n[c] = n; n.el._k = c; n.fermo = true; return c; }); tvPile(); await Promise.all(k.map(function (c, i) { beep('deal', i * 130); return vola(c, { ms: 460, delay: i * 130, ease: EZ.io, arc: 12, lift: .8, flipFrom: .2, flipTo: .85 }); })); if (r !== S.run) return; beep('card'); tvHud(); await later(e.corsa ? 900 : 320);
+      },
+      fine: async function (e, ev, dopo) {
+        var r = S.run, R = dopo.ris, x = R.tot[TV.io], io = R.vinc.indexOf(TV.io) >= 0, V = TV.V; V.turno = -1; await later(300); if (r !== S.run) return; if (R.scopre) { if (!V.svela) { await svelaTutti(dopo); if (r !== S.run) return; } await later(750); if (r !== S.run) return; TV.esitoT = Object.assign({ round: V.round }, R); assesta({ ms: 200 }); R.vinc.forEach(function (p) { fumetto(p, R.vinc.length > 1 ? 'Si divide' : maiusc(manoTexas(R.mani[p].concat(R.tav))), 2300); }); } else if (!io) fumetto(R.chi, 'Il piatto \u00e8 mio', 1500);
+        beep(io ? 'scopa' : 'coin'); if (x > 0) word('+' + x, true, 1200); await later(R.scopre ? 2300 : 1100);
+      }
+    }),
+    tabella: function (R) {
+      var V = TV.V, h = (R.tav.length ? '<div class="comuni"><b>In tavola</b>' + minis(R.tav) + '</div>' : '') + '<div class="scoperte sette pk tx' + (V.n > 3 ? ' fitte' : '') + '">';
+      V.nomi.map(function (_, p) { return p; }).filter(function (p) { return !R.rotto[p]; }).sort(function (a, b) { return R.tot[b] - R.tot[a]; }).forEach(function (p, i) { h += '<div class="scop' + (p === TV.io ? ' io' : '') + '" style="--i:' + i + '"><b>' + esc(tvNome(p)) + '<u>' + (R.mani[p].length ? manoTexas(R.mani[p].concat(R.tav)) : R.fuori[p] ? 'ha lasciato' : 'non scopre') + '</u></b>' + minis(FAM.poker.ordina(R.mani[p])) + '<em>' + (R.tot[p] > 0 ? '+' : '') + meno(R.tot[p]) + '</em><strong>' + V.punti[p] + '</strong></div>'; }); return h + '</div>';
+    },
+    frase: function (R) {
+      var io = R.chi === TV.io, D = TV.D, t = R.scopre && manoTexas(R.mani[R.chi].concat(R.tav)), pari; if (R.scopre && R.vinc.length > 1) return 'Stesso punto, ' + t + ': il piatto di ' + gett(R.piatto) + ' si divide fra ' + (R.vinc.indexOf(TV.io) >= 0 ? ['te'] : []).concat(R.vinc.filter(function (p) { return p !== TV.io; }).map(function (p) { return esc(tvNome(p)); })).join(', ').replace(/, ([^,]*)$/, ' e $1') + '.';
+      pari = R.scopre && R.mani.some(function (h, p) { return p !== R.chi && h.length && manoTexas(h.concat(R.tav)) === t; }); return (R.scopre ? (io ? 'Vinci con ' : 'Vince ' + esc(tvNome(R.chi)) + ' con ') + t + (pari ? ', decidono le altre carte' : '') : io ? 'Hanno lasciato tutti: vinci senza scoprire le carte' : esc(tvNome(R.chi)) + ' vince senza scoprire le carte') + '. Piatto di ' + gett(R.piatto) + '.';
+    }
+  });
+
   /* ---------- blackjack: il banco sta in mezzo al tavolo ---------- */
   FAM.blackjack = Object.assign({}, CENTRO, {
     geo: function (L) { var T = L.table, w = clamp(Math.min(T.w * .2, T.h * .42), 40, ST.w0 * .9), g = clamp(L.dk * .95, 52, 62); L.ct = w; L.deck = { cx: T.x + T.w - w * .55 - 4, cy: T.cy - w * .1, w: w * .86 }; L.gt = { cx: L.land ? T.x + w * .5 : T.cx, cy: L.land ? T.cy : Math.min(T.y + T.h - g * .62, T.cy + w * 1.25), w: g }; L.bx = { x: T.cx - (L.land ? 0 : w * .5), y: L.land ? T.cy : Math.min(T.cy - w * .1, L.gt.cy - g * .7 - w * .75) }; L.deck.cy = L.bx.y; },
@@ -6014,7 +6175,7 @@ return schemi;
   /* ---------- tavoli online per tutti i giochi ----------
      Chi crea il tavolo tiene il mazzo: riceve le mosse, le controlla e manda a ognuno solo ciò che può vedere.
      I posti vuoti li occupa il computer. Se qualcuno sparisce la partita non si perde: può tornare, o al suo posto gioca il computer. */
-  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 241, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241, tombola: 251, mercante: 251, dubito: 251, cinquecento: 251, terziglio: 251, camicia: 251, otto: 261, presidente: 261, uomonero: 271, pinnacola: 271, canasta: 271, poker: 282, blackjack: 282, famiglia: 292 };      /* da che versione dell'app c'è un gioco */
+  var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 241, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241, tombola: 251, mercante: 251, dubito: 251, cinquecento: 251, terziglio: 251, camicia: 251, otto: 261, presidente: 261, uomonero: 271, pinnacola: 271, canasta: 271, poker: 282, blackjack: 282, famiglia: 292, texas: 301 };      /* da che versione dell'app c'è un gioco */
   function versioneDi(g) { return MINIMA[g] || MODERNA; }
   function miaV() { return (UPD || NEGOZIO || { v: 0 }).v; }
   /* chi ha un'app di prima della 2.1.1 a machiavelli non conosce i jolly: con lui si gioca senza */
