@@ -3919,7 +3919,8 @@ var CT = CT_F();
   }
   function bulbo() { return '<button class="tool" data-act="tv-consiglio" aria-label="Suggerimento" title="Suggerimento">' + ic('lightbulb') + '</button>'; }
   function tvRender() {
-    if (!TV) return; var fresco = !$('#tv') || !ST.el || !ST.el.isConnected || ST.who !== 'tv' + TV.io + TV.id + TV.V.n; if (fresco) { ST.who = 'tv' + TV.io + TV.id + TV.V.n; tvCostruisci(); } tvHud(); if (S.busy) return; if (ST.dirty) { tvMisure(); ST.dirty = false; } tvPile(); assesta({ now: fresco });
+    if (!TV) return; var fresco = !$('#tv') || !ST.el || !ST.el.isConnected || ST.who !== 'tv' + TV.io + TV.id + TV.V.n; if (fresco) { ST.who = 'tv' + TV.io + TV.id + TV.V.n; tvCostruisci(); ST.dirty = true; } tvHud();      /* l'intestazione piena è più alta: si rimisura */
+    if (S.busy) return; if (ST.dirty) { tvMisure(); ST.dirty = false; } tvPile(); assesta({ now: fresco });
   }
 
 
