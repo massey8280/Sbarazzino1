@@ -2585,6 +2585,228 @@ var CT_F = function () {
     ia: function (V, p, lv, rnd) { var L; if (V.fase === 'scelta') { L = this.puntate(V, p); return { t: 'punta', x: L[Math.floor(rnd() * Math.min(L.length, lv === 0 ? 4 : 3))] }; } if (lv === 0 && rnd() < .3) return { t: val21(V.mani[p]).v < 15 + rnd() * 3 ? 'carta' : 'sto' }; return this.svelta(V, p, rnd); }
   });
 
+  /* --- il gioco dei terreni: si gira sul tabellone, si comprano le caselle, si costruisce e si riscuotono gli affitti. Regole classiche complete: aste, scambi, ipoteche, prigione, case contate ---
+     I nomi delle caselle stanno tutti in NOMI_CASELLE, nell'ordine del giro: per cambiarli basta cambiare questo elenco. */
+  var NOMI_CASELLE = ['Partenza', 'Vicolo Corto', 'Probabilit\u00e0', 'Vicolo Stretto', 'Tassa patrimoniale', 'Stazione Sud', 'Bastioni Gran Sasso', 'Imprevisti', 'Viale Monterosa', 'Viale Vesuvio',
+    'Prigione', 'Via Accademia', 'Societ\u00e0 elettrica', 'Corso Ateneo', 'Piazza Universit\u00e0', 'Stazione Ovest', 'Via Verdi', 'Probabilit\u00e0', 'Corso Raffaello', 'Piazza Dante',
+    'Posteggio gratuito', 'Via Marco Polo', 'Imprevisti', 'Corso Magellano', 'Largo Colombo', 'Stazione Nord', 'Viale Costantino', 'Viale Traiano', 'Societ\u00e0 acqua potabile', 'Piazza Giulio Cesare',
+    'In prigione!', 'Via Roma', 'Corso Impero', 'Probabilit\u00e0', 'Largo Augusto', 'Stazione Est', 'Imprevisti', 'Viale dei Giardini', 'Tassa di lusso', 'Parco della Vittoria'];
+  /* tipi: v partenza, t terreno, p probabilità, i imprevisti, x tassa, s stazione, u società, g prigione (in visita), f posteggio, w in prigione. Dei terreni: gruppo, prezzo, affitti da zero case all'albergo */
+  var CASELLE = (function () {
+    var T = { 1: [0, 60, 2, 10, 30, 90, 160, 250], 3: [0, 60, 4, 20, 60, 180, 320, 450], 6: [1, 100, 6, 30, 90, 270, 400, 550], 8: [1, 100, 6, 30, 90, 270, 400, 550], 9: [1, 120, 8, 40, 100, 300, 450, 600], 11: [2, 140, 10, 50, 150, 450, 625, 750], 13: [2, 140, 10, 50, 150, 450, 625, 750], 14: [2, 160, 12, 60, 180, 500, 700, 900],
+      16: [3, 180, 14, 70, 200, 550, 750, 950], 18: [3, 180, 14, 70, 200, 550, 750, 950], 19: [3, 200, 16, 80, 220, 600, 800, 1000], 21: [4, 220, 18, 90, 250, 700, 875, 1050], 23: [4, 220, 18, 90, 250, 700, 875, 1050], 24: [4, 240, 20, 100, 300, 750, 925, 1100], 26: [5, 260, 22, 110, 330, 800, 975, 1150], 27: [5, 260, 22, 110, 330, 800, 975, 1150], 29: [5, 280, 24, 120, 360, 850, 1025, 1200],
+      31: [6, 300, 26, 130, 390, 900, 1100, 1275], 32: [6, 300, 26, 130, 390, 900, 1100, 1275], 34: [6, 320, 28, 150, 450, 1000, 1200, 1400], 37: [7, 350, 35, 175, 500, 1100, 1300, 1500], 39: [7, 400, 50, 200, 600, 1400, 1700, 2000] };
+    return 'vtptxstittgtuttstpttftittsttutwttptsitxt'.split('').map(function (t, i) { var q = T[i]; return t === 't' ? { t: t, g: q[0], z: q[1], a: q.slice(2), k: 50 * (1 + (q[0] >> 1)) } : { t: t, g: t === 's' ? 8 : t === 'u' ? 9 : -1, z: t === 's' ? 200 : t === 'u' ? 150 : i === 4 ? 200 : i === 38 ? 100 : 0 }; });
+  })();
+  var GRUPPI = [[], [], [], [], [], [], [], [], [], []]; CASELLE.forEach(function (c, i) { if (c.g >= 0) GRUPPI[c.g].push(i); });
+  var ATTIRA = [.9, 1.3, 1.4, 1.75, 1.55, 1.35, 1.1, 1.35], CASE_BANCA = 32, ALBERGHI_BANCA = 12;      /* ATTIRA: quanto rende avere tutto il gruppo, in proporzione al prezzo */
+  /* le carte: testo (lo legge chi disegna) ed effetto. vai: casella; piu: soldi dalla banca (meno di zero: si pagano); tutti: soldi da ognuno; ripara: per casa e per albergo; esci: si tiene */
+  var MAZZI = [
+    [{ d: 'Hai preso tutti i semafori verdi: corri alla Partenza', vai: 0 }, { d: 'Un amico ti aspetta per pranzo: vai in Largo Colombo', vai: 24 }, { d: 'C\u2019\u00e8 uno sconto da non perdere: vai in Via Accademia', vai: 11 }, { d: '\u00c8 saltata la luce: vai alla societ\u00e0 pi\u00f9 vicina. Se \u00e8 di un altro, tira i dadi e paga dieci volte il numero', vicino: 'u' }, { d: 'Perdi la coincidenza: vai alla stazione pi\u00f9 vicina. Se \u00e8 di un altro, paghi il doppio', vicino: 's' }, { d: 'Il treno cambia binario: vai alla stazione pi\u00f9 vicina. Se \u00e8 di un altro, paghi il doppio', vicino: 's' },
+      { d: 'Trovi un vecchio libretto di risparmio: ritiri', piu: 50 }, { d: 'Il tuo avvocato \u00e8 bravissimo: tieni questa carta per uscire gratis di prigione', esci: 1 }, { d: 'Hai dimenticato l\u2019ombrello: torna indietro di tre caselle', passi: -3 }, { d: 'Ti hanno visto passare col rosso: vai in prigione, senza passare dalla Partenza', dentro: 1 }, { d: 'Temporale sui tetti: ripari le case a 25 l\u2019una e gli alberghi a 100', ripara: [25, 100] }, { d: 'Multa per divieto di sosta: paghi', piu: -15 },
+      { d: 'Gita fuori porta: vai alla Stazione Sud', vai: 5 }, { d: 'Invito a una festa elegante: vai al Parco della Vittoria', vai: 39 }, { d: 'Offri da bere a tutto il tavolo: 50 a ognuno', tutti: -50 }, { d: 'Il palazzo che hai ristrutturato \u00e8 piaciuto: ricevi', piu: 150 }],
+    [{ d: 'Vento in poppa: vai dritto alla Partenza', vai: 0 }, { d: 'La banca ha sbagliato i conti, a tuo favore: ricevi', piu: 200 }, { d: 'Il dentista non fa sconti: paghi', piu: -50 }, { d: 'Vendi la bicicletta del nonno: ricevi', piu: 50 }, { d: 'Il maresciallo \u00e8 tuo cugino: tieni questa carta per uscire gratis di prigione', esci: 1 }, { d: 'Scambio di persona: vai in prigione, senza passare dalla Partenza', dentro: 1 }, { d: 'Arriva la tredicesima: ricevi', piu: 100 }, { d: 'Ti rimborsano le tasse: ricevi', piu: 20 },
+      { d: '\u00c8 il tuo compleanno: 10 da ogni giocatore', tutti: 10 }, { d: 'Scade la polizza: ricevi', piu: 100 }, { d: 'Conto dell\u2019ospedale: paghi', piu: -100 }, { d: 'Gita scolastica dei figli: paghi', piu: -50 }, { d: 'Una consulenza al volo: ricevi', piu: 25 }, { d: 'Lavori in strada: 40 per ogni casa e 115 per ogni albergo', ripara: [40, 115] }, { d: 'Secondo posto alla gara di ballo: ricevi', piu: 10 }, { d: 'Una zia ti ha lasciato qualcosa: ricevi', piu: 100 }]];
+  gioco({
+    id: 'palazzi', nome: 'Il Palazzinaro', fam: 'monopoli', mazzo: 'it', tabellone: true, posti: [2, 3, 4, 5, 6], meglio: 4, coppie: daSolo, senzaMano: true, unita: 'euro', caselle: CASELLE, nomi: NOMI_CASELLE, gruppi: GRUPPI, mazzi: MAZZI, inizio: 1500, cauzione: 50,
+    opzioni: [{ k: 'giri', nome: 'Quanto dura', tipo: 'scelta', val: [[0, 'Finch\u00e9 ne resta uno'], [20, '20 giri'], [30, '30 giri']], def: 0 }, { k: 'posteggio', nome: 'Soldi al posteggio', testo: 'Tasse e multe restano in mezzo: li prende chi si ferma al Posteggio gratuito. Nelle regole originali non c\u2019\u00e8.', tipo: 'si', def: false }],
+    durata: function (G) { return G.giro === 1 ? 'un giro' : G.giro + ' giri'; },
+    nuova: function (o, rnd) { var G = base(this, o); this.mano(G, rnd); return G; },
+    mano: function (G, rnd) {
+      var n = G.n, i, a = [], b = []; G.round++; for (i = 0; i < 16; i++) { a.push(i); b.push(i); } G.mazzi = [mescola(a, rnd), mescola(b, rnd)]; G.punti = G.punti.map(function () { return 1500; }); G.pos = zeri(n); G.prig = zeri(n); G.fuori = zeri(n); G.esci = [-1, -1]; G.pr = coperte(40); G.ca = zeri(40); G.ip = zeri(40);
+      G.di = G.primo = (G.mz + 1) % n; G.giro = 1; G.tirato = false; G.dp = 0; G.dadi = [0, 0]; G.corsa = 0; G.compra = -1; G.deb = []; G.aste = []; G.asta = null; G.prop = null; G.fatte = 0; G.freno = zeri(n); G.piatto = 0; G.mani = liste(n); G.mazzo = []; G.tav = []; G.ris = null; G.fase = 'gioco'; G.turno = G.di; G.passo = 'tira'; return [{ k: 'dai' }];
+    },
+    /* --- conti --- */
+    vivi: function (G) { var o = []; G.fuori.forEach(function (x, p) { if (!x) o.push(p); }); return o; },
+    tutto: function (G, g, p) { return GRUPPI[g].every(function (c) { return G.pr[c] === p; }); },
+    edificato: function (G, g) { return GRUPPI[g].some(function (c) { return G.ca[c] > 0; }); },
+    inBanca: function (G) { var c = CASE_BANCA, a = ALBERGHI_BANCA; G.ca.forEach(function (x) { if (x === 5) a--; else c -= x; }); return { case: c, alberghi: a }; },
+    di: function (G, p) { var o = []; G.pr.forEach(function (x, c) { if (x === p) o.push(c); }); return o; },
+    /* quanto paga chi si ferma in c; d è la somma dei dadi, per le società */
+    affitto: function (G, c, d, k) {
+      var q = CASELLE[c], p = G.pr[c], n; if (p < 0 || G.ip[c]) return 0; if (q.g < 8) return G.ca[c] ? q.a[G.ca[c]] : q.a[0] * (this.tutto(G, q.g, p) ? 2 : 1);
+      n = GRUPPI[q.g].filter(function (x) { return G.pr[x] === p; }).length; return q.t === 's' ? 25 * Math.pow(2, n - 1) * (k ? 2 : 1) : d * (k || n === 2 ? 10 : 4);
+    },
+    patrimonio: function (G, p) { var s = G.punti[p]; G.pr.forEach(function (x, c) { if (x === p) s += (G.ip[c] ? CASELLE[c].z / 2 : CASELLE[c].z) + (G.ca[c] ? G.ca[c] * CASELLE[c].k : 0); }); return s; },
+    /* quanto può mettere insieme vendendo le case e ipotecando tutto */
+    liquido: function (G, p) { var s = G.punti[p]; G.pr.forEach(function (x, c) { if (x === p) s += (G.ip[c] ? 0 : CASELLE[c].z / 2) + (G.ca[c] ? G.ca[c] * CASELLE[c].k / 2 : 0); }); return s; },
+    riscatto: function (c) { return Math.ceil(CASELLE[c].z / 2 * 1.1); }, interesse: function (c) { return Math.ceil(CASELLE[c].z / 20); },
+    puoCasa: function (G, p, c) {
+      var q = CASELLE[c], B; if (!q || q.t !== 't' || G.pr[c] !== p || !this.tutto(G, q.g, p) || G.ca[c] > 4 || (G.passo !== 'tira' && G.passo !== 'fine')) return false; if (GRUPPI[q.g].some(function (x) { return G.ip[x] || G.ca[x] < G.ca[c]; })) return false;
+      B = this.inBanca(G); return (G.ca[c] === 4 ? B.alberghi > 0 : B.case > 0) && G.punti[p] >= q.k;
+    },
+    puoVendi: function (G, p, c) { var q = CASELLE[c]; return !!q && G.pr[c] === p && G.ca[c] > 0 && GRUPPI[q.g].every(function (x) { return G.ca[x] <= G.ca[c]; }); },
+    puoIpoteca: function (G, p, c) { var q = CASELLE[c]; return !!q && G.pr[c] === p && !G.ip[c] && !this.edificato(G, q.g); },
+    puoRiscatta: function (G, p, c) { return !!CASELLE[c] && G.pr[c] === p && !!G.ip[c] && G.passo !== 'debito' && G.passo !== 'asta' && G.punti[p] >= this.riscatto(c); },
+    puoCedere: function (G, p, c) { return !!CASELLE[c] && G.pr[c] === p && !this.edificato(G, CASELLE[c].g); },
+    /* --- il turno. Dopo ogni mossa _avanti guarda che cosa resta da fare, in quest'ordine: debiti, aste, spostamento in sospeso, casella da comprare, altro tiro, fine del turno --- */
+    _debito: function (G, p, a, x, m) { if (x > 0) G.deb.push({ p: p, a: a, x: x, m: m || '' }); },
+    _incassa: function (G, p, x, ev, m) { G.punti[p] += x; ev.push({ k: 'soldi', da: -1, a: p, x: x, m: m || '' }); },
+    _avanti: function (G, ev) {
+      var D = this, d, v = D.vivi(G), i, q; if (v.length === 1) { D.conta(G, v[0], ev); return ev; }
+      for (;;) {
+        if (G.prop) { G.passo = 'scambio'; G.turno = G.prop.q; return ev; }
+        if (G.deb.length) {
+          d = G.deb[0]; if (G.fuori[d.p]) { G.deb.shift(); continue; } if (d.a >= 0 && G.fuori[d.a]) d.a = -1;
+          if (G.punti[d.p] < d.x) { if (G.passo !== 'debito' || G.turno !== d.p) ev.push({ k: 'debito', p: d.p, x: d.x, a: d.a }); G.passo = 'debito'; G.turno = d.p; return ev; }
+          G.deb.shift(); G.punti[d.p] -= d.x; if (d.a >= 0) G.punti[d.a] += d.x; else if (G.opz.posteggio && d.m !== 'interesse') G.piatto += d.x; ev.push({ k: 'soldi', da: d.p, a: d.a, x: d.x, m: d.m }); continue;
+        }
+        if (G.asta) { if (D._giraAsta(G, ev)) return ev; continue; }
+        if (G.aste.length) { D._asta(G, G.aste.shift(), ev); continue; }
+        if (G.fuori[G.di]) { if (D._prossimo(G, ev)) return ev; continue; }
+        if (G.corsa) { i = G.corsa; G.corsa = 0; D._muovi(G, G.di, i, ev); D._arriva(G, G.di, ev, G.dadi[0] + G.dadi[1]); continue; }
+        G.turno = G.di; G.passo = G.compra >= 0 ? 'compra' : G.tirato ? 'fine' : 'tira'; return ev;
+      }
+    },
+    _prossimo: function (G, ev) {
+      var q = G.di; do { q = (q + 1) % G.n; if (q === G.primo) { if (G.opz.giri && G.giro >= G.opz.giri) { this.conta(G, -1, ev); return true; } G.giro++; } } while (G.fuori[q]);
+      G.di = q; G.tirato = false; G.dp = 0; G.fatte = 0; G.compra = -1; G.corsa = 0; ev.push({ k: 'turno', p: q }); return false;
+    },
+    _muovi: function (G, p, n, ev) { var da = G.pos[p], a = (da + n + 40) % 40; G.pos[p] = a; ev.push({ k: 'muovi', p: p, da: da, n: n }); if (n > 0 && da + n >= 40) this._incassa(G, p, 200, ev, 'via'); },
+    _dentro: function (G, p, ev) { ev.push({ k: 'prigione', p: p, da: G.pos[p] }); G.pos[p] = 10; G.prig[p] = 1; G.tirato = true; G.dp = 0; },
+    _arriva: function (G, p, ev, d, carta, rnd) {
+      var D = this, c = G.pos[p], q = CASELLE[c], x, m, k; rnd = rnd || Math.random; ev.push({ k: 'arriva', p: p, c: c });
+      if (q.g >= 0) { if (G.pr[c] < 0) G.compra = c; else if (G.pr[c] !== p && !G.ip[c]) { if (carta && q.t === 'u') { x = [1 + Math.floor(rnd() * 6), 1 + Math.floor(rnd() * 6)]; ev.push({ k: 'dadi', p: p, d: x, solo: 1 }); d = x[0] + x[1]; } D._debito(G, p, G.pr[c], D.affitto(G, c, d, carta), 'affitto'); } return; }
+      if (q.t === 'x') { D._debito(G, p, -1, q.z, 'tassa'); return; } if (q.t === 'w') { D._dentro(G, p, ev); return; } if (q.t === 'f') { if (G.piatto) { x = G.piatto; G.piatto = 0; D._incassa(G, p, x, ev, 'posteggio'); } return; } if (q.t !== 'i' && q.t !== 'p') return;
+      m = q.t === 'i' ? 0 : 1; k = G.mazzi[m].shift(); x = MAZZI[m][k]; ev.push({ k: 'carta', p: p, m: m, i: k }); if (x.esci) G.esci[m] = p; else G.mazzi[m].push(k);
+      if (x.vicino) { for (k = 1; CASELLE[(c + k) % 40].t !== x.vicino; k++); D._muovi(G, p, k, ev); D._arriva(G, p, ev, d, true, rnd); } else if (x.vai != null) { D._muovi(G, p, (x.vai - c + 40) % 40, ev); D._arriva(G, p, ev, d, false, rnd); } else if (x.passi) { D._muovi(G, p, x.passi, ev); D._arriva(G, p, ev, d, false, rnd); }
+      else if (x.dentro) D._dentro(G, p, ev); else if (x.piu > 0) D._incassa(G, p, x.piu, ev, 'carta'); else if (x.piu) D._debito(G, p, -1, -x.piu, 'multa'); else if (x.tutti) D.vivi(G).forEach(function (o) { if (o !== p) { if (x.tutti > 0) D._debito(G, o, p, x.tutti, 'carta'); else D._debito(G, p, o, -x.tutti, 'carta'); } });
+      else if (x.ripara) { k = 0; D.di(G, p).forEach(function (y) { k += G.ca[y] === 5 ? x.ripara[1] : G.ca[y] * x.ripara[0]; }); D._debito(G, p, -1, k, 'multa'); }
+    },
+    /* --- aste: partecipano tutti, anche chi non ha voluto comprare --- */
+    _asta: function (G, c, ev) { G.asta = { c: c, pt: 0, chi: -1, d: G.fuori.map(function (x) { return x ? 0 : 1; }), u: G.di }; ev.push({ k: 'asta', c: c }); },
+    minimo: function (G) { return G.asta.pt ? G.asta.pt + 1 : 10; },
+    _giraAsta: function (G, ev) {
+      var A = G.asta, D = this, i, q, m = D.minimo(G); for (i = 1; i <= G.n; i++) { q = (A.u + i) % G.n; if (!A.d[q] || q === A.chi) continue; if (G.punti[q] < m) { A.d[q] = 0; continue; } G.passo = 'asta'; G.turno = q; return true; }
+      G.asta = null; if (A.chi >= 0) { G.punti[A.chi] -= A.pt; G.pr[A.c] = A.chi; } ev.push({ k: 'aggiudica', p: A.chi, c: A.c, x: A.pt }); return false;
+    },
+    /* --- scambi --- */
+    /* a = { q: a chi, c: ciò che do, v: ciò che voglio, x: soldi che do (meno di zero: che chiedo), e: tessere di uscita che do, w: che voglio } */
+    controllaScambio: function (G, p, a) {
+      var D = this, x = a.x || 0, visto = {}, ok = function (l, chi) { return Array.isArray(l) && l.length <= 8 && l.every(function (c) { if (visto[c]) return false; visto[c] = 1; return D.puoCedere(G, chi, c); }); }, h = function (chi) { return G.esci.filter(function (e) { return e === chi; }).length; };
+      if (!(a.q >= 0 && a.q < G.n) || a.q === p || G.fuori[a.q]) return 'Scegli con chi scambiare'; if (!ok(a.c, p) || !ok(a.v, a.q)) return 'Questi terreni non si possono scambiare'; if (x !== Math.floor(x) || G.punti[p] < x || G.punti[a.q] < -x) return 'Non ci sono abbastanza soldi'; if ((a.e | 0) < 0 || (a.w | 0) < 0 || (a.e | 0) > h(p) || (a.w | 0) > h(a.q)) return 'Tessera di uscita non valida';
+      if (!(a.c.length || x > 0 || a.e) || !(a.v.length || x < 0 || a.w)) return 'Ognuno deve dare qualcosa'; return '';
+    },
+    _scambia: function (G, S, ev) {
+      var D = this; function dai(l, a) { l.forEach(function (c) { G.pr[c] = a; if (G.ip[c] && ev) D._debito(G, a, -1, D.interesse(c), 'interesse'); }); } function tess(k, da, a) { G.esci.forEach(function (e, i) { if (k > 0 && e === da) { G.esci[i] = a; k--; } }); }
+      dai(S.c, S.q); dai(S.v, S.p); G.punti[S.p] -= S.x; G.punti[S.q] += S.x; tess(S.e, S.p, S.q === S.p ? -1 : -2 - S.q); tess(S.w, S.q, S.p); G.esci = G.esci.map(function (e) { return e < -1 ? -2 - e : e; });
+    },
+    /* chi non può pagare dà tutto al creditore; se il creditore è la banca i terreni vanno all'asta uno per uno */
+    _fallisce: function (G, p, a, ev) {
+      var D = this, int = []; D.di(G, p).forEach(function (c) { if (G.ca[c]) { G.punti[p] += G.ca[c] * CASELLE[c].k / 2; G.ca[c] = 0; } if (a >= 0) { G.pr[c] = a; if (G.ip[c]) int.push({ p: a, a: -1, x: D.interesse(c), m: 'interesse' }); } else { G.pr[c] = -1; G.ip[c] = 0; G.aste.push(c); } });
+      ev.push({ k: 'fallito', p: p, a: a, x: G.punti[p] }); if (a >= 0) G.punti[a] += G.punti[p]; G.punti[p] = 0; G.fuori[p] = D.vivi(G).length; G.esci = G.esci.map(function (e, m) { if (e !== p) return e; if (a >= 0) return a; G.mazzi[m].push(m ? 4 : 7); return -1; }); G.deb = int.concat(G.deb.filter(function (d) { return d.p !== p; })); if (p === G.di) { G.compra = -1; G.corsa = 0; }
+    },
+    mosse: function (G, p) {
+      var D = this, o = [], d; if (G.fase !== 'gioco' || G.turno !== p) return o; d = G.deb[0];
+      if (G.passo === 'tira') { o.push({ t: 'tira' }); if (G.prig[p]) { if (G.punti[p] >= 50) o.push({ t: 'paga' }); if (G.esci.indexOf(p) >= 0) o.push({ t: 'tessera' }); } } else if (G.passo === 'compra') { o.push({ t: 'asta' }); if (G.punti[p] >= CASELLE[G.compra].z) o.push({ t: 'compra' }); } else if (G.passo === 'asta') o.push({ t: 'lascia' }, { t: 'offre', x: D.minimo(G) }); else if (G.passo === 'scambio') o.push({ t: 'rifiuta' }, { t: 'accetta' }); else if (G.passo === 'fine') o.push({ t: 'passa' });
+      else if (G.passo === 'debito' && D.liquido(G, p) < d.x) o.push({ t: 'fallisci' }); if (G.passo !== 'scambio') D.di(G, p).forEach(function (c) { if (D.puoVendi(G, p, c)) o.push({ t: 'vendi', c: c }); if (D.puoIpoteca(G, p, c)) o.push({ t: 'ipoteca', c: c }); }); return o;
+    },
+    fai: function (G, p, a, rnd) {
+      var D = this, ev = [], c, x, y, l, S, P = G.passo; if (G.turno !== p) err('Non tocca a te'); if (G.fase !== 'gioco') err(); rnd = rnd || Math.random; function solo(q) { if (P !== q) err(); }
+      if (a.t === 'tira') {
+        solo('tira'); x = 1 + Math.floor(rnd() * 6); y = 1 + Math.floor(rnd() * 6); G.dadi = [x, y]; ev.push({ k: 'dadi', p: p, d: [x, y] });
+        if (G.prig[p]) { G.tirato = true; if (x === y) { G.prig[p] = 0; ev.push({ k: 'libero', p: p, m: 'doppio' }); G.corsa = x + y; } else if (G.prig[p] < 3) { G.prig[p]++; ev.push({ k: 'resta', p: p }); } else { G.prig[p] = 0; ev.push({ k: 'libero', p: p, m: 'paga' }); D._debito(G, p, -1, 50, 'cauzione'); G.corsa = x + y; } }
+        else { if (x === y) G.dp++; if (G.dp === 3) { ev.push({ k: 'tre', p: p }); D._dentro(G, p, ev); } else { G.tirato = x !== y; D._muovi(G, p, x + y, ev); D._arriva(G, p, ev, x + y, false, rnd); } }
+      } else if (a.t === 'paga') { solo('tira'); if (!G.prig[p] || G.punti[p] < 50) err('Non hai 50 euro'); G.prig[p] = 0; D._debito(G, p, -1, 50, 'cauzione'); ev.push({ k: 'libero', p: p, m: 'paga' }); }
+      else if (a.t === 'tessera') { solo('tira'); x = G.esci.indexOf(p); if (!G.prig[p] || x < 0) err(); G.esci[x] = -1; G.mazzi[x].push(x ? 4 : 7); G.prig[p] = 0; ev.push({ k: 'libero', p: p, m: 'tessera' }); }
+      else if (a.t === 'compra') { solo('compra'); c = G.compra; if (G.punti[p] < CASELLE[c].z) err('Ti mancano ' + (CASELLE[c].z - G.punti[p]) + ' euro: puoi ipotecare qualcosa'); G.punti[p] -= CASELLE[c].z; G.pr[c] = p; G.compra = -1; ev.push({ k: 'compra', p: p, c: c, x: CASELLE[c].z }); }
+      else if (a.t === 'asta') { solo('compra'); c = G.compra; G.compra = -1; D._asta(G, c, ev); }
+      else if (a.t === 'offre') { solo('asta'); if (a.x !== Math.floor(a.x) || !(a.x >= D.minimo(G))) err('Offri di pi\u00f9'); if (a.x > G.punti[p]) err('Non hai abbastanza soldi'); G.asta.pt = a.x; G.asta.chi = G.asta.u = p; ev.push({ k: 'offre', p: p, x: a.x }); }
+      else if (a.t === 'lascia') { solo('asta'); G.asta.d[p] = 0; G.asta.u = p; ev.push({ k: 'lascia', p: p }); }
+      else if (a.t === 'casa') { l = Array.isArray(a.l) ? a.l.slice(0, 24) : [a.c]; if (!l.length) err(); l.forEach(function (c) { if (!D.puoCasa(G, p, c)) err('Qui adesso non si pu\u00f2 costruire'); G.punti[p] -= CASELLE[c].k; G.ca[c]++; ev.push({ k: 'casa', p: p, c: c, n: G.ca[c], x: -CASELLE[c].k }); }); }
+      else if (a.t === 'vendi') {
+        if (P === 'scambio' || !D.puoVendi(G, p, a.c)) err('Le case si vendono in modo uniforme'); c = a.c; x = D.inBanca(G);
+        if (G.ca[c] < 5 || x.case >= 4) { G.ca[c]--; G.punti[p] += CASELLE[c].k / 2; ev.push({ k: 'casa', p: p, c: c, n: G.ca[c], x: CASELLE[c].k / 2 }); }
+        else {      /* in banca non ci sono quattro case per rompere l'albergo: si scende tutti insieme fin dove le case bastano */
+          l = GRUPPI[CASELLE[c].g]; y = x.case; S = 0; l.forEach(function (z) { if (G.ca[z] < 5) y += G.ca[z]; S += G.ca[z]; }); y = Math.min(y, 4 * l.length, S - 1); l.forEach(function (z, i) { G.ca[z] = Math.floor(y / l.length) + (i >= l.length - y % l.length ? 1 : 0); }); x = (S - y) * CASELLE[c].k / 2; G.punti[p] += x; l.forEach(function (z, i) { ev.push({ k: 'casa', p: p, c: z, n: G.ca[z], x: i ? 0 : x }); });
+        }
+      }
+      else if (a.t === 'ipoteca') { if (P === 'scambio' || !D.puoIpoteca(G, p, a.c)) err('Prima vendi le case del gruppo'); G.ip[a.c] = 1; G.punti[p] += CASELLE[a.c].z / 2; ev.push({ k: 'ipoteca', p: p, c: a.c, si: 1, x: CASELLE[a.c].z / 2 }); }
+      else if (a.t === 'riscatta') { if (P === 'scambio' || !D.puoRiscatta(G, p, a.c)) err('Non hai abbastanza soldi'); G.ip[a.c] = 0; x = D.riscatto(a.c); G.punti[p] -= x; ev.push({ k: 'ipoteca', p: p, c: a.c, si: 0, x: -x }); }
+      else if (a.t === 'scambio') { if (P === 'scambio' || P === 'asta') err(); if (G.fatte > 2) err('Hai gi\u00e0 fatto tre proposte in questo turno'); x = D.controllaScambio(G, p, a); if (x) err(x); G.fatte++; G.prop = { p: p, q: a.q, c: a.c.slice(), v: a.v.slice(), x: a.x || 0, e: a.e | 0, w: a.w | 0 }; ev.push({ k: 'propone', p: p, q: a.q }); }
+      else if (a.t === 'accetta' || a.t === 'rifiuta') { solo('scambio'); S = G.prop; G.prop = null; G.passo = ''; if (a.t === 'accetta') D._scambia(G, S, ev); else G.freno[p] = G.giro + 3; ev.push({ k: 'risposta', p: S.p, q: p, si: a.t === 'accetta' ? 1 : 0 }); }
+      else if (a.t === 'fallisci') { solo('debito'); if (D.liquido(G, p) >= G.deb[0].x) err('Puoi ancora pagare: ipoteca o vendi qualcosa'); D._fallisce(G, p, G.deb[0].a, ev); }
+      else if (a.t === 'passa') { solo('fine'); D._prossimo(G, ev); if (G.fase !== 'gioco') return ev; } else err();
+      return D._avanti(G, ev);
+    },
+    /* l'ultimo rimasto, o il più ricco quando finiscono i giri */
+    conta: function (G, chi, ev) { var D = this, v = G.fuori.map(function (x, p) { return x ? 0 : D.patrimonio(G, p); }); if (chi < 0) chi = massimi(v)[0]; G.ris = { tot: v.map(function (x) { return x - 1500; }), chi: chi, soldi: G.punti.slice(), fuori: G.fuori.slice() }; G.punti = v; G.fase = 'partita'; G.vince = chi; G.passo = ''; ev.push({ k: 'fine' }); },
+    vista: function (G, p) { var V = copia(G); V.io = p; V.mazzi = [G.mazzi[0].length, G.mazzi[1].length]; return V; }, maschera: function (e) { return e; }, niente: function () { return true; },
+    /* ========== come ragiona il computer ==========
+       vale: quanto conta per p ciò che ha, contando i gruppi completi o quasi. Il resto confronta il prima e il dopo. */
+    vale: function (G, p) {
+      var s = G.punti[p], g, k, n, z, i, c, L; for (g = 0; g < 10; g++) {
+        L = GRUPPI[g]; k = z = 0; for (i = 0; i < L.length; i++) { c = L[i]; if (G.pr[c] !== p) continue; k++; z += CASELLE[c].z; if (G.ip[c]) s -= CASELLE[c].z * .55; if (G.ca[c]) s += G.ca[c] * CASELLE[c].k; } if (!k) continue; n = L.length;
+        if (g === 8) s += z * (.85 + .2 * k); else if (g === 9) s += z * (k === 2 ? 1.2 : .9); else s += z * (k === n ? 1 + ATTIRA[g] : k === n - 1 ? 1.2 : 1);
+      } return s + 40 * ((G.esci[0] === p ? 1 : 0) + (G.esci[1] === p ? 1 : 0));
+    },
+    /* quanto guadagna chi, fra p e q, se lo scambio si fa. Un gruppo regalato a un altro è un danno, più grave se si è in pochi */
+    guadagno: function (G, S, chi) {
+      var D = this, al = chi === S.p ? S.q : S.p, W = { punti: G.punti.slice(), pr: G.pr.slice(), ip: G.ip, ca: G.ca, esci: G.esci.slice() }, a = D.vale(G, chi), b = D.vale(G, al), v = D.vivi(G).length, costa = 0; D._scambia(W, S, null); (chi === S.p ? S.v : S.c).forEach(function (c) { if (G.ip[c]) costa += D.interesse(c); });
+      return D.vale(W, chi) - a - costa - Math.max(0, D.vale(W, al) - b) * (v === 2 ? .7 : v === 3 ? .4 : .28);
+    },
+    /* soldi da tenere da parte: gli affitti che si possono incontrare nel prossimo tiro o due */
+    riserva: function (G, p, lv) { var D = this, m = 0, s = 0, i, c, x; if (!lv) return 40; for (i = 2; i < 24; i++) { c = (G.pos[p] + i) % 40; if (G.pr[c] < 0 || G.pr[c] === p) continue; x = D.affitto(G, c, 7) * (i < 13 ? (6 - Math.abs(i - 7)) / 6 * .8 + .2 : .45); s += x; m = Math.max(m, x); } return Math.max(lv > 1 ? 90 : 60, lv > 1 ? .55 * m + .1 * s : .3 * m); },
+    /* completa: comprando c finisce un gruppo; toglie: lo toglie a un altro che ne ha già il resto */
+    importa: function (G, p, c) { var g = CASELLE[c].g, L = GRUPPI[g].filter(function (x) { return x !== c; }), q = G.pr[L[0]]; if (g > 7) return { mio: L.filter(function (x) { return G.pr[x] === p; }).length / L.length * .5, suo: 0 }; return q >= 0 && L.every(function (x) { return G.pr[x] === q; }) ? { mio: q === p ? 1 : 0, suo: q === p ? 0 : 1 } : { mio: 0, suo: 0 }; },
+    limite: function (G, p, c, lv) { var z = CASELLE[c].z, i = this.importa(G, p, c), t = G.punti[p] - (lv > 1 ? this.riserva(G, p, lv) * .5 : 20); return Math.floor(Math.min(i.mio === 1 ? G.punti[p] : t, z * (lv === 0 ? .75 : (lv > 1 ? 1.08 : .95) + i.mio * ATTIRA[CASELLE[c].g < 8 ? CASELLE[c].g : 0] + i.suo * (lv > 1 ? .8 : .3)))); },
+    /* che cosa ipotecare o vendere per primo, quando servono soldi */
+    raccogli: function (G, p, salva) {
+      var D = this, b = null, bv = 1e9; D.di(G, p).forEach(function (c) { var g = CASELLE[c].g, v; if (salva != null && g === salva) return; if (D.puoIpoteca(G, p, c)) { v = g < 8 ? (D.tutto(G, g, p) ? 60 + 10 * ATTIRA[g] : 10 * GRUPPI[g].filter(function (x) { return G.pr[x] === p; }).length) : g === 8 ? 22 : 5; if (v < bv) { bv = v; b = { t: 'ipoteca', c: c }; } } else if (D.puoVendi(G, p, c)) { v = 40 + 10 * ATTIRA[g] + (G.ca[c] > 3 ? -8 : 0); if (v < bv) { bv = v; b = { t: 'vendi', c: c }; } } }); return b;
+    },
+    /* le case da costruire adesso, tutte insieme: prima tre per terreno, dove l'affitto cresce di più */
+    cantiere: function (G, p, lv) {
+      var D = this, W = { punti: G.punti.slice(), pr: G.pr, ip: G.ip, ca: G.ca.slice(), passo: 'fine' }, o = [], ris = D.riserva(G, p, lv), b, bv; for (;;) {
+        b = -1; bv = 0; W.pr.forEach(function (x, c) { var q = CASELLE[c], n, v; if (x !== p || q.t !== 't' || !D.puoCasa(W, p, c)) return; n = W.ca[c]; if (W.punti[p] - q.k < ris * (n < 3 ? 1 : 1.6) + (n < 3 ? 0 : 120)) return; v = (q.a[n + 1] - q.a[n] + (n < 2 ? .5 * (q.a[3] - q.a[n]) / (3 - n) : 0)) / q.k * (.8 + .25 * ATTIRA[q.g]); if (lv && n > 2) v *= .7; if (v > bv + 1e-9) { bv = v; b = c; } });
+        if (b < 0 || o.length > 20) return o; W.punti[p] -= CASELLE[b].k; W.ca[b]++; o.push(b);
+      }
+    },
+    /* cerca uno scambio che completi un gruppo e che convenga anche all'altro */
+    affare: function (G, p, lv) {
+      var D = this, best = null, bv = 40, mie = D.di(G, p).filter(function (c) { return D.puoCedere(G, p, c); }), g, L, q, m, i, r = D.riserva(G, p, lv) * .5;
+      for (g = 0; g < 8; g++) {
+        L = GRUPPI[g]; m = L.filter(function (c) { return G.pr[c] !== p; }); if (!m.length || m.length === L.length) continue; q = G.pr[m[0]]; if (q < 0 || m.some(function (c) { return G.pr[c] !== q; }) || G.freno[q] > G.giro) continue;
+        [[]].concat(mie.filter(function (c) { return CASELLE[c].g !== g; }).map(function (c) { return [c]; })).forEach(function (do_) {
+          var S = { p: p, q: q, c: do_, v: m, x: 0, e: 0, w: 0 }, io = D.guadagno(G, S, p), lui = D.guadagno(G, S, q), x; if (io + lui < 60) return; x = Math.ceil((60 - lui) / 10) * 10; if (x < 0) { x = Math.ceil(x / 2 / 10) * 10; if (-x > G.punti[q] - 100) x = Math.min(0, -Math.max(0, Math.floor((G.punti[q] - 100) / 10) * 10)); }
+          if (x > 0 && G.punti[p] - x < r) return; if (!do_.length && x <= 0) return; S.x = x; io = D.guadagno(G, S, p); if (io > bv && D.guadagno(G, S, q) >= 30) { bv = io; best = S; }
+        });
+      }
+      return best && { t: 'scambio', q: best.q, c: best.c, v: best.v, x: best.x, e: 0, w: 0 };
+    },
+    svelta: function (G, p, rnd) { return this.ia(G, p, 1, rnd); },
+    ia: function (G, p, lv, rnd) {
+      var D = this, P = G.passo, c, z, i, x, a, L, m;
+      if (P === 'tira') {
+        if (!G.fatte && !G.tirato && !G.dp && rnd() < (lv > 1 ? .9 : lv ? .5 : .2) && (a = D.affare(G, p, lv))) return a;
+        if (G.prig[p]) { x = G.pr.filter(function (o, c) { return o < 0 && CASELLE[c].g >= 0; }).length; if (x > (lv ? 7 : 0) || D.riserva(G, p, 2) < 160) { if (G.esci.indexOf(p) >= 0) return { t: 'tessera' }; if (G.punti[p] > 250) return { t: 'paga' }; } } return { t: 'tira' };
+      }
+      if (P === 'compra') {
+        c = G.compra; z = CASELLE[c].z; i = D.importa(G, p, c); x = i.mio === 1 || i.suo && lv ? 0 : lv ? D.riserva(G, p, lv) * .6 : 0; if (lv === 0 && !i.mio && rnd() < .15) return { t: 'asta' }; if (G.punti[p] >= z + x) return { t: 'compra' };
+        if (G.punti[p] < z && lv && (i.mio === 1 || i.suo && lv > 1) && D.liquido(G, p) > z * 1.4 && (a = D.raccogli(G, p, CASELLE[c].g))) return a; return { t: 'asta' };
+      }
+      if (P === 'asta') { L = D.limite(G, p, G.asta.c, lv) * (lv ? .94 + .12 * rnd() : .7 + .6 * rnd()); L = Math.min(L, G.punti[p]); m = D.minimo(G); z = CASELLE[G.asta.c].z; x = G.asta.pt < .55 * Math.min(L, z) ? G.asta.pt + Math.max(10, Math.round(z * (.1 + .15 * rnd()) / 10) * 10) : G.asta.pt + 10; if (x > L) x = m; return x <= L ? { t: 'offre', x: Math.max(m, x) } : { t: 'lascia' }; }
+      if (P === 'scambio') { x = D.guadagno(G, G.prop, p); return { t: x >= (lv === 0 ? -60 + 120 * rnd() : lv === 1 ? 10 : 25) ? 'accetta' : 'rifiuta' }; }
+      if (P === 'debito') return D.liquido(G, p) < G.deb[0].x ? { t: 'fallisci' } : D.raccogli(G, p) || { t: 'fallisci' };
+      if (P === 'fine') {
+        L = lv === 0 && rnd() < .35 ? [] : D.cantiere(G, p, lv); if (L.length) return { t: 'casa', l: lv ? L : L.slice(0, 2) }; x = D.riserva(G, p, lv);
+        a = null; z = -1; D.di(G, p).forEach(function (c) { if (!D.puoRiscatta(G, p, c)) return; var t = CASELLE[c].g < 8 && D.tutto(G, CASELLE[c].g, p), v = (t ? 1000 : 0) + CASELLE[c].z; if (G.punti[p] - D.riscatto(c) >= x + (t ? 50 : 350) && v > z) { z = v; a = { t: 'riscatta', c: c }; } }); return a || { t: 'passa' };
+      }
+      return { t: 'passa' };
+    }
+  });
+  /* culo e bravura: una partita intera è troppo lunga da rigiocare tante volte, quindi si guarda quanto lascia per strada ogni scelta che conta */
+  MIS.palazzi = {
+    unita: 'euro', sd: { 2: 7100, 3: 5600, 4: 4900, 5: 4800, 6: 4800 },
+    stima: function (D, V, p) { return (D.vale(V, p) - altri(V, p, function (q) { return D.vale(V, q); })) * (V.opz.giri ? 1.2 : V.giro < 11 ? 3 : V.giro < 21 ? 1.7 : V.giro < 31 ? 1 : .7); },      /* un vantaggio preso presto alla fine vale il triplo: pesi ricavati da duemila partite fra computer */
+    perdita: function (D, V, p, a) { return 3 * this.lascia(D, V, p, a); },
+    lascia: function (D, V, p, a) {
+      var r, x, z, S; if (V.passo === 'compra' && (a.t === 'compra' || a.t === 'asta')) { r = D.ia(V, p, 2, FERMO); z = CASELLE[V.compra].z; x = D.importa(V, p, V.compra); return r.t === a.t ? 0 : a.t === 'compra' ? .1 * z : V.punti[p] < z ? 0 : z * (.3 + .7 * x.mio + .4 * x.suo); }
+      if (a.t === 'offre') { x = D.limite(V, p, V.asta.c, 2) * 1.1; return Math.max(0, a.x - Math.max(x, V.asta.pt + 1)) * .6; } if (a.t === 'lascia') return .35 * Math.max(0, D.limite(V, p, V.asta.c, 2) * .9 - V.asta.pt - 10);
+      if (a.t === 'accetta' || a.t === 'rifiuta') { x = D.guadagno(V, V.prop, p) * (a.t === 'accetta' ? -1 : 1); return .6 * Math.max(0, x - 40); } if (a.t === 'scambio') { S = { p: p, q: a.q, c: a.c, v: a.v, x: a.x | 0, e: a.e | 0, w: a.w | 0 }; return D.controllaScambio(V, p, a) ? 0 : .6 * Math.max(0, -D.guadagno(V, S, p) - 40); }
+      if (a.t === 'passa') { r = D.cantiere(V, p, 2); return .25 * somma(r.map(function (c) { return CASELLE[c].k; })); } if (a.t === 'casa') { x = V.punti[p] - somma((a.l || [a.c]).map(function (c) { return CASELLE[c].k; })); return .3 * Math.max(0, .5 * D.riserva(V, p, 2) - x); } return 0;
+    }
+  };
+
   /* --- otto americano: stesso seme o stesso valore. L'otto cambia seme, la donna salta, l'asso cambia giro, il due fa pescare --- */
   function valOtto(c) { var r = rg(c); return r === 7 ? 50 : r > 9 ? 10 : r + 1; }
   gioco({
