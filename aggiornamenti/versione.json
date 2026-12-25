@@ -1,7 +1,7 @@
 {
- "v": 320,
- "nome": "3.2.0",
- "file": "sbarazzino-320.json",
+ "v": 330,
+ "nome": "3.3.0",
+ "file": "sbarazzino-330.json",
  "shell": 2,
- "note": "Il Gioco dell'oca, col tabellone e i dadi"
+ "note": "Palazzinaro: terreni, case, alberghi e affitti da riscuotere"
 }
