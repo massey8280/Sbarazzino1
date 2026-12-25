@@ -1,7 +1,7 @@
 {
- "v": 310,
- "nome": "3.1.0",
- "file": "sbarazzino-310.json",
+ "v": 320,
+ "nome": "3.2.0",
+ "file": "sbarazzino-320.json",
  "shell": 2,
- "note": "Un gioco nuovo: il Texas Hold'em"
+ "note": "Il Gioco dell'oca, col tabellone e i dadi"
 }
