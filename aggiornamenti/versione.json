@@ -1,7 +1,7 @@
 {
- "v": 291,
- "nome": "2.9.1",
- "file": "sbarazzino-291.json",
+ "v": 300,
+ "nome": "3.0.0",
+ "file": "sbarazzino-300.json",
  "shell": 2,
- "note": "Nel marafone si può di nuovo scegliere la briscola"
+ "note": "Grafica nuova, il gioco Famiglia, e la voce degli amici si sente anche coi suoni spenti"
 }
