@@ -1,7 +1,7 @@
 {
- "v": 281,
- "nome": "2.8.1",
- "file": "sbarazzino-281.json",
+ "v": 290,
+ "nome": "2.9.0",
+ "file": "sbarazzino-290.json",
  "shell": 2,
- "note": "Correzioni: il microfono non copre più le carte in mano, e nei giochi in due il nome dell’avversario non finisce più sotto le sue carte."
+ "note": "Apre il Bar degli amici: compagnia con codice, campionato del mese, trofei e sei clienti fissi. E quattro giochi nuovi: poker all’italiana, blackjack, Spider e FreeCell."
 }
