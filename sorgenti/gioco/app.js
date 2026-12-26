@@ -1785,14 +1785,16 @@ var CT_F = function () {
     ia: function (V, p, lv, rnd) { return this.svelta(V, p, rnd, lv === 0 ? 1.5 : .2); }
   });
 
-  /* --- asino: si scartano le coppie e si pesca dalla mano del vicino; chi resta con il fante di spade è l'asino --- */
-  var ASINO = 3 * 13 + 10;
+  /* --- asino: si scartano le coppie e si pesca dalla mano del vicino; chi resta con l'asso di bastoni è l'asino ---
+     Fino alla 3.7.1 l'asino era il fante di spade: G.as dice qual è la carta in questa mano, e se manca (partite salvate allora, o tavoli
+     di chi ha ancora l'app di prima) vale quella vecchia. */
+  var ASINO = 13, ASINO_VECCHIO = 3 * 13 + 10;
   gioco({
-    id: 'asino', nome: 'Asino', fam: 'asino', mazzo: 'it', posti: [2, 3, 4, 5, 6], meglio: 4, coppie: daSolo, inverso: true, unita: 'asini', asino: ASINO, fortuna: true, pari: function (a, b) { return vl(a) === vl(b); },
+    id: 'asino', nome: 'Asino', fam: 'asino', mazzo: 'it', posti: [2, 3, 4, 5, 6], meglio: 4, coppie: daSolo, inverso: true, unita: 'asini', asino: ASINO, quale: function (G) { return G.as == null ? ASINO_VECCHIO : G.as; }, fortuna: true, pari: function (a, b) { return vl(a) === vl(b); },
     opzioni: [{ k: 'target', nome: 'Si perde facendo l\u2019asino', tipo: 'scelta', val: [[1, '1 volta'], [2, '2 volte'], [3, '3 volte']], def: 2 }],
     nuova: function (o, rnd) { var G = base(this, o); this.mano(G, rnd); return G; },
-    mazzetto: function () { return IT.filter(function (c) { return rg(c) !== 10 || c === ASINO; }); },
-    mano: function (G, rnd) { var m = mescola(this.mazzetto(), rnd), i; G.round++; if (G.round > 1) G.mz = (G.mz + 1) % G.n; G.mani = liste(G.n); for (i = 0; i < m.length; i++) G.mani[(G.mz + 1 + i) % G.n].push(m[i]); G.mazzo = []; G.tav = []; G.scarti = []; G.usciti = []; G.apri = true; G.ris = null; G.ult = null; G.fase = 'gioco'; G.turno = (G.mz + 1) % G.n; return [{ k: 'dai' }]; },
+    mazzetto: function (G) { var a = this.quale(G); return IT.filter(function (c) { return rg(c) !== rg(a) || c === a; }); },
+    mano: function (G, rnd) { G.as = G.opz.vecchio ? ASINO_VECCHIO : this.asino; var m = mescola(this.mazzetto(G), rnd), i; G.round++; if (G.round > 1) G.mz = (G.mz + 1) % G.n; G.mani = liste(G.n); for (i = 0; i < m.length; i++) G.mani[(G.mz + 1 + i) % G.n].push(m[i]); G.mazzo = []; G.tav = []; G.scarti = []; G.usciti = []; G.apri = true; G.ris = null; G.ult = null; G.fase = 'gioco'; G.turno = (G.mz + 1) % G.n; return [{ k: 'dai' }]; },
     vittima: function (G, p) { var q = p, k = 0; do q = (q + G.n - 1) % G.n; while (!G.mani[q].length && k++ < G.n); return q; },
     mosse: function (G, p) { if (G.fase !== 'gioco' || G.turno !== p) return []; return G.apri ? [{ t: 'coppie' }] : G.mani[this.vittima(G, p)].map(function (c, i) { return { t: 'toglie', i: i }; }); },
     fai: function (G, p, a, rnd, sim) {
@@ -1807,13 +1809,13 @@ var CT_F = function () {
       G.ult = { p: p, da: da, coppia: x != null }; esce(da); esce(p); if (G.usciti.length >= G.n - 1) { D.conta(G); ev.push({ k: 'fine' }); } else G.turno = girando(G, p, function (q) { return G.mani[q].length > 0; }); return ev;
     },
     conta: function (G) {
-      var p = 0, tot = zeri(G.n), m, G0 = G; G.mani.forEach(function (h, q) { if (h.indexOf(ASINO) >= 0) p = q; }); tot[p] = 1; G.punti[p]++; G.ris = { asino: p, tot: tot, usciti: G.usciti.slice() }; m = minimi(G.punti);
+      var p = 0, tot = zeri(G.n), m, G0 = G, as = this.quale(G); G.mani.forEach(function (h, q) { if (h.indexOf(as) >= 0) p = q; }); tot[p] = 1; G.punti[p]++; G.ris = { asino: p, tot: tot, usciti: G.usciti.slice() }; m = minimi(G.punti);
       if (G.punti[p] >= G.opz.target) { G.fase = 'partita'; G.vince = m.sort(function (a, b) { function u(q) { var i = G0.usciti.indexOf(q); return i < 0 ? 99 : i; } return u(a) - u(b); })[0]; } else G.fase = 'fine';                                /* a pari asini vince chi è uscito prima */
     },
     scarto: function (G) { return G.ris.tot.map(function (x) { return -x; }); },
     vista: function (G, p) { var V = copia(G), fin = G.fase !== 'gioco'; V.io = p; V.mani = G.mani.map(function (h, q) { return q === p || fin ? h.slice() : coperte(h.length); }); return V; },
     maschera: function (e, p) { return e.k === 'toglie' && p !== e.p && p !== e.da ? { k: 'toglie', p: e.p, da: e.da, c: -1 } : e; },
-    campiona: function (V, p, rnd) { var W = copia(V), x = {}; V.mani[p].concat(V.scarti).forEach(function (c) { x[c] = 1; }); var m = mescola(this.mazzetto().filter(function (c) { return !x[c]; }), rnd); W.mani = V.mani.map(function (h, q) { return q === p ? h.slice() : m.splice(0, h.length); }); return W; },
+    campiona: function (V, p, rnd) { var W = copia(V), x = {}; V.mani[p].concat(V.scarti).forEach(function (c) { x[c] = 1; }); var m = mescola(this.mazzetto(V).filter(function (c) { return !x[c]; }), rnd); W.mani = V.mani.map(function (h, q) { return q === p ? h.slice() : m.splice(0, h.length); }); return W; },
     finisci: function (G, rnd) { var g = 0; while (G.fase === 'gioco' && g++ < 3000) this.fai(G, G.turno, G.apri ? { t: 'coppie' } : { t: 'toglie', i: Math.floor((rnd || Math.random)() * G.mani[this.vittima(G, G.turno)].length) }, rnd, true); if (G.fase === 'gioco') this.conta(G); },
     utile: function (G, p) { return -G.ris.tot[p]; },
     svelta: function (G) { return G.apri ? { t: 'coppie' } : { t: 'toglie', i: 0 }; }, niente: function () { return true; },
@@ -3147,7 +3149,7 @@ var CT_F = function () {
 
   /* --- uomo nero: come l'asino ma con le carte francesi; le coppie sono dello stesso valore e colore, e il fante di picche resta spaiato --- */
   gioco(Object.assign({}, GIOCHI.asino, {
-    id: 'uomonero', nome: 'Uomo nero', mazzo: 'fr', unita: 'uomini neri', pari: function (a, b) { return rg(a) === rg(b) && sm(a) >> 1 === sm(b) >> 1; }, mazzetto: function () { return FR.filter(function (c) { return c !== 2 * 13 + 10; }); },
+    id: 'uomonero', nome: 'Uomo nero', mazzo: 'fr', asino: 3 * 13 + 10, unita: 'uomini neri', pari: function (a, b) { return rg(a) === rg(b) && sm(a) >> 1 === sm(b) >> 1; }, mazzetto: function () { return FR.filter(function (c) { return c !== 2 * 13 + 10; }); },
     opzioni: [{ k: 'target', nome: 'Si perde restando con l\u2019uomo nero', tipo: 'scelta', val: [[1, '1 volta'], [2, '2 volte'], [3, '3 volte']], def: 2 }]
   }));
 
@@ -4959,7 +4961,7 @@ var CT = CT_F();
   });
 
   FAM.asino = Object.assign({}, CENTRO, {
-    oppGrande: false, stretta: .1, chi: { l: 'l\u2019asino', nome: 'asino', carta: 'fante di spade' }, grande: function () { return true; }, railPad: function (L) { return [L.dk + 18, 0]; }, geo: ventaglioAlBordo,
+    oppGrande: false, stretta: .1, chi: { l: 'l\u2019asino', nome: 'asino', carta: function () { return TV.D.quale(TV.V) === TV.D.asino ? 'l\u2019asso di bastoni' : 'il fante di spade'; } }, grande: function () { return true; }, railPad: function (L) { return [L.dk + 18, 0]; }, geo: ventaglioAlBordo,
     pila: function () { return Object.assign({ su: true }, ST.L.deck); },
     pile: function () { var V = TV.V, n = V.scarti.length; if (V.mazzo.length) tvPila('mazzo', ST.L.deck, V.mazzo.length, { cls: 'maz', conta: false }); else { if (TV.pile.mazzo) tvPila('mazzo', ST.L.deck, 0, { vuoto: false }); tvPila('scarti', ST.L.deck, n, { cls: 'maz', su: n ? V.scarti[n - 1] : null, vuoto: false, conta: false }); } },
     scelgo: function () { return tvMio() && !TV.V.apri; }, zonaOpp: function (p) { return this.scelgo() && p === TV.D.vittima(TV.V, TV.io); },
@@ -4976,14 +4978,14 @@ var CT = CT_F();
       coppie: async function (e) { var V = TV.V, r = S.run, l = []; e.l.forEach(function (cc, p) { cc.forEach(function (c) { var x = leva(p, c); setFace(x.n, c); l.push(x.n); }); }); assesta({ ms: 420 }); callout('Via le coppie!', ST.L.table.cx, ST.L.table.y + 26, 'wide'); await inPila(l, 'scarti', { uno: function () { V.scarti.push(l[0].id); } }); if (r !== S.run) return; V.scarti = [].concat.apply([], e.l); V.apri = false; tvPile(); await later(200); },
       toglie: async function (e, ev) {
         var V = TV.V, r = S.run, mia = e.p === TV.io, mio = e.da === TV.io, x, k, coppia = ev.some(function (y) { return y.k === 'coppia'; }); TV.dico = mia ? 'Peschi da <b>' + esc(tvNome(e.da)) + '</b>' : '<b>' + esc(tvNome(e.p)) + '</b> pesca da ' + (mio ? '<b>te</b>' : esc(tvNome(e.da))); tvHud(); x = leva(e.da, e.c, mia && TV.preso != null && V.mani[e.da][TV.preso] < 0 ? TV.preso : null); TV.preso = null; V.turno = -1; beep('slide');
-        k = posaIn(e.p, mia ? e.c : -1, x.n); if (mia) TV.nuova = ogg(e.c); assesta({ ms: 360 }); await vola(k, { ms: mia || mio ? 520 : 400, ease: EZ.io, side: 18, lift: 1, flipFrom: .25, flipTo: .85 }); if (r !== S.run) return; if (!mia) x.n.id = -1; if (mia && e.c === TV.D.asino) { beep('boom'); word(maiusc(tvF().chi.l) + '!', false, 900); await later(500); } else if (mio && e.c === TV.D.asino) { beep('coin'); callout('Se l\u2019\u00e8 preso!', ST.L.table.cx, ST.L.table.y + 26, 'gem'); await later(400); } else beep('card'); await later(coppia ? 200 : 60);
+        k = posaIn(e.p, mia ? e.c : -1, x.n); if (mia) TV.nuova = ogg(e.c); assesta({ ms: 360 }); await vola(k, { ms: mia || mio ? 520 : 400, ease: EZ.io, side: 18, lift: 1, flipFrom: .25, flipTo: .85 }); if (r !== S.run) return; if (!mia) x.n.id = -1; if (mia && e.c === TV.D.quale(TV.V)) { beep('boom'); word(maiusc(tvF().chi.l) + '!', false, 900); await later(500); } else if (mio && e.c === TV.D.quale(TV.V)) { beep('coin'); callout('Se l\u2019\u00e8 preso!', ST.L.table.cx, ST.L.table.y + 26, 'gem'); await later(400); } else beep('card'); await later(coppia ? 200 : 60);
       },
       coppia: async function (e) { var V = TV.V, r = S.run, l = e.carte.map(function (c) { var x = leva(e.p, c); setFace(x.n, c); return x.n; }); if (e.p === TV.io) beep('coin'); assesta({ ms: 340 }); await inPila(l, 'scarti'); if (r !== S.run) return; V.scarti = V.scarti.concat(e.carte); tvPile(); },
       salvo: async function (e) { fumetto(e.p, 'Salvo!', 1300); beep('stamp'); if (e.p === TV.io) word('Salvo!', true, 1000); await later(e.p === TV.io ? 900 : 420); },
       fine: async function (e, ev, dopo) { var r = S.run, a = dopo.ris.asino; await later(200); await svelaTutti(dopo); if (r !== S.run) return; beep(a === TV.io ? 'sad' : 'scopa'); word(a === TV.io ? 'Sei ' + tvF().chi.l + '!' : tvNome(a) + ' \u00e8 ' + tvF().chi.l + '!', a !== TV.io, 1500); detto(a, 'male', .6); await later(1700); }
     },
-    tabella: function (R) { var V = TV.V, me = this, h = '<div class="scoperte asini">'; R.usciti.concat([R.asino]).forEach(function (p, i) { h += '<div class="scop' + (p === TV.io ? ' io' : '') + (p === R.asino ? ' giu' : '') + '" style="--i:' + i + '"><b>' + esc(tvNome(p)) + '</b>' + (p === R.asino ? minis([TV.D.asino]) : '<span></span>') + '<span>' + (p === R.asino ? me.chi.nome : 'salvo') + '</span><em>' + V.punti[p] + ' su ' + V.opz.target + '</em></div>'; }); return h + '</div>'; },
-    frase: function (R) { return R.asino === TV.io ? 'Ti \u00e8 rimasto in mano il ' + this.chi.carta + '.' : 'Il ' + this.chi.carta + ' \u00e8 rimasto a ' + esc(tvNome(R.asino)) + '.'; }
+    tabella: function (R) { var V = TV.V, me = this, h = '<div class="scoperte asini">'; R.usciti.concat([R.asino]).forEach(function (p, i) { h += '<div class="scop' + (p === TV.io ? ' io' : '') + (p === R.asino ? ' giu' : '') + '" style="--i:' + i + '"><b>' + esc(tvNome(p)) + '</b>' + (p === R.asino ? minis([TV.D.quale(V)]) : '<span></span>') + '<span>' + (p === R.asino ? me.chi.nome : 'salvo') + '</span><em>' + V.punti[p] + ' su ' + V.opz.target + '</em></div>'; }); return h + '</div>'; },
+    frase: function (R) { return R.asino === TV.io ? 'Ti \u00e8 rimasto in mano ' + this.chi.carta() + '.' : maiusc(this.chi.carta()) + ' \u00e8 rimasto a ' + esc(tvNome(R.asino)) + '.'; }
   });
 
 
@@ -5297,7 +5299,7 @@ var CT = CT_F();
     settemezzo: { sotto: 'Contro il banco, senza sballare', carte: [50, 11, 32, 38, 12] },
     cucu: { sotto: 'Una carta sola, e la passi al vicino', carte: [1, 39, 51, 13, 27] },
     bestia: { sotto: 'Gioca chi se la sente, chi non prende paga', carte: [19, 2, 39, 12, 30] },
-    asino: { sotto: 'Via le coppie: a chi resta il fante di spade?', carte: [6, 19, 49, 30, 43] },
+    asino: { sotto: 'Via le coppie: a chi resta l\u2019asso di bastoni?', carte: [6, 19, 13, 30, 43] },
     chiamata: { sotto: 'Chiami una carta: chi ce l\u2019ha \u00e8 il tuo socio', carte: [12, 15, 0, 28, 49] },
     cirulla: { sotto: 'La scopa di Genova, si prende col quindici', carte: [18, 6, 32, 26, 45] },
     ramino: { sotto: 'Dieci carte, tris e scale, e si chiude', carte: [34, 7, 20, 46, 104] },
@@ -5416,7 +5418,7 @@ var CT = CT_F();
     settemezzo: '<p>Uno tiene il <b>banco</b>, gli altri giocano contro di lui. Bisogna avvicinarsi a <b>sette e mezzo</b> senza superarlo. Si parte con 30 gettoni.</p><h3>Quanto valgono</h3><p>Dall\u2019asso al 7 il loro numero, le figure <b>mezzo</b>. Il <b>re di denari</b> \u00e8 la matta: con un\u2019altra carta vale quello che ti conviene, da solo vale mezzo.</p><h3>Il turno</h3><ol><li>Guardi la tua carta coperta e <b>punti</b> 1, 2 o 5 gettoni.</li><li>Chiedi <b>carta</b> quante volte vuoi, oppure <b>stai</b>.</li><li>Se superi sette e mezzo hai <b>sballato</b> e perdi la puntata.</li></ol><p>Il banco gioca per ultimo, a carte scoperte. Se sballa paga chi \u00e8 rimasto, altrimenti paga solo chi ha pi\u00f9 di lui: a pari punti vince il banco.</p><h3>Reale</h3><p>Sette e mezzo con due sole carte: se batte il banco \u00e8 pagato <b>doppio</b>.</p><h3>Fine</h3><p>Il banco gira a ogni mano e lo tengono tutti lo stesso numero di volte. Vince chi ha pi\u00f9 gettoni.</p>',
     cucu: '<p>Una carta a testa: chi resta con la <b>pi\u00f9 bassa</b> perde una vita. L\u2019asso \u00e8 la pi\u00f9 bassa, poi 2, 3 e cos\u00ec via; fante, cavallo e re sono le pi\u00f9 alte.</p><h3>Il turno</h3><ol><li>Comincia chi sta alla destra del mazziere. <b>Tieni</b> la tua carta, oppure la <b>cambi</b> con chi viene dopo di te, che non pu\u00f2 rifiutare.</li><li>Se l\u2019altro ha il <b>re</b> dice <b>cuc\u00f9</b>, lo mostra e il cambio non si fa.</li><li>Il mazziere \u00e8 l\u2019ultimo e pu\u00f2 cambiare con la prima carta del mazzo. Se esce un re si tiene la sua.</li></ol><p>Poi si scoprono le carte. Se in pi\u00f9 di uno hanno la pi\u00f9 bassa, pagano tutti; se le carte sono tutte uguali non paga nessuno. Vince l\u2019ultimo che resta in vita.</p><p>Quando cambi vedi la carta che hai dato: se \u00e8 pi\u00f9 bassa della tua, sei salvo.</p>',
     bestia: '<p>Tre carte a testa e una scoperta: il suo seme \u00e8 la <b>briscola</b>. Prima di ogni mano ognuno mette <b>3 gettoni</b> nel piatto.</p><h3>Giochi o passi</h3><p>A giro ognuno guarda le sue carte. Chi <b>passa</b> non perde altro. Chi <b>gioca</b> pu\u00f2 prima cambiare fino a tre carte col mazzo. Se gioca uno solo, il piatto \u00e8 suo.</p><h3>Le prese</h3><p>L\u2019ordine \u00e8 quello della briscola: asso, tre, re, cavallo, fante, 7, 6, 5, 4, 2.</p><ol><li>Bisogna <b>rispondere al seme</b> e, se si pu\u00f2, <b>superare</b>.</li><li>Chi non ha il seme deve <b>tagliare</b> con una briscola, se la sua vince.</li><li>Altrimenti gioca quello che vuole.</li></ol><h3>Il piatto</h3><p>Ogni presa vale un <b>terzo</b> del piatto. Chi ha giocato e non ha preso niente va <b>in bestia</b>: rimette nel piatto quanto c\u2019era, al massimo 24 gettoni, per la mano dopo.</p><h3>Fine</h3><p>Vince chi ha pi\u00f9 gettoni dopo le mani stabilite. A pari merito se ne gioca un\u2019altra.</p>',
-    asino: '<p>Si tolgono tre fanti e resta solo quello di <b>spade</b>: \u00e8 l\u2019asino, e non fa coppia con nessuno. Le altre carte si danno tutte.</p><h3>Come si gioca</h3><ol><li>Tutti scartano le <b>coppie</b>, cio\u00e8 due carte dello stesso valore.</li><li>A turno si <b>pesca</b> una carta coperta dalla mano di chi ha giocato prima. Se fa coppia con una delle tue, la scarti.</li><li>Chi finisce le carte \u00e8 <b>salvo</b>.</li></ol><p>Chi resta col fante di spade \u00e8 l\u2019<b>asino</b>. La partita finisce quando qualcuno lo \u00e8 stato il numero di volte scelto: vince chi lo \u00e8 stato di meno e, a pari merito, chi si \u00e8 salvato prima nell\u2019ultima mano.</p><p>Conta solo la fortuna, va bene anche con i bambini.</p>',
+    asino: '<p>Si tolgono tre assi e resta solo quello di <b>bastoni</b>: \u00e8 l\u2019asino, e non fa coppia con nessuno. Le altre carte si danno tutte.</p><h3>Come si gioca</h3><ol><li>Tutti scartano le <b>coppie</b>, cio\u00e8 due carte dello stesso valore.</li><li>A turno si <b>pesca</b> una carta coperta dalla mano di chi ha giocato prima. Se fa coppia con una delle tue, la scarti.</li><li>Chi finisce le carte \u00e8 <b>salvo</b>.</li></ol><p>Chi resta con l\u2019asso di bastoni \u00e8 l\u2019<b>asino</b>. La partita finisce quando qualcuno lo \u00e8 stato il numero di volte scelto: vince chi lo \u00e8 stato di meno e, a pari merito, chi si \u00e8 salvato prima nell\u2019ultima mano.</p><p>Conta solo la fortuna, va bene anche con i bambini.</p>',
     chiamata: '<p>In cinque, <b>otto carte a testa</b>. Si gioca due contro tre, ma chi sta con chi si scopre strada facendo.</p><h3>L\u2019asta</h3><p>A giro si <b>chiama</b> una carta, senza dire il seme, sempre pi\u00f9 bassa di quella chiamata prima: asso, tre, re, cavallo, fante, 7, 6, 5, 4, 2. Chi non se la sente <b>passa</b> ed \u00e8 fuori dall\u2019asta. Arrivati al due si pu\u00f2 solo alzare i punti da fare.</p><p>Chi vince l\u2019asta sceglie la <b>briscola</b>. Chi ha la carta chiamata in quel seme \u00e8 il <b>socio</b>: lo sa solo lui, finch\u00e9 non la gioca. Puoi anche chiamare una carta che hai tu, e allora giochi <b>da solo</b>.</p><h3>Il gioco</h3><p>Come a briscola: si gioca la carta che si vuole. Chi chiama e il socio devono fare almeno <b>61 punti</b>, o quelli dichiarati.</p><h3>I punti</h3><p>Se ci riescono, chi chiama prende 2 punti e il socio 1, gli altri ne perdono 1. Se falliscono \u00e8 il contrario. Da solo chi chiama vince o perde 4. Se i punti dichiarati passano 70 tutto vale doppio, sopra 80 triplo, sopra 90 quadruplo.</p>',
     cirulla: '<p>La scopa dei genovesi: tre carte a testa e quattro in tavola, si vince a <b>51</b>.</p><h3>Le prese</h3><ol><li>La carta <b>uguale</b>, o pi\u00f9 carte che sommate fanno il suo valore.</li><li>Le carte che con la tua fanno <b>quindici</b>: col 7 prendi un fante, che vale 8.</li><li>L\u2019<b>asso piglia tutto</b>, se in tavola non c\u2019\u00e8 gi\u00e0 un asso. Vale scopa.</li></ol><h3>Quando si danno le carte</h3><p>Se le quattro in tavola fanno <b>15</b>, il mazziere le prende e segna una scopa; se fanno <b>30</b>, due.</p><h3>Bussare</h3><p>Con tre carte in mano che fanno <b>9 o meno</b> segni 3 scope; con tre carte <b>uguali</b> 10. Succede da solo alla tua prima carta, e le altre due restano scoperte. Il <b>7 di coppe</b> \u00e8 la matta: per bussare vale quello che serve.</p><h3>I punti</h3><ol><li>Carte, denari, settebello, primiera e scope, come a scopa.</li><li><b>Piccola</b>: asso, due e tre di denari, 3 punti; uno in pi\u00f9 per il 4, il 5 e il 6.</li><li><b>Grande</b>: fante, cavallo e re di denari, 5 punti.</li></ol><p>Chi prende <b>tutti i denari</b> vince subito la partita.</p>',
     ramino: '<p>Due mazzi francesi con quattro jolly, <b>dieci carte</b> a testa. Vince la mano chi finisce le carte.</p><h3>Il turno</h3><ol><li><b>Peschi</b> dal mazzo, oppure raccogli l\u2019ultimo scarto.</li><li>Cali, se vuoi, <b>tris o poker</b> (stesso valore, semi diversi) e <b>scale</b> (tre o pi\u00f9 di fila dello stesso seme), senza un minimo di punti.</li><li>Puoi <b>attaccare</b> carte ai giochi in tavola, e riprenderti un jolly mettendo al suo posto la carta vera.</li><li><b>Scarti</b> una carta, ma non quella appena raccolta.</li></ol><h3>I punti</h3><p>Chi chiude segna zero, gli altri pagano le carte rimaste: jolly 25, asso 11, figure 10, le altre il loro numero. Chi arriva al limite esce, e vince l\u2019ultimo che resta.</p><h3>Ramino</h3><p>Se chiudi in un colpo solo, senza aver mai calato prima, hai fatto <b>ramino</b>: gli altri pagano <b>doppio</b>.</p>',
@@ -5555,9 +5557,9 @@ var CT = CT_F();
       { t: 'Al tavolo', x: 'Usa <b>Tengo</b> e <b>Cambio</b>. Quando cambi, vedi la carta che hai dato: se \u00e8 pi\u00f9 bassa di quella nuova, sei salvo.' }],
     asino: [
       { t: 'Via le coppie', x: 'Si scartano le <b>coppie</b>: due carte dello stesso valore.', d: 'Tocca la coppia da scartare.', c: 'd5 bR c5 s7', ok: 'd5 c5', tutte: 1, si: 'Due cinque: fuori.', no: 'Cerca due numeri uguali.' },
-      { t: 'L\u2019asino', x: 'Nel mazzo resta un solo fante, quello di <b>spade</b>. Non pu\u00f2 fare coppia con nessuno: \u00e8 l\u2019asino.', f: ['Alla larga: sF!'] },
-      { t: 'Si pesca', x: 'A turno peschi una carta <b>coperta</b> dalla mano di chi ha giocato prima di te. Se fa coppia con una delle tue, la scarti.', f: ['Hai: c3 bR'], d: 'Quale speri di pescare?', c: 'd3 sF b7', ok: 'd3', si: 'Con quella fai coppia col tuo tre.', no: 'Ti serve un tre o un re.' },
-      { t: 'Chi perde', x: 'Chi finisce le carte \u00e8 salvo. Chi resta col fante di spade \u00e8 <b>l\u2019asino</b>.' },
+      { t: 'L\u2019asino', x: 'Nel mazzo resta un solo asso, quello di <b>bastoni</b>. Non pu\u00f2 fare coppia con nessuno: \u00e8 l\u2019asino.', f: ['Alla larga: bA!'] },
+      { t: 'Si pesca', x: 'A turno peschi una carta <b>coperta</b> dalla mano di chi ha giocato prima di te. Se fa coppia con una delle tue, la scarti.', f: ['Hai: c3 bR'], d: 'Quale speri di pescare?', c: 'd3 bA b7', ok: 'd3', si: 'Con quella fai coppia col tuo tre.', no: 'Ti serve un tre o un re.' },
+      { t: 'Chi perde', x: 'Chi finisce le carte \u00e8 salvo. Chi resta con l\u2019asso di bastoni \u00e8 <b>l\u2019asino</b>.' },
       { t: 'Al tavolo', x: 'Quando tocca a te, tocca una delle carte coperte in mezzo al tavolo. \u00c8 tutta fortuna: va bene anche con i bambini.' }],
     uomonero: [
       { t: 'Via le coppie', x: 'Si scartano le coppie dello stesso valore e dello <b>stesso colore</b>: rosse con rosse, nere con nere.', d: 'Tocca la coppia da scartare.', c: 'h7 p7 q7 fK', ok: 'h7 q7', tutte: 1, si: 'Cuori e quadri sono tutti e due rossi.', no: 'Stesso numero, ma anche stesso colore: rosso con rosso.' },
@@ -6364,7 +6366,7 @@ return schemi;
     frase: function (R) { var V = TV.V; return R.chi < 0 ? 'Mazzo finito: nessuno ha chiuso.' : (R.chi === TV.io ? 'Hai chiuso tu' : esc(tvNome(R.chi)) + ' ha chiuso') + (R.r[V.sq[R.chi]].chiude > 100 ? ' in un colpo solo: 200 punti.' : '.'); }
   });
   FAM.uomonero = Object.assign({}, FAM.asino, {
-    chi: { l: 'l\u2019uomo nero', nome: 'uomo nero', carta: 'fante di picche' }, ordina: function (h) { return h.slice().sort(function (a, b) { return a < 0 || b < 0 ? 0 : CT.rg(a) - CT.rg(b) || a - b; }); }
+    chi: { l: 'l\u2019uomo nero', nome: 'uomo nero', carta: function () { return 'il fante di picche'; } }, ordina: function (h) { return h.slice().sort(function (a, b) { return a < 0 || b < 0 ? 0 : CT.rg(a) - CT.rg(b) || a - b; }); }
   });
 
 
@@ -7529,7 +7531,8 @@ return schemi;
   function versioneDi(g) { return MINIMA[g] || MODERNA; }
   function miaV() { return (UPD || NEGOZIO || { v: 0 }).v; }
   /* chi ha un'app di prima della 2.1.1 a machiavelli non conosce i jolly: con lui si gioca senza */
-  function rtOpz() { var o = CT.copia(RT.opz || {}), v = RT.g === 'machiavelli' && o.jolly !== false ? RT.sedie.filter(function (s, i) { return s && i && (s.v | 0) < 211; })[0] : null; if (v) { o.jolly = false; toast('Si gioca senza jolly: <b>' + esc(v.nome) + '</b> ha ancora la versione di prima dell\u2019app', 4600); } return o; }
+  function rtOpz() { var o = CT.copia(RT.opz || {}), v = RT.g === 'machiavelli' && o.jolly !== false ? RT.sedie.filter(function (s, i) { return s && i && (s.v | 0) < 211; })[0] : null; if (RT.g === 'asino' && RT.sedie.some(function (s, i) { return s && i && (s.v | 0) < 372; })) o.vecchio = true;      /* chi ha un'app di prima della 3.7.2 conosce come asino solo il fante di spade */
+    if (v) { o.jolly = false; toast('Si gioca senza jolly: <b>' + esc(v.nome) + '</b> ha ancora la versione di prima dell\u2019app', 4600); } return o; }
   function reteTavoli() { return true; }
   function rtT(k) { return RTV + RT.code + '/' + k; }
   function rtHost() { return !!RT && RT.ruolo === 'host'; }
