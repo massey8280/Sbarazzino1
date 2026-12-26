@@ -1,6 +1,6 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono due giochi da tabellone, il **Gioco dell'oca** e il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti.
+App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono tre giochi da tabellone, il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
@@ -50,6 +50,12 @@ In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte
 La **bravura** confronta ogni mossa con quella di un giocatore attento, usando solo ciò che chi giocava poteva sapere. Il **culo** è ciò che resta del risultato.
 Durante la mano le barre usano solo le carte già viste da chi guarda, così non svelano quelle degli altri.
 I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`. Le smazzate di Spider che si riescono sempre a finire si trovano con `strumenti/spider.js`.
+
+## Palazzinaro Festa
+
+Lo stesso tabellone del Palazzinaro, in versione gioco festa: pochi giri, oggetti, colpi di scena, e un minigioco per tutti alla fine di ogni giro. Vince chi ha più corone.
+Le regole stanno nel motore (`id: 'festa'`), i nove minigiochi in `FGG`: ognuno gioca sul suo telefono con lo stesso seme, e al tavolo arriva solo il risultato, quando tocca a lui.
+Un minigioco nuovo vuole una riga in `GIOCHINI` (chi vince, massimo, quanto fa il computer), una in `FGN` (nome e spiegazione), una funzione in `FGG` e il suo risultato a parole in `fgTesto`.
 
 ## Impara a giocare
 
