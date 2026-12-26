@@ -1,7 +1,7 @@
 {
- "v": 360,
- "nome": "3.6.0",
- "file": "sbarazzino-360.json",
+ "v": 370,
+ "nome": "3.7.0",
+ "file": "sbarazzino-370.json",
  "shell": 2,
- "note": "In ogni gioco c'è Impara a giocare: una guida a passi, con le carte e qualche prova"
+ "note": "Grafica a scelta dalle Impostazioni: Classica o Carta intagliata"
 }

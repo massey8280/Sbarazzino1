@@ -1,0 +1,45 @@
+# Grafica nuova: carta intagliata
+
+Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
+
+## A che punto siamo
+- [x] Tappa 2: tavolo di Sbarazzino. Ok di Mattia il 26/12/2026 ("Niente malee").
+- [x] Tappa 3: pezzi comuni, home, scheda, La Compagnia, tutte le famiglie, fine partita comune.
+- [x] Tappa 4: i 41 giochi guardati a 350x640, 390x844, 844x390 e 820x1180 e corretti.
+- [x] Le due grafiche si scelgono dalle Impostazioni nella home. Si parte dalla classica. Mattia ha detto "Pubblica" il 26/12/2026.
+- [x] Unita la guida "Impara a giocare" (3.6.0 di main) e vestita: stili `.gu*` in fondo a `app.css`.
+
+## Due grafiche, un solo codice
+- `CARTA` (da `P.grafica` in `sbz-prefs`) è vera con la carta intagliata. Si decide all'avvio: cambiando scelta la pagina si ricarica.
+- Dove le due grafiche differiscono il codice ha `CARTA ? nuova : classica` o `if (CARTA)`. Regole, motori, online e salvataggi sono comuni.
+- Ogni novità va guardata in tutte e due. Lo stile classico sta nella prima parte di `app.css`, quello nuovo in fondo sotto `.carta`.
+- Le funzioni con due corpi finiscono in `Prima` e `Carta` (`shock`, `shake`, `sweepFx`).
+
+## Dove sta il codice
+- `app.js`, sezione "il paese di carta": luce (`LUCE`), tempi (`TM`), paesaggio (`paeCrea`, `paeOra`), risposta al seme (`reagisci`, `schegge`, `posata`), scopa (`spazza`), tocco che salta (`salta`), mossa migliore (`bellaSegna`, `bellaTv`), personaggi (`disegnaPersone`).
+- `PAESI`: i sette paesaggi, uno per famiglia (campagna, colline d'autunno, bosco, grano, costa, borgo, lavanda e montagne). `SEGNI`: la costruzione sull'orizzonte. `paeseDi(id)` sceglie; una famiglia nuova vuole una riga in `PAESI`.
+- Altri giochi: `tvPae` misura il paesaggio sul loro tavolo, `tvPassato` dice quanta mano è passata, `TVR` li rende più svelti dei tempi scritti accanto a ogni mossa, `finePagina` è la fine partita di tutti.
+- La Compagnia: `casa`, `CASE`, `pratoCase`. Nel codice e nei dati resta "bar": non rinominarlo, sono chiavi salvate e canali in rete.
+- `app.css`, in fondo, "grafica nuova": vale con la classe `carta` su `:root`, messa all'avvio se `CARTA`.
+- Di traverso l'ultima mossa (`#tvUltima`) sta a destra, sopra il cartellino del turno, così le carte in tavola hanno tutta l'altezza.
+
+## Regole di stile
+- Le carte vincono su tutto: il paesaggio sta sempre sotto, mai filtri di luce sopra le carte.
+- Ogni scritta sta su un foglietto bianco con inchiostro `--ink`. Mai testo direttamente sul paesaggio, tranne "Scopa!" e il titolo di fine partita, che hanno il contorno.
+- Giallo `--sole` = tocca a te, puoi farlo. Corallo `--corallo` = accusa, sfogo, abbandono. Niente crema o pergamena: il foglio è bianco `--foglio`.
+- Carattere dei titoli: Londrina Solid (LC, licenza OFL, ridotto alle lettere italiane). Testi: DM Sans.
+- Strati: ombra a due passi più un filo chiaro sul bordo (`foglio()`), sagome morbide (`curva()`), niente sfocature.
+- Semi: denari e quadri luce, coppe e cuori acqua, spade e picche vento, bastoni e fiori bosco (`elemento()`).
+- Ogni carta vista lascia un segno: girasole, fiume che sale, rondine, albero.
+- La luce va dall'alba alla notte con le carte rimaste (o la strada fatta, nei tabelloni). Il cambio è una dissolvenza.
+- Si animano solo posizione, rotazione, scala e trasparenza. Un solo effetto forte alla volta. Con movimenti ridotti restano solo gli stati finali.
+- Tempi prima del ritmo: mossa 230-290 ms, presa 260, scopa entro 1 s. Tutto passa da `S.fast`.
+- Tasti almeno 48 px, tranne i numeri da chiamare in orizzontale (Briscola in cinque), che altrimenti escono dallo schermo.
+
+## Come si lavora
+- `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
+- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,92 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
+- `sbz-bella` e `sbz-bella2` in localStorage sono chiavi nuove, solo per la mossa migliore: i salvataggi non cambiano.
+
+## Non provato
+- Telefoni veri, vibrazione, suoni all'orecchio.
