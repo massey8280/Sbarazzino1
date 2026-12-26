@@ -39,7 +39,7 @@ Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
 ## Pezzi comuni alle due grafiche (terzo giro, 26/12/2026)
 - Tasti: oro il primo (`.btn.gold`), carta chiara tutti gli altri, ruggine o corallo l'accusa. Mai tasti scuri su stoffa scura.
 - Pagina di un gioco: sotto "Gioca" la fila `.tassi` (tre `tasso()`: icona, nome, riga piccola). Deve stare tutta in una schermata a 390x844.
-- Casa e pagina del gioco: niente carte, un'icona per gioco (richiesta di Mattia). Stanno in `ICONE` (64x64, colore del riquadro e disegno), quelle dei minigiochi in `FGI`; le disegna `icona(id)`. Tutte diverse, contorno #17202f, tinte piatte.
+- Casa e pagina del gioco (richiesta di Mattia): i giochi di carte mostrano le carte che li rappresentano (`carte` in `SCAFFALE`), gli altri un'icona. Tavoli e tombola in `ICONE` (64x64, colore del riquadro e disegno), minigiochi in `FGI`; le disegna `icona(id)`. Tutte diverse, contorno #17202f, tinte piatte.
 - Culo e bravura: `asta`, `astaRiga`, `cartaMis`. Verde e azzurro io, arancio gli altri.
 - Classica: nella casa ogni gioco ha il suo riquadro sulla tovaglia; le finestre sono di stoffa col titolo su un cartellino; quando tocca a me il cartellino ha il bordo oro.
 

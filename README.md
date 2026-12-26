@@ -89,7 +89,7 @@ Backgammon e Tutti a casa sono della famiglia `dadi`. I tavolieri li disegna `TA
 ## Impara a giocare
 
 Ogni gioco ha la sua guida: una lezione a passi, con le carte disegnate e qualche prova da fare toccando la carta giusta. Si apre dalla pagina del gioco e dal menu del tavolo, anche a partita iniziata, e alla fine fa cominciare una partita.
-Le lezioni stanno in `GUIDA`, in `sorgenti/gioco/app.js`: un gioco nuovo deve averne una. Deve avere anche la sua icona, in `ICONE`: senza, la casa non si apre.
+Le lezioni stanno in `GUIDA`, in `sorgenti/gioco/app.js`: un gioco nuovo deve averne una. Se non si gioca con le carte vuole anche la sua icona, in `ICONE`.
 
 ## Installare l'app
 
