@@ -1,7 +1,7 @@
 {
- "v": 370,
- "nome": "3.7.0",
- "file": "sbarazzino-370.json",
+ "v": 371,
+ "nome": "3.7.1",
+ "file": "sbarazzino-371.json",
  "shell": 2,
- "note": "Grafica a scelta dalle Impostazioni: Classica o Carta intagliata"
+ "note": "Più fluido sui telefoni vecchi. Nelle Impostazioni si scelgono gli effetti: automatici, completi o leggeri"
 }
