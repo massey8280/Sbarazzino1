@@ -2399,15 +2399,15 @@ var CT_F = function () {
   }
   /* l'esperto coi gettoni: immagina mani credibili per gli altri, prova ogni puntata e tiene quella che in media rende di più */
   function provaPuntate(D, V, p, ms, rnd) {
-    var mm = D.mosse(V, p), tot = zeri(mm.length), n = 0, fine = Date.now() + ms, male = 0, i, W, g, k, v; if (mm.length < 2) return mm[0];
+    var mm = D.mosse(V, p), tot = zeri(mm.length), n = 0, via = Date.now(), male = 0, i, W, g, k, v; if (mm.length < 2) return mm[0];
     do {
       W = D.campiona(V, p, rnd); v = [];
       try {
         for (i = 0; i < mm.length; i++) { g = copia(W); D.fai(g, p, mm[i], rnd, true); k = 0; while ((g.fase === 'gioco' || g.fase === 'scelta') && k++ < 300) D.fai(g, g.turno, D.svelta(g, g.turno, rnd, g.turno === p ? 0 : .16, D.giriFinti), rnd, true); v.push(g.ris.tot[p]); }
       } catch (e) { if (male++ > 20) break; continue; }
       for (i = 0; i < v.length; i++) tot[i] += v[i]; n++;
-    } while (Date.now() < fine);
-    if (n < 20) return null; for (k = 0, i = 1; i < tot.length; i++) if (tot[i] > tot[k]) k = i; return mm[k];
+    } while (Date.now() - via < (n < 120 ? 3 * ms : ms));      /* un telefono lento ci pensa un po' di più: con poche prove deciderebbe a caso */
+    if (n < 60) return null; for (k = 0, i = 1; i < tot.length; i++) if (tot[i] > tot[k]) k = i; return mm[k];
   }
   function mazzoPoker(n) { var b = bassa(n); return FR.filter(function (c) { return rP(c) >= b; }); }
   /* tabella: quante mani, dopo il cambio, stanno sotto a un certo punto */
@@ -7705,7 +7705,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 341 ? '<span>Il computer gioca meglio a Dubito, Rubamazzo e Palazzinaro, e nel menu del tavolo scegli il ritmo di gioco</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 351 ? '<span>L\'Esperto è più forte a Poker, Texas Hold\'em, Bestia e Canasta in quattro</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {

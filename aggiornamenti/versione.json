@@ -1,7 +1,7 @@
 {
- "v": 340,
- "nome": "3.4.0",
- "file": "sbarazzino-340.json",
+ "v": 350,
+ "nome": "3.5.0",
+ "file": "sbarazzino-350.json",
  "shell": 2,
- "note": "Il computer gioca meglio a Dubito, Rubamazzo e Palazzinaro, e si sceglie il ritmo di gioco"
+ "note": "L'Esperto è più forte a Poker, Texas Hold'em, Bestia e Canasta in quattro"
 }
