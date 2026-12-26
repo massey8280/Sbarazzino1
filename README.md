@@ -5,7 +5,7 @@ App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tres
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **4.2.2**.
+Versione attuale: **4.3.0**.
 
 Le grafiche sono due, **Classica** (quella di partenza) e **Carta intagliata**: si scelgono dalle Impostazioni, nella schermata iniziale. Come è fatta la seconda sta in `NOTE-GRAFICA.md`.
 
@@ -89,7 +89,7 @@ Backgammon e Tutti a casa sono della famiglia `dadi`. I tavolieri li disegna `TA
 ## Impara a giocare
 
 Ogni gioco ha la sua guida: una lezione a passi, con le carte disegnate e qualche prova da fare toccando la carta giusta. Si apre dalla pagina del gioco e dal menu del tavolo, anche a partita iniziata, e alla fine fa cominciare una partita.
-Le lezioni stanno in `GUIDA`, in `sorgenti/gioco/app.js`: un gioco nuovo deve averne una.
+Le lezioni stanno in `GUIDA`, in `sorgenti/gioco/app.js`: un gioco nuovo deve averne una. Se non si gioca con le carte vuole anche la sua icona, in `ICONE`.
 
 ## Installare l'app
 

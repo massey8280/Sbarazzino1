@@ -4345,6 +4345,7 @@ var CT = CT_F();
   }
   function callout(html, x, y, cls) {                      /* cartellino che sale e sparisce */
     var e = fx('callout ' + (cls || ''), '<span>' + html + '</span>', 'left:' + clamp(x, 86, ST.L.W - 86).toFixed(0) + 'px;top:' + y.toFixed(0) + 'px');
+    if (e) { var m = Math.min(e.offsetWidth / 2 + 6, ST.L.W / 2); e.style.left = clamp(x, m, ST.L.W - m).toFixed(0) + 'px'; }      /* un cartellino lungo vicino al bordo rientra */
     if (e) setTimeout(function () { e.remove(); }, 1750);
   }
   function hop(n, k, delay) {
@@ -5038,15 +5039,14 @@ var CT = CT_F();
   }
   function renderHome() {
     var saved = load('sbz-game', null), first = false, fresh = S.shown !== 'scheda' || S.mostrato !== 'sbarazzino'; S.mostrato = 'sbarazzino';
-    if (!S.fan) S.fan = [6, 23, 26, 32, 51];
+    if (!S.fan) S.fan = [6, 23, 32, 26, 51];
     var h = testata(true, 'sbarazzino') + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '"><button type="button" class="fan" data-act="fan" aria-label="Cambia le carte del ventaglio">';
     S.fan.forEach(function (c, i) { h += '<span class="card" style="--i:' + (i - 2) + ';--step:' + i + '">' + face(c) + '</span>'; });
     h += (CARTA ? '</button><div class="titleGroup"><h1>Sbarazzino</h1><p class="subtitle">La scopa con l\u2019asso pigliatutto</p>' : '</button><div class="titleGroup"><h1>Sbarazzino</h1><p class="subtitle">La scopa con l\u2019asso pigliatutto</p>' + (first ? '<i class="hbroom" aria-hidden="true"></i>' : '')) + '</div><div class="startActions">';
     if (saved && saved.phase !== 'gameEnd') h += '<button class="btn resume" data-act="resume">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + (saved.mode === 'ai' ? 'Contro ' + (saved.cliente ? esc(saved.names[1]) : 'Dante') : saved.mode === 'online' ? 'Online con ' + esc(saved.names[saved.guest ? 0 : 1]) : 'In due') + ', ' + saved.score[0] + ' a ' + saved.score[1] + '</small></span></button>';
     h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + SBPOSTI.map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === 2) + '">' + n + '</button>'; }).join('') + '</div>';
     h += monScelta('sbarazzino', 2, false, saved); h += '<button class="btn gold aiStart" data-act="setup-ai"><span class="medal dante" aria-hidden="true"></span>Gioca contro Dante</button>';
-    h += '<button class="btn onlineStart" data-act="online">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>';
-    h += '<button class="quiet" data-act="setup-local">' + ic('smartphone') + 'In due sullo stesso telefono</button>' + guidaTasto('sbarazzino') + '</div></section>';
+    h += '<div class="tassi">' + onlineTasto('online') + tasso('setup-local', 'smartphone', 'In due', 'Un telefono', ' aria-label="In due sullo stesso telefono"') + '</button>' + guidaTasto('sbarazzino') + '</div></div></section>';
     root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } else { if (first) beep('broom', 380); }
   }
   function fanChange() {                                   /* un tocco al ventaglio e le carte cambiano */
@@ -6262,9 +6262,9 @@ var CT = CT_F();
   /* ---------- lo scaffale: tutti i giochi, la pagina di ognuno, scelte e regole ---------- */
   var NOME_APP = 'Carte in tavola';
   var SCAFFALE = {
-    sbarazzino: { nome: 'Sbarazzino', sotto: 'La scopa con l\u2019asso pigliatutto', carte: [6, 23, 26, 32, 51], gente: '2', fr: 0 },
-    briscola: { sotto: 'Assi e tre fanno la partita', carte: [11, 12, 0, 2, 10] },
-    scopa: { sotto: 'Svuota il tavolo e prendi il settebello', carte: [19, 6, 32, 45, 38] },
+    sbarazzino: { nome: 'Sbarazzino', sotto: 'La scopa con l\u2019asso pigliatutto', carte: [6, 23, 32, 26, 51], gente: '2', fr: 0 },
+    briscola: { sotto: 'Assi e tre fanno la partita', carte: [11, 12, 2, 0, 10] },
+    scopa: { sotto: 'Svuota il tavolo e prendi il settebello', carte: [19, 6, 45, 32, 38] },
     tressette: { sotto: 'Si risponde al seme, comanda il tre', carte: [51, 40, 41, 39, 50] },
     marafone: { sotto: 'Il tressette di Romagna, con la briscola', carte: [38, 27, 28, 26, 29] },
     petrangola: { sotto: 'Tre carte, tre vite, trentuno punti', carte: [19, 24, 25, 13, 23] },
@@ -6278,31 +6278,31 @@ var CT = CT_F();
     settemezzo: { sotto: 'Contro il banco, senza sballare', carte: [50, 11, 32, 38, 12] },
     cucu: { sotto: 'Una carta sola, e la passi al vicino', carte: [1, 39, 51, 13, 27] },
     bestia: { sotto: 'Gioca chi se la sente, chi non prende paga', carte: [19, 2, 39, 12, 30] },
-    asino: { sotto: 'Via le coppie: a chi resta l\u2019asso di bastoni?', carte: [6, 19, 13, 30, 43] },
-    chiamata: { sotto: 'Chiami una carta: chi ce l\u2019ha \u00e8 il tuo socio', carte: [12, 15, 0, 28, 49] },
+    asino: { sotto: 'Via le coppie: a chi resta l\u2019asso di bastoni?', carte: [6, 19, 30, 13, 43] },
+    chiamata: { sotto: 'Chiami una carta: chi ce l\u2019ha \u00e8 il tuo socio', carte: [12, 15, 28, 0, 49] },
     cirulla: { sotto: 'La scopa di Genova, si prende col quindici', carte: [18, 6, 32, 26, 45] },
     ramino: { sotto: 'Dieci carte, tris e scale, e si chiude', carte: [34, 7, 20, 46, 104] },
     tombola: { sotto: 'Ambo, terno e tutti zitti che estraggo', carte: [7, 25, 48, 77, 90] },
     mercante: { sotto: 'Compri carte all\u2019asta e speri nel premio', carte: [37, 13, 51, 32, 23] },
     famiglia: { sotto: 'Chiedi, ricordati tutto e raccoglile tutte', carte: [25, 3, 16, 42, 29] },
     dubito: { sotto: 'Cali coperto e dici una bugia, forse', carte: [5, 12, 25, 38, 17] },
-    cinquecento: { sotto: 'Canta re e cavallo e scegli la briscola', carte: [26, 50, 51, 28, 10] },
+    cinquecento: { sotto: 'Canta re e cavallo e scegli la briscola', carte: [26, 28, 50, 51, 10] },
     terziglio: { sotto: 'Il tressette in tre, uno contro due', carte: [13, 1, 2, 0, 38] },
     camicia: { sotto: 'Asso, due e tre fanno pagare gli altri', carte: [44, 27, 39, 15, 31] },
     klondike: { sotto: 'Il solitario pi\u00f9 famoso, asso dopo asso', carte: [12, 37, 10, 35, 0] },
     piramide: { sotto: 'Via le carte che insieme fanno tredici', carte: [8, 42, 25, 11, 26] },
     otto: { sotto: 'L\u2019otto cambia seme, il due fa pescare', carte: [1, 24, 46, 7, 39] },
-    novanta: { sotto: 'Il conto sale: chi passa 99 perde una vita', carte: [51, 22, 0, 29, 8] },
+    novanta: { sotto: 'Il conto sale: chi passa 99 perde una vita', carte: [51, 0, 8, 47, 29] },
     fronte: { sotto: 'La tua carta la vedono tutti, tranne te', carte: [12, 24, 27, 48, 13] },
     golf: { sotto: 'Sei carte coperte, vince chi fa meno punti', carte: [1, 25, 38, 4, 17] },
     presidente: { sotto: 'Chi finisce prima comanda nella mano dopo', carte: [2, 12, 39, 27, 1] },
-    uomonero: { sotto: 'Via le coppie: a chi resta il fante di picche?', carte: [6, 19, 49, 24, 11] },
+    uomonero: { sotto: 'Via le coppie: a chi resta il fante di picche?', carte: [6, 19, 24, 49, 11] },
     pinnacola: { sotto: 'Scale e tris, pescando in fondo agli scarti', carte: [104, 46, 47, 48, 49] },
     canasta: { sotto: 'Sette carte uguali fanno canasta', carte: [105, 25, 12, 51, 38] },
     poker: { sotto: 'Cinque carte, un cambio e la faccia tosta', carte: [48, 49, 50, 51, 39] },
     oca: { sotto: 'Due dadi, sessantatr\u00e9 caselle e tanta fortuna', carte: [5, 31, 9, 58, 63] },
-    texas: { sotto: 'Due carte in mano, cinque per tutti', carte: [0, 13, 23, 37, 51] },
-    blackjack: { sotto: 'Pi\u00f9 vicino a ventuno del banco', carte: [6, 0, 50, 33, 22] },
+    texas: { sotto: 'Due carte in mano, cinque per tutti', carte: [23, 37, 0, 13, 51] },
+    blackjack: { sotto: 'Pi\u00f9 vicino a ventuno del banco', carte: [6, 22, 50, 39, 0] },
     spider: { sotto: 'Otto scale intere, dal re all\u2019asso', carte: [51, 50, 49, 48, 47] },
     palazzi: { sotto: 'Compri, costruisci e riscuoti gli affitti', carte: [1, 11, 16, 24, 39] },
     festa: { sotto: 'Minigiochi, sorprese e corone da conquistare', carte: [110, 113, 0, 114, 115] },
@@ -6314,6 +6314,29 @@ var CT = CT_F();
     backgammon: { sotto: 'Quindici pedine, due dadi e la strada di casa', carte: [1, 1, 25, 11, 23] },
     tutticasa: { sotto: 'Esci col sei, mangia gli altri e torna a casa', carte: [0, 0, 26, 3, 2] }
   };
+  /* i giochi di carte in casa mostrano le loro carte (SCAFFALE, carte); quelli che non si giocano con le carte hanno un'icona, qui i tavoli e in FGI i minigiochi.
+     Riquadro 64x64, contorno blu notte e tinte piatte; quello che non vuole contorno porta stroke="none". */
+  function icoT(t, x, y, s, c, f) { return '<text x="' + x + '" y="' + y + '" font-size="' + s + '" text-anchor="middle" fill="' + (c || '#17202f') + '"' + (f ? ' paint-order="stroke" stroke-width="' + f + '"' : ' stroke="none"') + '>' + t + '</text>'; }
+  function icoPed(x, y, s, c) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-6-10C-6-2-11 4-12 13q12 5 24 0C11 4 6-2 6-10z" fill="' + c + '"/><circle cy="-15" r="8.500" fill="' + c + '"/><path d="M-4-18q1.500-2.500 4-2.500" stroke="#fff" stroke-width="2" fill="none"/></g>'; }
+  function icoDentro(svg, x, y, l) { return svg.replace('<svg ', '<svg x="' + x + '" y="' + y + '" width="' + l + '" height="' + l + '" '); }
+  var ICONE = {
+    tombola: ['#2b6fae', '<circle cx="32" cy="32" r="27" fill="#e0402f"/><circle cx="32" cy="33" r="17" fill="#fff"/>' + icoT('90', 32, 41, 24) + '<path d="M13 23q4-9 12-12" fill="none" stroke="#fff" stroke-width="3.500"/>'],
+    oca: ['#4f9a58', '<path d="M4 54q14-7 28 0t28 0v10H4z" fill="#3f86b5" stroke="none"/>', function () { return '<g transform="translate(5 3) scale(.56)">' + OCA_FIG.oca + '</g>'; }],
+    palazzi: ['#2c8a6f', '<path d="M6 25h18v36H6z" fill="#f0b93a"/><path d="M42 31h17v30H42z" fill="#4a93d6"/><path d="M21 9h24v52H21z" fill="#e8663c"/><path d="M19 9h28" stroke-width="4"/><path d="M33 9V2" fill="none"/><path d="M26 17h5v6h-5zM35 17h5v6h-5zM26 28h5v6h-5zM35 28h5v6h-5zM26 39h5v6h-5zM35 39h5v6h-5zM11 32h5v5h-5zM11 43h5v5h-5zM49 38h5v5h-5zM49 48h5v5h-5z" fill="#fff3c4" stroke-width="1.500"/><path d="M29 61v-10h8v10" fill="#5b3420"/>'],
+    festa: ['#d2467f', '<path d="M4 60L19 22l23 23z" fill="#ffd34d"/><path d="M14 35l17 17M9 47l9 9" fill="none" stroke="#e0402f" stroke-width="4"/><ellipse cx="30.500" cy="33.500" rx="5" ry="16" transform="rotate(-45 30.500 33.500)" fill="#c9861f"/><path d="M34 27q-4-9 4-12t3-10M38 32q11 3 13-5t10-5" fill="none" stroke="#fff" stroke-width="3.500"/><g stroke-width="1.600"><circle cx="52" cy="10" r="3.500" fill="#8fd3f0"/><circle cx="22" cy="9" r="3" fill="#8fd05a"/><path d="M49 42l6-2 1 6-6 1zM29 3l5 2-3 4-4-2z" fill="#ffd34d"/></g>'],
+    gara: ['#e0662b', '<path d="M22 28h20v33H22z" fill="#ffd34d"/><path d="M3 40h19v21H3z" fill="#dfe6ea"/><path d="M42 46h19v15H42z" fill="#d18f45"/>' + icoT('1', 32, 51, 21) + icoT('2', 12.500, 56, 16) + icoT('3', 51.500, 59, 14) + '<path d="M32 2l3.300 6.700 7.400 1-5.400 5.200 1.300 7.400L32 18.800l-6.600 3.500 1.300-7.400-5.400-5.200 7.400-1z" fill="#fff"/>'],
+    dama: ['#6e8f3a', '', function () { return icoDentro(pzDisco(0, true), 4, 4, 56); }],
+    scacchi: ['#3f5f8f', '', function () { return icoDentro(pzScacchi(2, 0), 2, 0, 60); }],
+    mulino: ['#69a9cf', '<path d="M0 55q32-10 64 0v9H0z" fill="#5aa845" stroke="none"/><path d="M23 28h18l5 32H18z" fill="#fff3d6"/><path d="M21 28q11-16 22 0z" fill="#d8432f"/><path d="M28 60V48q4-5 8 0v12z" fill="#8a5228"/><g transform="rotate(20 32 25)" fill="#fff"><path d="M32 25V1h8v18zM32 25h24v8H38zM32 25v24h-8V31zM32 25H8v-8h18z"/></g><circle cx="32" cy="25" r="3.500" fill="#ffd34d"/>'],
+    backgammon: ['#8a5a34', '<rect x="4" y="5" width="56" height="54" rx="5" fill="#f3dcb0"/><g stroke-width="1.600"><path d="M8 9h12l-6 25zM32 9h12l-6 25zM20 55h12l-6-25zM44 55h12l-6-25z" fill="#b8402f"/><path d="M20 9h12l-6 25zM44 9h12l-6 25zM8 55h12l-6-25zM32 55h12l-6-25z" fill="#2f6e5a"/></g><circle cx="14" cy="48" r="7.500" fill="#fff"/><circle cx="14" cy="36" r="7.500" fill="#fff"/><circle cx="50" cy="16" r="7.500" fill="#2a2f3d"/><circle cx="50" cy="28" r="7.500" fill="#2a2f3d"/>'],
+    tutticasa: ['#3f7fc4', '<path d="M4 27L22 9l18 18v7H4z" fill="#e0402f"/><path d="M9 31h26v28H9z" fill="#fff3d6"/><path d="M16 59V44q6-6 12 0v15z" fill="#8a5228"/>' + icoPed(48, 45, 1.05, '#ffd34d') + '<path d="M54 9q-8-6-12 3M41 6l1 7 7-1" fill="none" stroke="#fff" stroke-width="3"/>']
+  };
+  var ICO_FATTE = {};
+  function icona(id) {
+    var k = padre(id), x = ICONE[k], m = !x && FGI[k]; if (!ICO_FATTE[k]) ICO_FATTE[k] = m ? '<svg viewBox="-1.500 -1.500 51 51" aria-hidden="true">' + m + '</svg>' : '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#17202f" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round">' + x[1] + (x[2] ? x[2]() : '') + '</g></svg>';
+    return '<span class="icoG" style="--ib:' + (m ? FGC[k] : x[0]) + '" aria-hidden="true">' + ICO_FATTE[k] + '</span>';
+  }
+  function inTessera(id) { return ICONE[id] ? icona(id) : ventaglio(id); }
   /* Sbarazzino è un gioco solo con due motori: 'sbarazzino' in due (SB), 'sbarazzini' in tre, quattro o sei (CT). Sullo scaffale c'è solo il primo */
   SCAFFALE.sbarazzini = SCAFFALE.sbarazzino; var SBPOSTI = [2, 3, 4, 6];
   function padre(id) { return id === 'sbarazzini' ? 'sbarazzino' : id; }
@@ -6344,7 +6367,7 @@ var CT = CT_F();
   function elencoGiochi() {
     var q = S.quanti, k = 0; return SEZIONI.map(function (z, i) {
       var L = FILA.filter(function (id) { return giocoSezione(id) === i && (!q || giocoPosti(id).indexOf(q) >= 0); }); if (!L.length && !(i === SEZ_MINI && (!q || q === 1))) return ''; var da1 = i === SEZ_MINI && (!q || q === 1);      /* i minigiochi da soli non sono tavoli: stanno accanto alla gara */
-      return (CARTA ? '<section class="sezione">' : '<section class="sezione p-') + (CARTA ? paeStriscia(i, 400, 92) : PANNO_SEZ[i]) + (CARTA ? '<h2>' : '"><h2>') + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + Math.min(k++, 14) + '">' + ventaglio(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) || id === 'sbarazzino' && salvata('sbarazzini') ? '<em>in corso</em>' : '') + '</button>'; }).join('') + (da1 ? FGO.map(function (g) { return miniTessera(g, k++); }).join('') : '') + '</div></section>';
+      return (CARTA ? '<section class="sezione">' : '<section class="sezione p-') + (CARTA ? paeStriscia(i, 400, 92) : PANNO_SEZ[i]) + (CARTA ? '<h2>' : '"><h2>') + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + Math.min(k++, 14) + '">' + inTessera(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) || id === 'sbarazzino' && salvata('sbarazzini') ? '<em>in corso</em>' : '') + '</button>'; }).join('') + (da1 ? FGO.map(function (g) { return miniTessera(g, k++); }).join('') : '') + '</div></section>';
     }).join('');
   }
   /* tutti i giochi da fare in compagnia, divisi come in casa */
@@ -6356,7 +6379,7 @@ var CT = CT_F();
   function inCima() {
     var rs = reteSospesa(), id = P.ultimo, g, st; if (rs) return riprendiRete(rs); if (!SCAFFALE[id]) return '';
     g = salvata(id); st = load('cit-stat', {})[id]; if (!g && !st) return '';
-    return '<button class="ultimo" data-act="' + (g ? 'riprendi' : 'gioco') + '" data-g="' + id + '">' + ventaglio(id) + '<span><i>' + (g ? 'Riprendi la partita' : 'Gioca ancora') + '</i><b>' + giocoNome(id) + '</b><small>' + (g ? inCorso(id, g) : (st.v === 1 ? 'Una vinta' : st.v + ' vinte') + ' su ' + st.g) + '</small></span></button>';
+    return '<button class="ultimo" data-act="' + (g ? 'riprendi' : 'gioco') + '" data-g="' + id + '">' + inTessera(id) + '<span><i>' + (g ? 'Riprendi la partita' : 'Gioca ancora') + '</i><b>' + giocoNome(id) + '</b><small>' + (g ? inCorso(id, g) : (st.v === 1 ? 'Una vinta' : st.v + ' vinte') + ' su ' + st.g) + '</small></span></button>';
   }
   function renderScaffale() {
     var first = !S.opened, fresh = S.shown !== 'home', max = 0, i, h; S.opened = true; FILA.forEach(function (id) { max = Math.max(max, Math.max.apply(null, giocoPosti(id))); });
@@ -6374,11 +6397,11 @@ var CT = CT_F();
   function riprendiRete(rs) { return '<button class="btn resume" data-act="riprendi-rete">' + ic('globe') + '<span>Riprendi ' + CT.giochi[rs.g].nome + '<small>Online, tavolo ' + esc(rs.code) + '</small></span></button>'; }
   function renderScheda() {
     var rs = reteSospesa(), id = S.gioco, D = CT.giochi[id], s = SCAFFALE[id], g = salvata(id), o = scelte(id), fresh = S.shown !== 'scheda' || S.mostrato !== id, cop = D.coppie(o.n), st = load('cit-stat', {})[id]; S.mostrato = id;
-    var h = testata(true, id) + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + '"><div class="fan" aria-hidden="true">'; s.carte.forEach(function (c, i) { h += cartaDi(id, c).replace('class="card"', 'class="card" style="--i:' + (i - 2) + ';--step:' + i + '"'); });
-    h += '</div><div class="titleGroup"><h1>' + D.nome + '</h1><p class="subtitle">' + s.sotto + '</p></div><div class="startActions">'; if (rs && rs.g === id) h += riprendiRete(rs); if (g) h += '<button class="btn resume" data-act="riprendi" data-g="' + id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + inCorso(id, g) + '</small></span></button>';
+    var h = testata(true, id) + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + '">'; if (ICONE[id]) h += icona(id); else { h += '<div class="fan" aria-hidden="true">'; s.carte.forEach(function (c, i) { h += cartaDi(id, c).replace('class="card"', 'class="card" style="--i:' + (i - 2) + ';--step:' + i + '"'); }); h += '</div>'; }
+    h += '<div class="titleGroup"><h1>' + D.nome + '</h1><p class="subtitle">' + s.sotto + '</p></div><div class="startActions">'; if (rs && rs.g === id) h += riprendiRete(rs); if (g) h += '<button class="btn resume" data-act="riprendi" data-g="' + id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + inCorso(id, g) + '</small></span></button>';
     if (giocoPosti(id).length > 1) h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + giocoPosti(id).map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>';
     h += monScelta(id, o.n, cop, g);
-    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><button class="quiet varianti" data-act="varianti">' + ic('sliders', 19) + '<span>' + (D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv]) + (cop ? ', ' + coppieTesto(o.n) : '') + '<small>' + tvOpzTesto(D, o.opz) + '</small></span></button>' + guidaTasto(id) + (D.solo ? '' : '<button class="btn onlineStart" data-act="online-gioco">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
+    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><div class="tassi">' + tasso('varianti', 'sliders', D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv], D.solo || D.senzaLv ? 'Come si gioca' : 'Varianti') + '</button>' + (D.solo ? '' : onlineTasto('online-gioco')) + guidaTasto(id) + '</div><p class="opzOra">' + [cop ? maiusc(coppieTesto(o.n)) + '.' : '', tvOpzTesto(D, o.opz)].filter(Boolean).join(' ') + '</p>' + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
     root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } if (D.mazzo === 'fr') francesiPronte();
   }
   function variantiDialog(id) {
@@ -6806,7 +6829,10 @@ var CT = CT_F();
       : '<div class="guRisp">' + L.map(function (t, i) { return '<button type="button" data-i="' + i + '">' + t + '</button>'; }).join('') + '</div>') + '<p class="guDetto" role="status"></p></div>';
   }
   function guGiusta(p, i) { return p.r ? p.ok === i : p.ok.split(' ').indexOf(p.c.split(' ')[i]) >= 0; }
-  function guidaTasto(id) { var st = load('cit-stat', {})[id]; return '<button class="quiet impara" data-act="guida" data-g="' + id + '">' + ic('graduation-cap') + '<span>Impara a giocare' + (st || load('cit-guida', {})[id] ? '' : '<small>Prima volta? Bastano due minuti</small>') + '</span></button>'; }
+  /* sotto "Gioca" tre tasti in fila: icona, nome e una riga piccola */
+  function tasso(act, icona, testo, sotto, altro) { return '<button type="button" class="tasso" data-act="' + act + '"' + (altro || '') + '>' + ic(icona, 25) + '<b>' + testo + '</b>' + (sotto ? '<small>' + sotto + '</small>' : ''); }
+  function guidaTasto(id) { var st = load('cit-stat', {})[id]; return tasso('guida', 'graduation-cap', 'Impara', st || load('cit-guida', {})[id] ? 'Come si gioca' : 'Due minuti', ' data-g="' + id + '" aria-label="Impara a giocare"') + '</button>'; }
+  function onlineTasto(act) { var n = lobbyFree(); return tasso(act, 'globe', 'Online', 'Con gli amici', ' aria-label="Gioca online"') + '<em class="lbBadge"' + (n ? '' : ' hidden') + '>' + (n || '') + '</em></button>'; }
   function guida(id) {
     var L = GUIDA[id], k = 0, trovate = {}, fatta = false, tavolo = S.view === 'tavolo' || S.view === 'game', ferma = !tavolo && id !== 'sbarazzino' && !!salvata(id), d;      /* ferma: c'è una partita in sospeso, che non va cancellata */
     function mostra(verso) {
@@ -8028,7 +8054,7 @@ return schemi;
     ladri: null,
     rigori: '<path d="M4 34V8h40v26" stroke="#fffaf0" stroke-width="3" fill="none"/><path d="M11 9v24M18 9v24M25 9v24M32 9v24M39 9v24M5 15h38M5 21h38M5 27h38" stroke="#ffffff70"/><circle cx="24" cy="33" r="11" fill="#fff" stroke="#17202f" stroke-width="1.500"/><path d="m24 28 5 3.600-1.900 5.800h-6.200L19 31.600ZM24 22v3M34.500 30l-3 1M30.500 42l-2-3M17.500 42l2-3M13.500 30l3 1" fill="#17202f" stroke="#17202f" stroke-width="1.500"/>',
     bocce: '<ellipse cx="24" cy="40" rx="21" ry="6" fill="#e3c58f"/><circle cx="15" cy="29" r="11" fill="#2468b8"/><circle cx="34" cy="31" r="9.500" fill="#c9372a"/><circle cx="27" cy="39" r="4.500" fill="#fffaf0"/><path d="M8 28c5-4 9-4 14-1M27 29c4-3 8-3 13 0" stroke="#ffffff66" stroke-width="1.800" fill="none"/><ellipse cx="11" cy="23" rx="3" ry="2" fill="#ffffffa0" transform="rotate(-35 11 23)"/>',
-    coppie: '<g stroke="#17202f" stroke-width="1.500"><rect x="6" y="10" width="18" height="28" rx="3" fill="#fffaf0" transform="rotate(-9 15 24)"/><rect x="24" y="10" width="18" height="28" rx="3" fill="#fffaf0" transform="rotate(9 33 24)"/></g><g fill="#ffc62e" stroke="#8a5a08" stroke-width="1.500"><circle cx="15" cy="24" r="6"/><circle cx="33" cy="24" r="6"/></g><circle cx="15" cy="24" r="2" fill="#c9372a"/><circle cx="33" cy="24" r="2" fill="#c9372a"/>',
+    coppie: '<g stroke="#17202f" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round"><path d="M24 8C19 3 12 5 12 11 6 11 4 18 8 22 3 26 5 34 11 34c0 7 9 9 13 4z" fill="#ff9fb0"/><path d="M24 8c5-5 12-3 12 3 6 0 8 7 4 11 5 4 3 12-3 12 0 7-9 9-13 4z" fill="#ff8398"/><path d="M12 11q1 5 6 5M8 22q4-3 8 0M11 34q0-5 6-5M18 24q3 2 6 0M36 11q-1 5-6 5M40 22q-4-3-8 0M37 34q0-5-6-5M30 24q-3 2-6 0" fill="none"/></g><path d="M41 38l1.500 3.500L46 43l-3.500 1.500L41 48l-1.500-3.500L36 43l3.500-1.500zM6 38l1 2.500 2.500 1L7 42.500 6 45l-1-2.500-2.500-1 2.500-1z" fill="#ffe14d"/>',
     piadine: '<circle cx="24" cy="26" r="20" fill="#2a2f3a"/><circle cx="24" cy="26" r="16" fill="#f0c77c" stroke="#b87630" stroke-width="1.500"/><g fill="#b87630"><ellipse cx="17" cy="20" rx="2.500" ry="1.800"/><ellipse cx="29" cy="18" rx="2" ry="1.500"/><ellipse cx="31" cy="29" rx="2.800" ry="2"/><ellipse cx="20" cy="33" rx="2.200" ry="1.600"/><ellipse cx="24" cy="26" rx="1.600" ry="1.200"/></g><path d="M17 8c-2-3 2-4 0-7M25 7c-2-3 2-4 0-6M33 9c-2-3 2-4 0-7" stroke="#fffaf0" stroke-width="2" fill="none" stroke-linecap="round"/>',
     muro: '<path d="M3 6h13v7H3z" fill="#d5362f"/><path d="M18 6h12v7H18z" fill="#e98a2b"/><path d="M32 6h13v7H32z" fill="#d5362f"/><path d="M3 15h13v7H3z" fill="#f0c02e"/><path d="M32 15h13v7H32z" fill="#37a053"/><path d="M24 20l7 12-9 8" stroke="#ffffff80" stroke-width="1.800" stroke-dasharray="1 4" stroke-linecap="round" fill="none"/><circle cx="24" cy="20" r="4" fill="#fffaf0"/><rect x="12" y="39" width="22" height="5" rx="2.500" fill="#ffc62e"/>',
     treno: '<path d="M2 42h44" stroke="#fffaf0" stroke-width="2" stroke-dasharray="5 3"/><rect x="3" y="21" width="15" height="15" rx="2" fill="#e0503f"/><path d="M21 14h12v22H21z" fill="#2468b8"/><path d="M33 22h11v14H33z" fill="#3b86d8"/><path d="M37 13h5v9h-5z" fill="#17202f"/><path d="M24 18h6v7h-6zM7 24h8v5H7z" fill="#fff3c4"/><path d="M19 11h16v4H19z" fill="#17406f"/><g fill="#17202f" stroke="#fffaf0" stroke-width="1.300"><circle cx="8" cy="37" r="3.500"/><circle cx="15" cy="37" r="3.500"/><circle cx="26" cy="36" r="4.500"/><circle cx="38" cy="37" r="3.500"/></g><path d="M40 9c3 0 2-4 6-4" stroke="#fffaf0" stroke-width="2.500" fill="none" stroke-linecap="round"/>',
@@ -8312,7 +8338,7 @@ return schemi;
   function fgStelle(g, x) { return CT.giochi.gara.giochini[g].ia.filter(function (q) { return x >= q[0]; }).length; }
   function stelle(n) { var h = '<span class="stelle" role="img" aria-label="' + n + (n === 1 ? ' stella' : ' stelle') + ' su 3">', i; for (i = 0; i < 3; i++) h += '<svg viewBox="0 0 24 24"' + (i < n ? ' class="si"' : '') + ' style="--i:' + i + '"><path d="m12 1.800 3.100 6.400 7 .9-5.100 4.900 1.300 7L12 17.600 5.700 21l1.300-7L1.900 9.100l7-.9Z"/></svg>'; return h + '</span>'; }
   function miniCarta(g) { return '<span class="card"><span class="attoC festaC miniC" style="background:' + FGC[g] + '">' + (FGI[g] ? '<svg viewBox="0 0 48 48" aria-hidden="true">' + FGI[g] + '</svg>' : '') + '</span></span>'; }
-  function miniTessera(g, k) { var r = fgRecord(g), v = '<span class="card"><span class="attoC festaC miniC" style="background:' + FGC[g] + '"></span></span>'; return '<button type="button" class="gioco mini" data-act="mini" data-m="' + g + '" style="--i:' + Math.min(k, 14) + '"><span class="ventaglio" aria-hidden="true">' + v + miniCarta(g) + v + '</span><b>' + FGN[g][0] + '</b>' + (r ? stelle(fgStelle(g, r)) + '<small>Record ' + r + '</small>' : '<small>da solo</small>') + '</button>'; }
+  function miniTessera(g, k) { var r = fgRecord(g); return '<button type="button" class="gioco mini" data-act="mini" data-m="' + g + '" style="--i:' + Math.min(k, 14) + '">' + icona(g) + '<b>' + FGN[g][0] + '</b>' + (r ? stelle(fgStelle(g, r)) + '<small>Record ' + r + '</small>' : '<small>da solo</small>') + '</button>'; }
   function salaMini(g) {
     var d = document.createElement('dialog'), N = FGN[g], L = CT.giochi.gara.giochini[g], e, y = S.casaY; d.className = 'sala'; d.innerHTML = '<div class="mgio g-' + g + '"></div>'; e = d.firstChild; document.body.appendChild(d); d.showModal();
     function chiudi() { if (d._shut) return; d._shut = true; e.remove(); d.close(); d.remove(); if (S.view === 'home') { S.casaY = y; render(); } } d.close2 = chiudi; d.addEventListener('cancel', function (ev) { ev.preventDefault(); chiudi(); });
@@ -8817,9 +8843,9 @@ return schemi;
     if (TV.D.solo) return soloFineHtml();
     var V = TV.V, D = TV.D, si = V.vince === V.sq[TV.io], fresh = CARTA ? undefined : S.shown !== 'tvfine', w = V.cop ? V.sq.indexOf(V.vince) : V.vince, patta = V.vince < 0, nm = V.nomi[w], rt = CARTA ? undefined : !V.cop && RITRATTI[nm] && !(TV.umani && TV.umani[w]), cl = V.nomi.map(function (_, p) { return p; }), car = CARTA ? undefined : SCAFFALE[TV.id].carte, h = !CARTA ? undefined : '', bella, st = !CARTA ? undefined : load('cit-stat', {})[TV.id]; if (V.cop) cl = null; else cl.sort(function (a, b) { return a === V.vince ? -1 : b === V.vince ? 1 : tvF().classe ? tvF().classe(b) - tvF().classe(a) : D.inverso || D.fam === 'ramino' ? V.punti[a] - V.punti[b] : V.punti[b] - V.punti[a]; });
     function faccina(p) { return TV.umani && TV.umani[p] || !RITRATTI[V.nomi[p]] || p === TV.io ? '<span class="medal" aria-hidden="true">' + esc(V.nomi[p].charAt(0).toUpperCase()) + '</span>' : ritratto(V.nomi[p]); }
-    if (!CARTA) { var h = testata(true, TV.id) + '<div class="center ending' + (si ? ' won' : '') + (fresh ? ' fresh' : '') + '"><div class="narrow"><div class="victory" aria-hidden="true">' + (si || !rt ? [1, 3, 2].map(function (i) { return TV.id === 'tombola' || tvF().finta ? cartaDi(TV.id, car[i]) : '<span class="card">' + faccia(car[i], D.mazzo, D.asso) + '</span>'; }).join('') : '<span class="medal rt" style="background-image:url(' + IMG[RITRATTI[nm]] + ')"></span>') + '</div><h1>' + (patta ? 'Patta' : si ? (V.cop ? 'Abbiamo vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : esc(nm) + ' vince') + '</h1>'; }
+    if (!CARTA) { var h = testata(true, TV.id) + '<div class="center ending' + (si ? ' won' : '') + (fresh ? ' fresh' : '') + '"><div class="narrow"><div class="victory" aria-hidden="true">' + (si || !rt ? [1, 2, 3].map(function (i) { return TV.id === 'tombola' || tvF().finta ? cartaDi(TV.id, car[i]) : '<span class="card">' + faccia(car[i], D.mazzo, D.asso) + '</span>'; }).join('') : '<span class="medal rt" style="background-image:url(' + IMG[RITRATTI[nm]] + ')"></span>') + '</div><h1>' + (patta ? 'Patta' : si ? (V.cop ? 'Abbiamo vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : esc(nm) + ' vince') + '</h1>'; }
     if (V.ns === 2 && !D.vite && !tvF().classe) { var o = tvOrdS(); if (CARTA) { h += '<div class="score"><div>' + (V.cop ? '' : faccina(V.sq.indexOf(o[0]))) + '<span>' + esc(tvNomeS(o[0])) + '</span></div><strong>' + V.punti[o[0]] + ' \u2013 ' + V.punti[o[1]] + '</strong><div>' + (V.cop ? '' : faccina(V.sq.indexOf(o[1]))) + '<span>' + esc(tvNomeS(o[1])) + '</span></div></div>'; } else { h += '<div class="score paper"><div>' + esc(tvNomeS(o[0])) + '</div><strong>' + V.punti[o[0]] + ' \u2013 ' + V.punti[o[1]] + '</strong><div>' + esc(tvNomeS(o[1])) + '</div></div>'; } } else if (cl) h += (CARTA ? '<ol class="classifica">' : '<ol class="classifica paper">') + cl.map(function (p) { return (CARTA ? '<li' + (p === TV.io ? ' class="io"' : '') + '>' : '<li') + (CARTA ? faccina(p) : (p === TV.io ? ' class="io"' : '')) + (CARTA ? '<span>' : '><span>') + esc(p === TV.io ? 'Tu' : V.nomi[p]) + '</span><b>' + (D.vite ? (V.punti[p] > 0 ? vite(V.punti[p]) : 'fuori') : tvF().esito ? tvF().esito(p) : meno(V.punti[p])) + '</b></li>'; }).join('') + '</ol>';
-    if (CARTA) { bella = bellaTvHtml(TV.io, true) || !patta && bellaTvHtml(w, false) || ''; return finePagina(si, patta ? 'Patta' : si ? (V.cop ? 'Vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : 'Vince ' + esc(nm), patta ? 'Nessuno ha vinto, e nessuno ha perso.' : si ? '\u00c8 giorno: tutto il paese festeggia.' : 'Buona notte al paese: domani si rigioca.', h + bella + '<button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p>' + barRiga() + '<div class="ePiede">' + misLinea() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div>'); } else { var st = load('cit-stat', {})[TV.id]; return h + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + barRiga() + misLinea() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div></div>'; }
+    if (CARTA) { bella = bellaTvHtml(TV.io, true) || !patta && bellaTvHtml(w, false) || ''; return finePagina(si, patta ? 'Patta' : si ? (V.cop ? 'Vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : 'Vince ' + esc(nm), patta ? 'Nessuno ha vinto, e nessuno ha perso.' : si ? '\u00c8 giorno: tutto il paese festeggia.' : 'Buona notte al paese: domani si rigioca.', h + bella + '<button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p>' + barRiga() + '<div class="ePiede">' + misLinea() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div>'); } else { var st = load('cit-stat', {})[TV.id]; return h + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + misLinea() + '<div class="ePiede">' + barRiga() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div></div></div>'; }
   }
   function tvFine() { var fresh = S.shown !== 'tvfine', si = TV.V.vince === TV.V.sq[TV.io]; root.innerHTML = shell(false, tvFineHtml()); if (CARTA) { adattaTitolo(); paeFine(si, fresh); } else { if (fresh) { if (si) { confetti($('.shell')); beep('win'); buzz([30, 60, 30]); } else beep(TV.V.vince < 0 ? 'stamp' : 'sad'); } } }
   function adattaTitolo() { var e = $('.eTit h1'), k; if (e) { k = Math.min(1, e.parentNode.clientWidth / Math.max(1, e.scrollWidth)); if (k < 1) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * k * .97 + 'px'; } }
@@ -10252,7 +10278,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 423 ? '<span>Novit\u00e0: <b>riquadro di culo e bravura</b> rifatto, minigiochi sistemati, dama e scacchi</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 431 ? '<span>Novit\u00e0: <b>grafica rifatta</b> in home, pagine e finestre</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {

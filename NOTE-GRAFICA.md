@@ -36,9 +36,16 @@ Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
 - Tempi prima del ritmo: mossa 230-290 ms, presa 260, scopa entro 1 s. Tutto passa da `S.fast`.
 - Tasti almeno 48 px, tranne i numeri da chiamare in orizzontale (Briscola in cinque), che altrimenti escono dallo schermo.
 
+## Pezzi comuni alle due grafiche (terzo giro, 26/12/2026)
+- Tasti: oro il primo (`.btn.gold`), carta chiara tutti gli altri, ruggine o corallo l'accusa. Mai tasti scuri su stoffa scura.
+- Pagina di un gioco: sotto "Gioca" la fila `.tassi` (tre `tasso()`: icona, nome, riga piccola). Deve stare tutta in una schermata a 390x844.
+- Casa e pagina del gioco (richiesta di Mattia): i giochi di carte mostrano le carte che li rappresentano (`carte` in `SCAFFALE`), gli altri un'icona. Tavoli e tombola in `ICONE` (64x64, colore del riquadro e disegno), minigiochi in `FGI`; le disegna `icona(id)`. Tutte diverse, contorno #17202f, tinte piatte.
+- Culo e bravura: `asta`, `astaRiga`, `cartaMis`. Verde e azzurro io, arancio gli altri.
+- Classica: nella casa ogni gioco ha il suo riquadro sulla tovaglia; le finestre sono di stoffa col titolo su un cartellino; quando tocca a me il cartellino ha il bordo oro.
+
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
-- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,92 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
+- app.js più app.css sotto 3,5 milioni di caratteri. Ora 3,35 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
 - `sbz-bella` e `sbz-bella2` in localStorage sono chiavi nuove, solo per la mossa migliore: i salvataggi non cambiano.
 
 ## Non provato
