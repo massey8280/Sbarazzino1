@@ -8132,6 +8132,9 @@ return schemi;
   function rtOste(m) {
     var id = pidOk(m.id); if (!id) return; var s = rtSedia(id);
     if (m.t === 'join') {
+      if (s < 0 && (m.v | 0) && (m.v | 0) < versioneDi(RT.g)) {      /* un'app vecchia questo gioco non lo ha, o ne ha uno diverso: "pieno" è l'unico no che capisce */
+        rtManda('v/' + id, { no: 'pieno' }); if (RT.vecchi !== id) { RT.vecchi = id; toast('<b>' + esc(cleanName(pulisci(String(m.nome || '')), 'Ospite')) + '</b> non pu\u00f2 sedersi: ha una versione vecchia dell\u2019app, ' + (NEGOZIO ? 'deve aggiornarla dal Play Store' : 'appena la apre con Internet si aggiorna da sola'), 5200); } return;
+      }
       if (s < 0) { if (RT.stato !== 'attesa' || RT.sedie.indexOf(null) < 0) { rtManda('v/' + id, { no: 'pieno' }); return; } s = RT.n === 4 && CT.giochi[RT.g].coppie(4) && !RT.sedie[2] ? 2 : RT.sedie.indexOf(null); var usati = RT.sedie.filter(Boolean).map(function (x) { return x.nome; }), nm = cleanName(pulisci(String(m.nome || '')), 'Ospite'); while (usati.indexOf(nm) >= 0) nm += ' 2'; RT.sedie[s] = { id: id, nome: nm, pid: pidOk(m.pid) }; friendAdd(m.pid, nm); beep('scopa'); buzz(20); if (RT.inviti) RT.inviti.forEach(function (v) { if (v.preso == null && v.sent) { v.preso = 1; friendAdd(v.id, nm); } }); toast('<b>' + esc(nm) + '</b> \u00e8 al tavolo'); }
       RT.sedie[s].v = m.v | 0; RT.visto[id] = Date.now(); rtTieni(); rtInfo(); if (RT.stato === 'gioco') rtVista(s, null); rtMostra(); if (RT.stato === 'attesa' && RT.sedie.indexOf(null) < 0) { var io = RT; setTimeout(function () { if (RT === io && RT.stato === 'attesa' && RT.sedie.indexOf(null) < 0) rtComincia(); }, RT.n === 2 ? 500 : 2600); } return;
     }
@@ -8168,6 +8171,7 @@ return schemi;
   }
   function rtPosta() {
     if (!RT || rtHost() || S.busy) return; var m = RT.posta.shift(); if (!m) return; var V = m.V, D = CT.giochi[RT.g] || CT.giochi[V.g]; if (!D || V.g !== D.id || D.posti.indexOf(V.n) < 0 || !Array.isArray(V.mani) || V.mani.length !== V.n || !(m.io >= 0 && m.io < V.n) || !Array.isArray(V.nomi)) return; V.nomi = V.nomi.map(function (x) { return cleanName(String(x), 'Ospite'); });
+    if (D.festa && V.mappa !== 2) { toast('Chi ha creato il tavolo ha una versione vecchia dell\u2019app: appena la apre con Internet si aggiorna da sola', 5200); rtVia(); return; }      /* fino alla 3.8.0 la mappa era un'altra */
     var pr = RT.q; if (TV && TV.rete && S.view === 'tvfine' && RT.stato === 'gioco' && m.q === pr) { TV.umani = m.u; rtPosta(); return; }      /* ricollegato a partita finita: resto dove sono */
     var dentro = TV && TV.rete && S.view === 'tavolo' && RT.stato === 'gioco', nuovo = !dentro || m.q !== pr; if (RT.pend && (RT.pend.t === 'pronto' ? m.q > RT.pend.q : m.q >= RT.pend.q)) RT.pend = null; RT.q = m.q; RT.stato = 'gioco'; if (nuovo) RT.prontoMio = false;
     var dai = m.ev && m.ev.length && m.ev[0].k === 'dai'; if (dentro) { TV.attesa = false; TV.umani = m.u; }
@@ -8190,7 +8194,7 @@ return schemi;
   }
   function reteEsci(butta) { if (!RT) return; chatChiudi(true); if (butta) { if (rtHost()) { rtManda('h', { t: 'bye' }); rtManda('t', '', true); RT.sedie.forEach(function (x, s) { if (x && s) rtManda('v/' + x.id, '', true); }); } else rtManda('c', { t: 'bye', id: RT.id }); rtChiudi(); RT = null; store('cit-rete', null); } else { rtTieni(); rtChiudi(); RT = null; } }
   function rtVia() { reteEsci(true); clearTimeout(S.aiT); S.run++; S.busy = false; TV = null; ST.el = null; ST.n = {}; closeDialogs(); S.gioco = null; S.view = 'home'; render(); }
-  function reteSospesa() { var r = load('cit-rete', null); return r && r.code && r.g && CT.giochi[r.g] && r.stato === 'gioco' ? r : null; }
+  function reteSospesa() { var r = load('cit-rete', null); return r && r.code && r.g && CT.giochi[r.g] && r.stato === 'gioco' && !(r.g === 'festa' && r.G && r.G.mappa !== 2) ? r : null; }
   function reteRiprendi() {
     var r = reteSospesa(); if (!r) { store('cit-rete', null); render(); return; } if (N) netStop(); G = null; RT = Object.assign({ visto: {}, coda: [], posta: [], pronti: {}, t0: Date.now(), on: false, mai: false, inviti: [] }, r); var g = r.G; delete RT.G; S.gioco = r.g;
     if (r.ruolo === 'host') { if (!g) { rtVia(); return; } tvApri(r.g, g, 0); TV.rete = true; TV.umani = RT.sedie.map(function (s) { return !!s; }); rtCollega(); function vai() { render(); tvDopo(); } if (TV.D.mazzo === 'fr') mazzoFr().then(vai); else vai(); } else { RT.stato = 'attesa'; RT.info = true; S.view = 'saletta'; rtCollega(); render(); }
