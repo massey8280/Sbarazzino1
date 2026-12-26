@@ -1,6 +1,6 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono tre giochi da tabellone, il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare.
+App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono tre giochi da tabellone, il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
@@ -59,7 +59,7 @@ I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `fin
 ## Le monete
 
 Un borsellino solo per tutti i giochi: si parte con 1.000 monete. Prima di giocare si sceglie la posta (niente, 10, 50, 100 o 500).
-Chi vince prende la posta di tutti; a coppie, vincendo la si raddoppia. Nei giochi coi gettoni (poker, Texas Hold'em, blackjack, bestia, sette e mezzo, tombola, mercante in fiera) alla fine la posta torna in proporzione ai gettoni rimasti. Un solitario riuscito dà 20 monete. Chi abbandona perde la posta.
+Chi vince prende la posta di tutti; a coppie, vincendo la si raddoppia. Nei giochi coi gettoni (poker, Texas Hold'em, carta in fronte, blackjack, bestia, sette e mezzo, tombola, mercante in fiera) alla fine la posta torna in proporzione ai gettoni rimasti. Un solitario riuscito dà 20 monete. Chi abbandona perde la posta.
 Con meno di 100 monete si può fare una ricarica gratuita al giorno, che le riporta a 500. Dalle Impostazioni le monete si spengono.
 
 Le monete sono finte: non si comprano, non diventano soldi o premi e non si regalano. Anche online ogni telefono fa i conti da solo (funzioni `mon…` in `app.js`).
