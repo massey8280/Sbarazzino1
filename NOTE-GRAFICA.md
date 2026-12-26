@@ -1,6 +1,6 @@
 # Grafica nuova: carta intagliata
 
-Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai telefoni. Pubblica solo Mattia.
+Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
 
 ## A che punto siamo
 - [x] Tappa 2: tavolo di Sbarazzino. Ok di Mattia il 26/12/2026 ("Niente malee").
@@ -34,7 +34,7 @@ Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai tel
 - La luce va dall'alba alla notte con le carte rimaste (o la strada fatta, nei tabelloni). Il cambio è una dissolvenza.
 - Si animano solo posizione, rotazione, scala e trasparenza. Un solo effetto forte alla volta. Con movimenti ridotti restano solo gli stati finali.
 - Tempi prima del ritmo: mossa 230-290 ms, presa 260, scopa entro 1 s. Tutto passa da `S.fast`.
-- Tasti almeno 48 px.
+- Tasti almeno 48 px, tranne i numeri da chiamare in orizzontale (Briscola in cinque), che altrimenti escono dallo schermo.
 
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
