@@ -1,11 +1,11 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono tre giochi da tabellone, il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
+App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono otto giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **4.1.0**.
+Versione attuale: **4.2.0**.
 
 Le grafiche sono due, **Classica** (quella di partenza) e **Carta intagliata**: si scelgono dalle Impostazioni, nella schermata iniziale. Come è fatta la seconda sta in `NOTE-GRAFICA.md`.
 
@@ -78,6 +78,12 @@ Nella home ognuno dei dodici minigiochi si gioca da solo (`salaMini`), con il re
 La **Gara di minigiochi** (`id: 'gara'`) è di tre, cinque o otto prove, l'ultima vale doppio; a pari punti c'è lo spareggio. Contro il computer o online, come Festa.
 Sei minigiochi sono di Festa (`GIOCHINI`) e sei solo di qui (`GIOCHINI_GARA`): a Festa non si possono aggiungere senza alzare la sua versione in `MINIMA`, perché online un'app più vecchia non li ha.
 Un minigioco nuovo vuole una riga in `GIOCHINI_GARA`, una in `FGN`, il colore in `FGC`, l'icona in `FGI` e una funzione in `FGG`.
+
+## Dama, scacchi, mulino, backgammon e Tutti a casa
+
+Dama, scacchi e mulino hanno in comune `tavoliere(D)` e il giocatore `Albero(E, S, storia)`, che cerca le mosse in avanti: ogni gioco dà solo le sue regole in `E` (`gen`, `fa`, `disfa`, `val`). Qui la fortuna non c'entra (`abile: true`): si mostra solo il bravurometro.
+Una partita può finire patta: `vince` vale -1 e la posta torna a tutti.
+Backgammon e Tutti a casa sono della famiglia `dadi`. I tavolieri li disegna `TAVOL`: ogni gioco dice il fondo, le caselle da toccare e dove stanno i pezzi. Si tocca il pezzo e poi la casella, oppure si trascina.
 
 ## Impara a giocare
 
