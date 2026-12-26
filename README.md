@@ -1,6 +1,6 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono tre giochi da tabellone, il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare.
+App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono otto giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
@@ -66,6 +66,12 @@ Una città da girare, pochi giri, oggetti, colpi di scena, e un minigioco per tu
 Le regole stanno nel motore (`id: 'festa'`): le caselle 0-23 sono il giro lungo, 24-29 la scorciatoia. La mappa la disegna `citta` su una tela, una volta sola per ogni ora del giorno; le strade sono i punti di `GIROLUNGO` e `CORTA`.
 I sei minigiochi sono in `FGG`: ognuno gioca sul suo telefono con lo stesso seme, e al tavolo arriva solo il risultato, quando tocca a lui.
 Un minigioco nuovo vuole una riga in `GIOCHINI` (massimo, quanto fa il computer), una in `FGN` (nome, spiegazione, gesto) e una funzione in `FGG`.
+
+## Dama, scacchi, mulino, backgammon e Tutti a casa
+
+Dama, scacchi e mulino hanno in comune `tavoliere(D)` e il giocatore `Albero(E, S, storia)`, che cerca le mosse in avanti: ogni gioco dà solo le sue regole in `E` (`gen`, `fa`, `disfa`, `val`). Qui la fortuna non c'entra (`abile: true`): si mostra solo il bravurometro.
+Una partita può finire patta: `vince` vale -1 e la posta torna a tutti.
+Backgammon e Tutti a casa sono della famiglia `dadi`. I tavolieri li disegna `TAVOL`: ogni gioco dice il fondo, le caselle da toccare e dove stanno i pezzi. Si tocca il pezzo e poi la casella, oppure si trascina.
 
 ## Impara a giocare
 
