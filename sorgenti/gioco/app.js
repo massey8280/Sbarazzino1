@@ -978,10 +978,13 @@ var CT_F = function () {
     campiona: function (V, p, rnd) { var W = copia(V), m = mescola(this.ignote(V, p), rnd); for (var q = 0; q < V.n; q++) if (q !== p) W.mani[q] = m.splice(0, V.mani[q].length); W.mazzo = m; return W; },
     finisci: function (G, rnd) { var g = 0; while (G.fase === 'gioco' && g++ < 200) this.fai(G, G.turno, this.svelta(G, G.turno), rnd, true); },
     utile: function (G, p) { var t = G.ris.righe[0].v, b = 0; t.forEach(function (x, i) { if (i !== p && x > b) b = x; }); return (t[p] > b ? 1 : t[p] === b ? .5 : 0) + (t[p] - b) * .004; },
+    /* conta soprattutto il pericolo: un mazzetto grosso con in cima una carta che gli altri possono avere vale poco, quindi si copre, o si aspetta a prendere */
     svelta: function (G, p, rnd, rum) {
-      var mm = this.mosse(G, p), best = mm[0], bv = -1e9, ig = this.ignote(G, p), mio = G.prese[p].length; mm.forEach(function (a) {
-        var v = vl(a.c), k = 0, i; for (i = 0; i < ig.length; i++) if (vl(ig[i]) === v) k++;
-        var pre = a.di != null || (a.pr && a.pr.length), g = a.di != null ? 1.9 * G.prese[a.di].length + 1 : pre ? a.pr.length + 1 : -1 - (G.tav.some(function (x) { return vl(x) === v; }) ? 1 : 0), dopo = pre ? mio + (a.di != null ? G.prese[a.di].length : a.pr.length) + 1 : 0, val = g - (pre ? k * .09 * dopo : k * .35);
+      var mm = this.mosse(G, p), best = mm[0], bv = -1e9, ig = this.ignote(G, p), mio = G.prese[p].length, loro = 0, ora; G.mani.forEach(function (h, q) { if (q !== p) loro += h.length; });
+      function pericolo(v) { var k = 0, i; for (i = 0; i < ig.length; i++) if (vl(ig[i]) === v) k++; return k ? 1 - Math.pow(1 - Math.min(1, loro / ig.length), k) : 0; }      /* probabilità che un altro abbia in mano quel valore */
+      ora = mio ? 2.5 * mio * pericolo(vl(G.prese[p][mio - 1])) : 0;
+      mm.forEach(function (a) {
+        var v = vl(a.c), q = pericolo(v), n = a.di != null ? G.prese[a.di].length : a.pr ? a.pr.length : 0, val = n ? n * (a.di != null ? 1.5 : 1) + 1 - 2.5 * q * (mio + n + 1) + ora : 2 - 2 * q + (G.mani[p].some(function (c) { return c !== a.c && vl(c) === v; }) ? 1 : 0);
         if (rum) val += rum * (rnd() - .5) * 3; if (val > bv) { bv = val; best = a; }
       }); return best;
     },
@@ -2010,16 +2013,24 @@ var CT_F = function () {
     },
     finisci: function (G, rnd) { var g = 0; while (G.fase === 'gioco' && g++ < 60) this.fai(G, G.turno, this.svelta(G, G.turno, rnd), rnd, true); if (G.fase === 'gioco') this.conta(G, minimi(G.mani.map(function (x) { return x.length; }))[0]); },
     utile: function (G, p) { var c = G.ris.carte; return (G.ris.chi === p ? 6 : 0) - c[p] + (somma(c) - c[p]) / (G.n - 1) * .5; },
-    /* guarda solo la sua mano e ciò che gli altri hanno detto */
-    svelta: function (G, p, rnd, rum) {
-      var h = G.mani[p], u = G.calate[G.calate.length - 1], n = {}, r, b, bv = -1e9, me = 0, loro = 0, resta, veri, falsi; rum = rum ? rum * (rnd() - .5) : 0; h.forEach(function (c) { (n[vl(c)] = n[vl(c)] || []).push(c); });
-      if (!u) { for (r in n) { var v = n[r].length * 2 + (h.length <= 4 ? n[r].length : 0) + rum; if (v > bv) { bv = v; b = +r; } } return { t: 'cala', c: n[b].slice(), r: b }; }
-      if (!G.mani[u.p].length) return { t: 'dubito' }; veri = n[G.vale] || []; G.calate.forEach(function (x) { if (x.p === p) x.c.forEach(function (c) { if (vl(c) === G.vale) me++; }); else loro += x.k; }); resta = 4 - veri.length - me;
-      if (loro > resta) return { t: 'dubito' }; var sospetto = loro / (resta + .01) + (G.mani[u.p].length < 3 ? .2 : 0) + rum * .5; if (sospetto > .95 && u.k > 1) return { t: 'dubito' }; if (veri.length) return { t: 'cala', c: veri.slice(), r: G.vale };
-      if (sospetto > .45) return { t: 'dubito' }; falsi = h.slice().sort(function (a, c) { return n[vl(a)].length - n[vl(c)].length || a - c; }); return { t: 'cala', c: [falsi[0]], r: G.vale };
+    /* quanto è credibile l'ultima calata: chi l'ha fatta può avere quelle carte? Conta le carte del valore detto che non ho visto io e quante ne ha in mano lui */
+    credibile: function (G, p) {
+      var u = G.calate[G.calate.length - 1], v = G.vale, mie = 0, dette = 0, ignote = 0, resta, N, h, i; G.mani[p].forEach(function (c) { if (vl(c) === v) mie++; }); G.calate.forEach(function (x) { if (x.p === p) x.c.forEach(function (c) { if (vl(c) === v) mie++; }); else { ignote += x.k; if (x !== u) dette += x.k; } });
+      G.mani.forEach(function (m, q) { if (q !== p) ignote += m.length; }); resta = 4 - mie; if (u.k > resta) return 0; N = G.mani[u.p].length + u.k; h = 1; if (G.n === 2) h = Math.pow(.7, dette);
+      else for (i = 0; i < u.k; i++) h *= Math.min(1, Math.max(0, resta - i - dette * .55) * N / Math.max(1, ignote - i) / (i + 1));
+      return h / (h + (1 - h) * (G.calate.length === 1 ? .22 : .7) / u.k);                /* chi apre sceglie lui il valore, e di solito dice il vero */
+    },
+    svelta: function (G, p, rnd, rum, ing) {
+      var h = G.mani[p], u = G.calate[G.calate.length - 1], n = {}, r, b, bv = -1e9, veri, S = 0, vero, dub, calo, falsi; rum = rum ? rum * (rnd() - .5) : 0; h.forEach(function (c) { (n[vl(c)] = n[vl(c)] || []).push(c); });
+      if (!u) { for (r in n) { var v = n[r].length + (n[r].length === h.length ? 9 : 0) + rum; if (v > bv) { bv = v; b = +r; } } return { t: 'cala', c: n[b].slice(), r: b }; }
+      if (!G.mani[u.p].length) return { t: 'dubito' }; G.calate.forEach(function (x) { S += x.k; }); veri = n[G.vale] || []; vero = Math.min(1, Math.max(0, this.credibile(G, p) + rum * .35 + (ing || 0)));
+      /* se dubito e ho ragione il mucchio va a lui e apro io, altrimenti lo prendo io; se calo carte false rischio che il prossimo mi scopra */
+      dub = (1 - 2 * vero) * (S + 1.5); calo = veri.length ? veri.length + .6 * S : 1 - .8 * (S + 2); if (dub > calo) return { t: 'dubito' };
+      if (veri.length) return { t: 'cala', c: veri.slice(), r: G.vale }; falsi = h.slice().sort(function (a, c) { return n[vl(a)].length - n[vl(c)].length || a - c; }); return { t: 'cala', c: [falsi[0]], r: G.vale };
     },
     ia: function (V, p, lv, rnd) {
-      var a = this.svelta(V, p, rnd, lv === 0 ? 1.6 : .4), h = V.mani[p], x; if (a.t === 'cala' && !V.calate.length && lv > 0 && h.length > a.c.length + 1 && a.c.length < 3 && rnd() < .28) { x = h.filter(function (c) { return vl(c) !== a.r; }); a.c = a.c.concat([x[Math.floor(rnd() * x.length)]]); } return a;      /* ogni tanto infila una carta falsa tra le buone */
+      if (lv === 0 && rnd() < .28) { var m = this.mosse(V, p); return m[Math.floor(rnd() * m.length)]; }
+      var a = this.svelta(V, p, rnd, lv === 0 ? 1.6 : .4, lv ? 0 : V.n === 2 ? .4 : -.25), h = V.mani[p], x; if (a.t === 'cala' && !V.calate.length && lv > 0 && h.length > a.c.length + 3 && a.c.length === 1 && rnd() < .2) { x = h.filter(function (c) { return vl(c) !== a.r; }); a.c = a.c.concat([x[Math.floor(rnd() * x.length)]]); } return a;      /* ogni tanto infila una carta falsa tra le buone */
     }
   });
   var tuttoGiu = 'Ha finito le carte: puoi solo dubitare';
@@ -2781,14 +2792,15 @@ var CT_F = function () {
     riserva: function (G, p, lv) { var D = this, m = 0, s = 0, i, c, x; if (!lv) return 40; for (i = 2; i < 24; i++) { c = (G.pos[p] + i) % 40; if (G.pr[c] < 0 || G.pr[c] === p) continue; x = D.affitto(G, c, 7) * (i < 13 ? (6 - Math.abs(i - 7)) / 6 * .8 + .2 : .45); s += x; m = Math.max(m, x); } return Math.max(lv > 1 ? 90 : 60, lv > 1 ? .55 * m + .1 * s : .3 * m); },
     /* completa: comprando c finisce un gruppo; toglie: lo toglie a un altro che ne ha già il resto */
     importa: function (G, p, c) { var g = CASELLE[c].g, L = GRUPPI[g].filter(function (x) { return x !== c; }), q = G.pr[L[0]]; if (g > 7) return { mio: L.filter(function (x) { return G.pr[x] === p; }).length / L.length * .5, suo: 0 }; return q >= 0 && L.every(function (x) { return G.pr[x] === q; }) ? { mio: q === p ? 1 : 0, suo: q === p ? 0 : 1 } : { mio: 0, suo: 0 }; },
-    limite: function (G, p, c, lv) { var z = CASELLE[c].z, i = this.importa(G, p, c), t = G.punti[p] - (lv > 1 ? this.riserva(G, p, lv) * .5 : 20); return Math.floor(Math.min(i.mio === 1 ? G.punti[p] : t, z * (lv === 0 ? .75 : (lv > 1 ? 1.08 : .95) + i.mio * ATTIRA[CASELLE[c].g < 8 ? CASELLE[c].g : 0] + i.suo * (lv > 1 ? .8 : .3)))); },
+    limite: function (G, p, c, lv) { var z = CASELLE[c].z, i = this.importa(G, p, c), t = G.punti[p] - (lv > 1 ? this.riserva(G, p, lv) * .2 : 20); return Math.floor(Math.min(i.mio === 1 ? G.punti[p] : t, z * (lv === 0 ? .75 : (lv > 1 ? 1.08 : .95) + i.mio * ATTIRA[CASELLE[c].g < 8 ? CASELLE[c].g : 0] + i.suo * (lv > 1 ? .8 : .3)))); },
     /* che cosa ipotecare o vendere per primo, quando servono soldi */
     raccogli: function (G, p, salva) {
       var D = this, b = null, bv = 1e9; D.di(G, p).forEach(function (c) { var g = CASELLE[c].g, v; if (salva != null && g === salva) return; if (D.puoIpoteca(G, p, c)) { v = g < 8 ? (D.tutto(G, g, p) ? 60 + 10 * ATTIRA[g] : 10 * GRUPPI[g].filter(function (x) { return G.pr[x] === p; }).length) : g === 8 ? 22 : 5; if (v < bv) { bv = v; b = { t: 'ipoteca', c: c }; } } else if (D.puoVendi(G, p, c)) { v = 40 + 10 * ATTIRA[g] + (G.ca[c] > 3 ? -8 : 0); if (v < bv) { bv = v; b = { t: 'vendi', c: c }; } } }); return b;
     },
     /* le case da costruire adesso, tutte insieme: prima tre per terreno, dove l'affitto cresce di più */
     cantiere: function (G, p, lv) {
-      var D = this, W = { punti: G.punti.slice(), pr: G.pr, ip: G.ip, ca: G.ca.slice(), passo: 'fine' }, o = [], ris = D.riserva(G, p, lv), b, bv; for (;;) {
+      var D = this, W = { punti: G.punti.slice(), pr: G.pr, ip: G.ip, ca: G.ca.slice(), passo: 'fine' }, o = [], ris = lv > 1 ? 0 : D.riserva(G, p, lv), b, bv;      /* l'esperto non lascia soldi fermi: le case prese presto rendono più di quanto costa ipotecare dopo (provato su decine di migliaia di partite) */
+        for (;;) {
         b = -1; bv = 0; W.pr.forEach(function (x, c) { var q = CASELLE[c], n, v; if (x !== p || q.t !== 't' || !D.puoCasa(W, p, c)) return; n = W.ca[c]; if (W.punti[p] - q.k < ris * (n < 3 ? 1 : 1.6) + (n < 3 ? 0 : 120)) return; v = (q.a[n + 1] - q.a[n] + (n < 2 ? .5 * (q.a[3] - q.a[n]) / (3 - n) : 0)) / q.k * (.8 + .25 * ATTIRA[q.g]); if (lv && n > 2) v *= .7; if (v > bv + 1e-9) { bv = v; b = c; } });
         if (b < 0 || o.length > 20) return o; W.punti[p] -= CASELLE[b].k; W.ca[b]++; o.push(b);
       }
@@ -2813,11 +2825,11 @@ var CT_F = function () {
         if (G.prig[p]) { x = G.pr.filter(function (o, c) { return o < 0 && CASELLE[c].g >= 0; }).length; if (x > (lv ? 7 : 0) || D.riserva(G, p, 2) < 160) { if (G.esci.indexOf(p) >= 0) return { t: 'tessera' }; if (G.punti[p] > 250) return { t: 'paga' }; } } return { t: 'tira' };
       }
       if (P === 'compra') {
-        c = G.compra; z = CASELLE[c].z; i = D.importa(G, p, c); x = i.mio === 1 || i.suo && lv ? 0 : lv ? D.riserva(G, p, lv) * .6 : 0; if (lv === 0 && !i.mio && rnd() < .15) return { t: 'asta' }; if (G.punti[p] >= z + x) return { t: 'compra' };
+        c = G.compra; z = CASELLE[c].z; i = D.importa(G, p, c); x = i.mio === 1 || i.suo && lv ? 0 : lv ? D.riserva(G, p, lv) * (lv > 1 ? .2 : .6) : 0; if (lv === 0 && !i.mio && rnd() < .15) return { t: 'asta' }; if (G.punti[p] >= z + x) return { t: 'compra' };
         if (G.punti[p] < z && lv && (i.mio === 1 || i.suo && lv > 1) && D.liquido(G, p) > z * 1.4 && (a = D.raccogli(G, p, CASELLE[c].g))) return a; return { t: 'asta' };
       }
       if (P === 'asta') { L = D.limite(G, p, G.asta.c, lv) * (lv ? .94 + .12 * rnd() : .7 + .6 * rnd()); L = Math.min(L, G.punti[p]); m = D.minimo(G); z = CASELLE[G.asta.c].z; x = G.asta.pt < .55 * Math.min(L, z) ? G.asta.pt + Math.max(10, Math.round(z * (.1 + .15 * rnd()) / 10) * 10) : G.asta.pt + 10; if (x > L) x = m; return x <= L ? { t: 'offre', x: Math.max(m, x) } : { t: 'lascia' }; }
-      if (P === 'scambio') { x = D.guadagno(G, G.prop, p); return { t: x >= (lv === 0 ? -60 + 120 * rnd() : lv === 1 ? 10 : 25) ? 'accetta' : 'rifiuta' }; }
+      if (P === 'scambio') { x = D.guadagno(G, G.prop, p); return { t: x >= (lv === 0 ? -60 + 120 * rnd() : lv === 1 ? 10 : 50) ? 'accetta' : 'rifiuta' }; }
       if (P === 'debito') return D.liquido(G, p) < G.deb[0].x ? { t: 'fallisci' } : D.raccogli(G, p) || { t: 'fallisci' };
       if (P === 'fine') {
         L = lv === 0 && rnd() < .35 ? [] : D.cantiere(G, p, lv); if (L.length) return { t: 'casa', l: lv ? L : L.slice(0, 2) }; x = D.riserva(G, p, lv);
@@ -2835,7 +2847,7 @@ var CT_F = function () {
       var r, x, z, S; if (V.passo === 'compra' && (a.t === 'compra' || a.t === 'asta')) { r = D.ia(V, p, 2, FERMO); z = CASELLE[V.compra].z; x = D.importa(V, p, V.compra); return r.t === a.t ? 0 : a.t === 'compra' ? .1 * z : V.punti[p] < z ? 0 : z * (.3 + .7 * x.mio + .4 * x.suo); }
       if (a.t === 'offre') { x = D.limite(V, p, V.asta.c, 2) * 1.1; return Math.max(0, a.x - Math.max(x, V.asta.pt + 1)) * .6; } if (a.t === 'lascia') return .35 * Math.max(0, D.limite(V, p, V.asta.c, 2) * .9 - V.asta.pt - 10);
       if (a.t === 'accetta' || a.t === 'rifiuta') { x = D.guadagno(V, V.prop, p) * (a.t === 'accetta' ? -1 : 1); return .6 * Math.max(0, x - 40); } if (a.t === 'scambio') { S = { p: p, q: a.q, c: a.c, v: a.v, x: a.x | 0, e: a.e | 0, w: a.w | 0 }; return D.controllaScambio(V, p, a) ? 0 : .6 * Math.max(0, -D.guadagno(V, S, p) - 40); }
-      if (a.t === 'passa') { r = D.cantiere(V, p, 2); return .25 * somma(r.map(function (c) { return CASELLE[c].k; })); } if (a.t === 'casa') { x = V.punti[p] - somma((a.l || [a.c]).map(function (c) { return CASELLE[c].k; })); return .3 * Math.max(0, .5 * D.riserva(V, p, 2) - x); } return 0;
+      if (a.t === 'passa') { r = D.cantiere(V, p, 1); return .25 * somma(r.map(function (c) { return CASELLE[c].k; })); } return 0;
     }
   };
 
@@ -3306,6 +3318,14 @@ var CT = CT_F();
   var ST = { el: null, n: {}, opp: [], L: null, V: null, z: 200, w0: 110 };
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  /* il ritmo scelto da chi gioca allunga o accorcia voli, pause e turni del computer */
+  var RITMI = [['calmo', 'Calmo', 1.45], ['normale', 'Normale', 1], ['svelto', 'Svelto', .55]];
+  function ritmo() {
+    var x = 1, a; RITMI.forEach(function (r) { if (r[0] === P.ritmo) x = r[2]; }); if (!chRete()) return x;
+    a = RT && RT.posta ? RT.posta.length : 0; return Math.min(x, a > 2 ? .15 : a ? .5 : 1);      /* online non si rallenta, e chi ha mosse arretrate da vedere le vede più svelte finché si rimette in pari */
+  }
+  function ritmoMenu() { return choice('Ritmo di gioco', 'ritmo', RITMI, P.ritmo || 'normale'); }
+  function ritmoTocca(e) { var b = e.target.closest('[data-key="ritmo"] button'); if (!b) return false; P.ritmo = b.dataset.val; store('sbz-prefs', P); S.fast = ritmo(); beep('tick'); $$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); return true; }
   function later(ms) { return new Promise(function (r) { setTimeout(r, reduce.matches ? Math.min(ms, 30) : ms * S.fast); }); }
   function wait(ms) { return later(ms); }
   var EZ = {
@@ -3367,7 +3387,7 @@ var CT = CT_F();
   function drop(n) { halt(n); n.el.remove(); }
 
   /* --- misure dei posti sul tavolo --- */
-  function stageBuild() { ST.el = $('#stage'); ST.n = {}; ST.opp = []; ST.V = null; ST.z = 200; S.busy = false; S.fast = 1; S.run++; measure(); }
+  function stageBuild() { ST.el = $('#stage'); ST.n = {}; ST.opp = []; ST.V = null; ST.z = 200; S.busy = false; S.fast = ritmo(); S.run++; measure(); }
   function measure() {
     var pr = $('#probe'); if (!ST.el || !pr) return;
     var sr = ST.el.getBoundingClientRect(), L = {};
@@ -3624,10 +3644,10 @@ var CT = CT_F();
   }
   function animateEv(ev) {                                 /* G è già aggiornato: qui si muove solo ciò che si vede */
     var r = S.run;
-    S.busy = true; S.sel = null; S.opt = 0; S.fast = 1; S.say = sayEv(ev);
+    S.busy = true; S.sel = null; S.opt = 0; S.fast = ritmo(); S.say = sayEv(ev);
     return scene(ev).catch(function (e) { S.err = String(e && e.stack || e); if (window.console) console.error(e); }).then(function () {
       if (r !== S.run) return;
-      S.busy = false; S.hold = null; S.fast = 1; S.say = '';
+      S.busy = false; S.hold = null; S.fast = ritmo(); S.say = '';
       if (ev.end && G && G.phase !== 'play') {
         render(); return wait(520).then(function () { if (r !== S.run) return; if (G && G.phase !== 'play' && !$('dialog .tally')) showTally(); pump(); });
       }
@@ -3727,11 +3747,11 @@ var CT = CT_F();
   }
   function dealAnim() {                                    /* la mano comincia: si mescola e si danno le carte */
     if (!ST.el || !G || reduce.matches) return;
-    var r = S.run, V = ST.V; S.busy = true; S.fast = 1; S.say = 'Mano ' + G.round + ': ' + (G.mode === 'local' || G.dealer !== S.viewer ? 'd\u00e0 le carte <b>' + esc(names()[G.dealer]) + '</b>' : 'dai le carte tu'); hud();
+    var r = S.run, V = ST.V; S.busy = true; S.fast = ritmo(); S.say = 'Mano ' + G.round + ': ' + (G.mode === 'local' || G.dealer !== S.viewer ? 'd\u00e0 le carte <b>' + esc(names()[G.dealer]) + '</b>' : 'dai le carte tu'); hud();
     V.hand.concat(V.table).forEach(function (c) { if (ST.n[c]) ST.n[c].el.style.opacity = 0; }); ST.opp.forEach(function (q) { q.el.style.opacity = 0; }); V.deck = 40; piles();
     var el = $('#deck .slot'); if (el) el.style.visibility = 'hidden';
     shuffleFx().then(function () { if (el) el.style.visibility = ''; if (r === S.run) return dealFlight(true); }).catch(function (e) { S.err = String(e && e.stack || e); }).then(function () {
-      if (r !== S.run) return; S.busy = false; S.fast = 1; S.say = ''; $$('.k', ST.el).forEach(function (e) { e.style.opacity = ''; }); render(); if (G.round === 1) dice('via', .5); pump();
+      if (r !== S.run) return; S.busy = false; S.fast = ritmo(); S.say = ''; $$('.k', ST.el).forEach(function (e) { e.style.opacity = ''; }); render(); if (G.round === 1) dice('via', .5); pump();
     });
   }
   function revealAnim() {                                  /* in due sullo stesso telefono: la mano si scopre */
@@ -3760,7 +3780,7 @@ var CT = CT_F();
     var tk = S.think = (S.think || 0) + 1, r = S.run, g = G, t0 = performance.now(), pause = 0;
     function mine() { return tk === S.think && r === S.run && G === g && G.turn === 1 && G.phase === 'play' && S.view === 'game'; }
     if (G.acc[1]) { var pts = SB.declare(G, 1); save(); render(); toast(accusaHtml(1, pts), 3000); beep('stamp'); pause = 1500; }
-    aiAsk(function (m) { setTimeout(function () { if (mine() && m && !S.busy) playMove(m.card, m.opt); }, Math.max(0, pause + 560 + Math.random() * 380 - (performance.now() - t0))); });
+    aiAsk(function (m) { setTimeout(function () { if (mine() && m && !S.busy) playMove(m.card, m.opt); }, Math.max(0, pause + (560 + Math.random() * 380) * ritmo() - (performance.now() - t0))); });
   }
 
   /* ---------- la mia mossa ---------- */
@@ -3960,7 +3980,7 @@ var CT = CT_F();
     if (ST.dirty) { measure(); ST.dirty = false; }
     settle({ now: fresh }); piles();
   }
-  function stageOff() { if (ST.el) { ST.el = null; ST.V = null; ST.n = {}; ST.opp = []; S.run++; S.busy = false; S.fast = 1; S.say = ''; S.drag = null; S.hold = null; } }
+  function stageOff() { if (ST.el) { ST.el = null; ST.V = null; ST.n = {}; ST.opp = []; S.run++; S.busy = false; S.fast = ritmo(); S.say = ''; S.drag = null; S.hold = null; } }
   function render() {
     culoWatch(); lobbySync(); chatSync();
     var v = S.view === 'saletta' && RT ? 'saletta' : S.view === 'lobby' && N ? 'lobby' : S.view === 'tavolo' || S.view === 'tvfine' ? (TV ? S.view : 'home') : S.view === 'scheda' && S.gioco ? 'scheda' : S.view === 'bar' ? 'bar' : S.view === 'home' || !G ? 'home' : S.view;
@@ -3996,7 +4016,7 @@ var CT = CT_F();
       '<main class="sboard tv f-' + TV.D.fam + (tvF().due ? ' due' : '') + voceClasse() + '" id="tv"><div class="cloth" aria-hidden="true"></div><div class="lamp" aria-hidden="true"></div><div id="tvPosti"></div><p class="last" id="tvUltima"></p>' +
       '<div class="rail" id="tvRail"><div class="sstatus" role="status" id="tvStato"></div><div class="sactions" id="tvAzioni"></div></div><i class="ombraMano"></i><div class="fxl" id="fx0" aria-hidden="true"></div><div class="stage" id="stage"></div><div class="fxl" id="fx" aria-hidden="true"></div>' + voceAngolo() + '</main>';
     root.innerHTML = shell(true, h); var q = ''; for (var r = 1; r < TV.V.n; r++) q += tvPosto(r); $('#tvPosti').innerHTML = q;
-    ST.el = $('#stage'); ST.n = {}; ST.opp = []; ST.V = null; ST.z = 200; S.busy = false; S.fast = 1; S.run++; TV.pile = {}; TV.scorri = 0; tvMisure();
+    ST.el = $('#stage'); ST.n = {}; ST.opp = []; ST.V = null; ST.z = 200; S.busy = false; S.fast = ritmo(); S.run++; TV.pile = {}; TV.scorri = 0; tvMisure();
   }
   /* misure: tutto dipende dallo spazio che c'è, così va bene su telefoni piccoli, grandi, tablet e di traverso */
   function tvMisure() {
@@ -6136,7 +6156,7 @@ return schemi;
     var r, prep = TV.D.mazzo === 'fr' ? mazzoFr() : null; TV.daDare = true; TV.sel = {}; TV.sel2 = {}; TV.boz = null; TV.ordine = null; TV.nuova = null; TV.dico = TV.D.solo ? '' : TV.D.tabellone ? (TV.V.turno === TV.io ? 'Cominci tu' : 'Comincia <b>' + esc(tvNome(TV.V.turno)) + '</b>') : 'Mano ' + TV.V.round + (TV.V.mz === TV.io ? ': dai le carte tu' : ': d\u00e0 le carte <b>' + esc(tvNome(TV.V.mz)) + '</b>'); closeDialogs();
     ST.who = ''; S.busy = true; tvCostruisci(); r = S.run; S.busy = true; ST.who = 'tv' + TV.io + TV.id + TV.V.n; if (TV.D.fam === 'prese' && !TV.D.tallone(TV.V.n)) { ST.L.deck = { cx: ST.L.px, cy: ST.L.py, w: ST.L.ct * .8 }; } tvHud(); tvPile(); if (prep) { await prep; if (r !== S.run) return; }
     try { if (TV.D.tabellone) { if (tvF().entra) await tvF().entra(); } else if (!reduce.matches) { var vero = TV.V.mazzo; TV.V.mazzo = CT.giochi[TV.id].mazzo === 'fr' ? new Array(70).fill(-1) : new Array(40).fill(-1); tvPile(); await tvMescola(); if (r !== S.run) return; TV.V.mazzo = vero; await tvDai(); } } catch (e) { S.err = String(e && e.stack || e); if (window.console) console.error(e); }
-    if (r !== S.run) return; TV.daDare = false; Object.keys(ST.n).forEach(function (k) { ST.n[k].fermo = false; ST.n[k].el.style.opacity = ''; }); tvMisure(); S.busy = false; TV.dico = ''; S.fast = 1; tvRender(); tvDopo(true);
+    if (r !== S.run) return; TV.daDare = false; Object.keys(ST.n).forEach(function (k) { ST.n[k].fermo = false; ST.n[k].el.style.opacity = ''; }); tvMisure(); S.busy = false; TV.dico = ''; S.fast = ritmo(); tvRender(); tvDopo(true);
   }
   function tvRiprendi(id) {
     var G = load('cit-' + id, null); if (!G || !CT.giochi[id]) { store('cit-' + id, null); render(); return; } tvApri(id, G, 0); function vai() { if (!TV || TV.id !== id) return; render(); tvDopo(); } if (TV.D.mazzo === 'fr') { var r = S.run; mazzoFr().then(function () { if (r === S.run) vai(); }); } else vai();
@@ -6148,9 +6168,9 @@ return schemi;
     misMossa(mis); if (TV.rete) reteAnnuncia(ev); tvSalva(); await tvAnima(ev.map(function (e) { return TV.D.maschera(e, TV.io); }), TV.D.vista(TV.G, TV.io)); return true;
   }
   async function tvAnima(ev, dopo) {
-    var r = S.run, F = tvF(), t = TV; S.busy = true; S.fast = 1; if (!F.tieniSel) TV.sel = {}; TV.nuova = null; TV.volanti = []; TV.dico = ''; tvHud();
+    var r = S.run, F = tvF(), t = TV; S.busy = true; S.fast = ritmo(); if (!F.tieniSel) TV.sel = {}; TV.nuova = null; TV.volanti = []; TV.dico = ''; tvHud();
     try { for (var i = 0; i < ev.length; i++) { var h = F.ev[ev[i].k] || TVEV[ev[i].k]; if (h) { if (ev[i].k !== 'pesca' && ev[i].k !== 'dice' && TV.volanti.length) { await Promise.all(TV.volanti); TV.volanti = []; } await h.call(F.ev, ev[i], ev, dopo); } if (r !== S.run || TV !== t) return; } await Promise.all(TV.volanti); } catch (e) { S.err = String(e && e.stack || e); if (window.console) console.error(e); }
-    if (r !== S.run || TV !== t) return; var nu = TV.nuova; TV.V = dopo; Object.keys(ST.n).forEach(function (k) { ST.n[k].fermo = false; }); S.busy = false; S.fast = 1; TV.dico = ''; TV.nuova = nu; if (S.view === 'tavolo') { tvRender(); tvDopo(); }
+    if (r !== S.run || TV !== t) return; var nu = TV.nuova; TV.V = dopo; Object.keys(ST.n).forEach(function (k) { ST.n[k].fermo = false; }); S.busy = false; S.fast = ritmo(); TV.dico = ''; TV.nuova = nu; if (S.view === 'tavolo') { tvRender(); tvDopo(); }
   }
   var TVEV = {
     dice: async function (e) { fumetto(e.p, e.t, e.piano ? 1000 : 1500); beep(e.piano ? 'tick' : 'stamp'); if (!e.piano) { buzz(18); shake(.5); } await later(e.piano ? 320 : 620); },
@@ -6167,7 +6187,7 @@ return schemi;
     if (!TV || !TV.G || S.view !== 'tavolo') return; if (S.busy) { tvIaPresto(120); return; } var G = TV.G, p = G.turno, t = TV, r = S.run, tk = TV.pensa = (TV.pensa || 0) + 1, t0 = performance.now(), D = TV.D, V, fa = G.fase;
     if (p === TV.io || (TV.umani && TV.umani[p]) || (fa !== 'gioco' && fa !== 'scelta' && fa !== 'monte')) return; V = D.vista(G, p); var stesso = TV.ultimoP === p && (D.fam === 'ramino' || D.fam === 'monopoli'), att = (stesso ? 330 : G.n > 2 ? 430 : 620) + Math.random() * 260; TV.ultimoP = p; att = iaPasso(G, p, att);
     function fatto(a) { setTimeout(function () { if (TV !== t || r !== S.run || tk !== TV.pensa || G.turno !== p || S.view !== 'tavolo') return; if (S.busy) { tvIaPresto(120); return; } if (!stesso) iaTic(G, p); tvFai(p, iaCarattere(D, V, p, a)).then(function (ok) { if (ok === false) { var m = D.mosse(G, p); if (m.length) tvFai(p, m[0]); } }); }, Math.max(0, att - (performance.now() - t0)) * S.fast); }
-    if (!wkAsk({ k: 'ct', g: TV.id, v: V, p: p, lv: iaLv(G, p), ms: G.n > 2 ? 300 : 480 }, function (m) { fatto(m.err || !m.a ? D.ia(V, p, 1, Math.random) : m.a); })) setTimeout(function () { fatto(D.ia(V, p, Math.min(1, iaLv(G, p)), Math.random)); }, 0);
+    if (!wkAsk({ k: 'ct', g: TV.id, v: V, p: p, lv: iaLv(G, p), ms: Math.round((G.n > 2 ? 300 : 480) * Math.min(1, .4 + .6 * ritmo())) }, function (m) { fatto(m.err || !m.a ? D.ia(V, p, 1, Math.random) : m.a); })) setTimeout(function () { fatto(D.ia(V, p, Math.min(1, iaLv(G, p)), Math.random)); }, 0);
   }
 
   /* --- consiglio dell'esperto --- */
@@ -6215,9 +6235,9 @@ return schemi;
   /* --- menu del tavolo --- */
   function tvMenu() {
     var V = TV.V, D = TV.D; dialog({
-      title: esc(D.nome), body: '<p class="fine">' + (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' a coppie' : '') + (D.solo ? '' : TV.umani ? ', online' : V.clienti ? ', coi clienti del Bar' : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + suoniMenu() +
+      title: esc(D.nome), body: '<p class="fine">' + (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' a coppie' : '') + (D.solo ? '' : TV.umani ? ', online' : V.clienti ? ', coi clienti del Bar' : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + ritmoMenu() + suoniMenu() +
         '<div class="list"><button data-a="regole">' + ic('book-open') + 'Regole</button>' + (D.solo ? '<button data-a="stesse">' + ic('rotate-ccw') + 'Ricomincia con le stesse carte</button>' : '<button data-a="culo">' + ic('clover') + 'Culometro</button>') + '<button data-a="home">' + ic('pause') + (TV.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button data-a="via">' + ic('flag') + 'Abbandona la partita</button></div>' + (TV.rete ? '' : '<p class="fine">La partita resta salvata: la riprendi dalla pagina del gioco.</p>'),
-      onClick: function (e, d, close) { if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'culo') { close(); culoApri(); } else if (a.dataset.a === 'stesse') { close(); tvStesse(); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: la partita si chiude'; a.classList.add('red'); } }
+      onClick: function (e, d, close) { if (ritmoTocca(e)) return; if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'culo') { close(); culoApri(); } else if (a.dataset.a === 'stesse') { close(); tvStesse(); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: la partita si chiude'; a.classList.add('red'); } }
     });
   }
   function tvOpzTesto(D, z) { var t = []; D.opzioni.forEach(function (q) { if (q.tipo === 'si') { if (z[q.k]) t.push(q.nome.toLowerCase()); } else if (q.k !== 'mani' || z[q.k] > 1) t.push(q.nome.toLowerCase() + ': ' + (z[q.k] === 0 ? q.val.filter(function (v) { return v[0] === 0; })[0][1].toLowerCase() : z[q.k])); }); return t.length ? t.join(', ').replace(/^./, function (c) { return c.toUpperCase(); }) + '.' : ''; }
@@ -6226,7 +6246,7 @@ return schemi;
   /* --- dita --- */
   function tvPunto(e) { var r = ST.el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function tvGiu(e) { if (e.target.closest && e.target.closest('[data-voce]')) return;
-    if (!TV || S.view !== 'tavolo' || !e.isPrimary || (e.pointerType === 'mouse' && e.button) || topDialog() || !e.target.closest || !e.target.closest('#tv') || e.target.closest('button[data-act]')) return; if (S.busy) { S.fast = .35; return; }
+    if (!TV || S.view !== 'tavolo' || !e.isPrimary || (e.pointerType === 'mouse' && e.button) || topDialog() || !e.target.closest || !e.target.closest('#tv') || e.target.closest('button[data-act]')) return; if (S.busy) { S.fast = Math.min(.35, S.fast); return; }
     var k = e.target.closest('.k'), key = k ? k._k : null, n = key != null ? ST.n[key] : null, p = tvPunto(e), pl = e.target.closest('[data-pila]'); TV.dito = { id: e.pointerId, x: p.x, y: p.y, k: key, z: n ? n.zone : p.y > ST.L.hand.y ? 'mano' : '', pila: pl ? pl.dataset.pila : null, t0: performance.now(), s0: TV.scorri, modo: '' };
     var d = TV.dito, F = tvF(); if (F.premi && n && n.zone === 'h') d.lungo = setTimeout(function () { if (TV && TV.dito === d && !d.modo) { d.modo = 'premuto'; buzz(22); F.premi(key); } }, 420);
   }
@@ -6373,11 +6393,11 @@ return schemi;
     dialog({
       title: 'Il tavolo',
       body: '<div class="score paper"><div>' + esc(names()[a]) + '</div><strong>' + G.score[a] + ' \u2013 ' + G.score[b] + '</strong><div>' + esc(names()[b]) + '</div></div>' +
-        '<p class="fine">Mano ' + G.round + ', si vince ai ' + G.target + ' punti. ' + (G.mode === 'ai' ? (G.cliente ? esc(names()[1]) : 'Dante') + ' gioca a livello ' + LEVELS[G.level].toLowerCase() + '.' : G.mode === 'online' ? 'Partita online' + (N ? ', tavolo <b>' + esc(N.code) + '</b>.' : '.') : 'In due sullo stesso telefono.') + ' ' + (G.aceOnAce === 'take' ? 'L\u2019asso prende l\u2019asso.' : 'Con un asso in tavola il tuo asso non si cala.') + '</p>' + suoniMenu() +
+        '<p class="fine">Mano ' + G.round + ', si vince ai ' + G.target + ' punti. ' + (G.mode === 'ai' ? (G.cliente ? esc(names()[1]) : 'Dante') + ' gioca a livello ' + LEVELS[G.level].toLowerCase() + '.' : G.mode === 'online' ? 'Partita online' + (N ? ', tavolo <b>' + esc(N.code) + '</b>.' : '.') : 'In due sullo stesso telefono.') + ' ' + (G.aceOnAce === 'take' ? 'L\u2019asso prende l\u2019asso.' : 'Con un asso in tavola il tuo asso non si cala.') + '</p>' + ritmoMenu() + suoniMenu() +
         '<div class="list"><button data-a="rules">' + ic('book-open') + 'Regole</button><button data-a="culo">' + ic('clover') + 'Culometro</button><button data-a="home">' + ic('pause') + (G.mode === 'online' ? 'Metti in pausa e torna alla home' : 'Salva e torna alla home') + '</button><button data-a="quit">' + ic('flag') + 'Abbandona la partita</button></div>' +
         '<p class="fine">' + (G.mode === 'online' ? 'In pausa l\u2019altro giocatore ti aspetta: riprendi dalla home. Se abbandoni, il tavolo si chiude per tutti e due.' : 'La partita resta salvata su questo dispositivo.') + '</p>',
       onClick: function (e, d, close) {
-        var a = e.target.closest('[data-a]'); if (e.target.id === 'suoni') setSound(e.target.checked); if (!a) return;
+        if (ritmoTocca(e)) return; var a = e.target.closest('[data-a]'); if (e.target.id === 'suoni') setSound(e.target.checked); if (!a) return;
         if (a.dataset.a === 'rules') { close(); rulesDialog(); }
         else if (a.dataset.a === 'culo') { close(); culometro(); }
         else if (a.dataset.a === 'home') { close(); goHome(); }
@@ -7630,7 +7650,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 331 ? '<span>C\u2019\u00e8 Palazzinaro: terreni, case, alberghi e affitti da riscuotere</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 341 ? '<span>Il computer gioca meglio a Dubito, Rubamazzo e Palazzinaro, e nel menu del tavolo scegli il ritmo di gioco</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
@@ -8412,7 +8432,7 @@ return schemi;
       return;
     }
     if (!G || S.view !== 'game') return;
-    if (S.busy) { S.fast = .4; return; }                   /* un tocco e le carte vanno più svelte */
+    if (S.busy) { S.fast = Math.min(.4, S.fast); return; }                   /* un tocco e le carte vanno più svelte */
     if (S.waiting) return;
     var me = S.viewer, hc = t.closest('[data-h]'), tc = t.closest('[data-t]');
     if (hc) {
