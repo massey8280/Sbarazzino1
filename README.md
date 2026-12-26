@@ -47,6 +47,11 @@ La **bravura** confronta ogni mossa con quella di un giocatore attento, usando s
 Durante la mano le barre usano solo le carte già viste da chi guarda, così non svelano quelle degli altri.
 I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`. Le smazzate di Spider che si riescono sempre a finire si trovano con `strumenti/spider.js`.
 
+## Impara a giocare
+
+Ogni gioco ha la sua guida: una lezione a passi, con le carte disegnate e qualche prova da fare toccando la carta giusta. Si apre dalla pagina del gioco e dal menu del tavolo, anche a partita iniziata, e alla fine fa cominciare una partita.
+Le lezioni stanno in `GUIDA`, in `sorgenti/gioco/app.js`: un gioco nuovo deve averne una.
+
 ## Installare l'app
 
 Apri questo link dal telefono, scarica il file e installalo (Android chiede di consentire l'installazione dal browser):
