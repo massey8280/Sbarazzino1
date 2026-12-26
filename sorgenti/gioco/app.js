@@ -3320,7 +3320,10 @@ var CT = CT_F();
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   /* il ritmo scelto da chi gioca allunga o accorcia voli, pause e turni del computer */
   var RITMI = [['calmo', 'Calmo', 1.45], ['normale', 'Normale', 1], ['svelto', 'Svelto', .55]];
-  function ritmo() { for (var i = 0; i < RITMI.length; i++) if (RITMI[i][0] === P.ritmo) return chRete() ? Math.min(1, RITMI[i][2]) : RITMI[i][2]; return 1; }      /* online non si rallenta: si resterebbe indietro rispetto agli altri */
+  function ritmo() {
+    var x = 1, a; RITMI.forEach(function (r) { if (r[0] === P.ritmo) x = r[2]; }); if (!chRete()) return x;
+    a = RT && RT.posta ? RT.posta.length : 0; return Math.min(x, a > 2 ? .15 : a ? .5 : 1);      /* online non si rallenta, e chi ha mosse arretrate da vedere le vede più svelte finché si rimette in pari */
+  }
   function ritmoMenu() { return choice('Ritmo di gioco', 'ritmo', RITMI, P.ritmo || 'normale'); }
   function ritmoTocca(e) { var b = e.target.closest('[data-key="ritmo"] button'); if (!b) return false; P.ritmo = b.dataset.val; store('sbz-prefs', P); S.fast = ritmo(); beep('tick'); $$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); return true; }
   function later(ms) { return new Promise(function (r) { setTimeout(r, reduce.matches ? Math.min(ms, 30) : ms * S.fast); }); }
@@ -7647,7 +7650,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 331 ? '<span>C\u2019\u00e8 Palazzinaro: terreni, case, alberghi e affitti da riscuotere</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 341 ? '<span>Il computer gioca meglio a Dubito, Rubamazzo e Palazzinaro, e nel menu del tavolo scegli il ritmo di gioco</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {

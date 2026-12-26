@@ -1,7 +1,7 @@
 {
- "v": 330,
- "nome": "3.3.0",
- "file": "sbarazzino-330.json",
+ "v": 340,
+ "nome": "3.4.0",
+ "file": "sbarazzino-340.json",
  "shell": 2,
- "note": "Palazzinaro: terreni, case, alberghi e affitti da riscuotere"
+ "note": "Il computer gioca meglio a Dubito, Rubamazzo e Palazzinaro, e si sceglie il ritmo di gioco"
 }
