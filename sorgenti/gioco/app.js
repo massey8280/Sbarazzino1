@@ -5025,7 +5025,7 @@ var CT = CT_F();
      il colore e il medaglione al centro si preparano una volta sola, all'avvio, partendo dai disegni che ci sono già. */
   function shell(inside, html) { return (CARTA ? '<div class="shell ' : '<div class="shell ' + (inside ? 'inside' : 'outside') + ' p-' + pannoOra()) + (CARTA ? (inside ? 'inside' : 'outside') : '">') + (CARTA ? '"><div class="paese" id="paese" aria-hidden="true"></div>' : (inside ? '' : '<div class="cloth" aria-hidden="true"></div>')) + html + '</div>'; }
   function soundBtn() { return '<button class="icon" data-act="sound" aria-label="' + (P.sound ? 'Disattiva suoni' : 'Attiva suoni') + '" aria-pressed="' + P.sound + '">' + ic(P.sound ? 'volume2' : 'volume-x') + '</button>'; }
-  function outsideHeader() { return '<header class="outer"><div class="row"><button class="quiet" data-act="rules">' + ic('book-open', 19) + 'Regole</button><button class="quiet" data-act="culo">' + ic('clover', 19) + 'Culometro</button></div>' + soundBtn() + '</header>'; }
+  function outsideHeader() { return '<header class="outer"><div class="row"><button class="quiet" data-act="rules">' + ic('book-open', 19) + 'Regole</button><button class="quiet" data-act="culo">' + ic('trifoglio', 19) + 'Culometro</button></div>' + soundBtn() + '</header>'; }
   function medal(p, id) {                                  /* ritratto di Dante, oppure l'iniziale del nome */
     var ai = G && G.mode === 'ai' && p === 1, cl = CARTA ? undefined : ai && G.cliente && RITRATTI[names()[p]]; if (CARTA) { if (ai && !G.cliente) return '<span class="medal"' + (id ? ' id="' + id + '"' : '') + ' aria-hidden="true"><img src="' + DANTE + '" alt=""></span>'; var cl = ai && G.cliente && RITRATTI[names()[p]]; }
     return '<span class="medal' + (cl ? ' rt' : ai ? ' dante' : '') + '"' + (cl ? ' style="background-image:url(' + IMG[cl] + ')"' : '') + (id ? ' id="' + id + '"' : '') + ' aria-hidden="true">' + (ai ? '' : esc((names()[p] || '?').charAt(0).toUpperCase())) + '</span>';
@@ -6332,7 +6332,7 @@ var CT = CT_F();
   function francesiPronte() { mazzoFr().then(function () { $$('[data-fr]').forEach(function (e) { var c = +e.dataset.fr, im = e.firstChild; if (im) im.src = srcCarta(c, 'fr'); e.removeAttribute('data-fr'); }); }); }
   function inCasa() { return S.view === 'home' || S.view === 'scheda' || S.view === 'bar'; }
   function testata(indietro, id) {
-    return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>' + monBorsa()) + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + (daSoli(id) ? '' : '<button class="quiet" data-act="culo" data-g="' + id + '">' + ic('clover', 19) + 'Culometro</button>') : '<button class="icon" data-act="impostazioni" aria-label="Impostazioni">' + ic('sliders') + '</button>' + chatBtn('*')) + soundBtn() + '</div></header>';
+    return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>' + monBorsa()) + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + (daSoli(id) ? '' : '<button class="quiet" data-act="culo" data-g="' + id + '">' + ic('trifoglio', 19) + 'Culometro</button>') : '<button class="icon" data-act="impostazioni" aria-label="Impostazioni">' + ic('sliders') + '</button>' + chatBtn('*')) + soundBtn() + '</div></header>';
   }
   /* i giochi in casa, per famiglia; chi non ha una sezione sua finisce nell'ultima */
   var SEZIONI = [['Pigliatutto', ['scopa', 'ruba']], ['Assi e carichi', ['prese']], ['Tris e scale', ['ramino', 'machi', 'burraco']], ['Famiglia', ['famiglia', 'tombola', 'fiera', 'asino', 'uomonero', 'banco', 'cucu', 'camicia']], ['Solitari', ['solitario']], ['Da tabellone', ['oca', 'monopoli', 'pedine', 'dadi']], ['Minigiochi', ['gara']], ['Furbi e svelti', null]], SEZ_MINI = 6;
@@ -6788,7 +6788,7 @@ var CT = CT_F();
     { t: 'I punti di fine mano', x: 'Un punto a chi ha pi\u00f9 <b>carte</b>, uno a chi ha pi\u00f9 <b>denari</b>, uno per il <b>settebello</b>, uno per il <b>re bello</b> e uno per la <b>primiera</b>, dove contano soprattutto i sette. A pari il punto non va a nessuno.', f: ['Settebello e re bello: d7! dR!'], d: 'Quale carta conviene prendere per prima?', c: 'bR d7 s6', ok: 'd7', si: 'Il settebello vale un punto da solo e aiuta denari e primiera.', no: 'Una di queste d\u00e0 un punto da sola.' },
     { t: 'In quanti', x: 'In <b>tre</b> ognuno gioca per s\u00e9. In <b>quattro</b> si gioca a coppie, col compagno di fronte. In <b>sei</b> si fanno due squadre da tre, alternate intorno al tavolo: le prese e le accuse della squadra si sommano.' },
     { t: 'Al tavolo', x: 'Tocca una carta per vedere che cosa prende, toccala di nuovo per giocarla. Se hai un\u2019accusa compare il suo tasto: dichiarala prima di giocare.' }]);
-  IC['graduation-cap'] = '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>';
+  IC.trifoglio = '<g fill="currentColor" stroke="none"><circle cx="7.6" cy="6.6" r="4.7"/><circle cx="16.4" cy="6.6" r="4.7"/><circle cx="7.6" cy="14.4" r="4.7"/><circle cx="16.4" cy="14.4" r="4.7"/><path d="M9 7h6v7H9z"/></g><path d="M12 11c.3 5 1.600 8.500 4.600 11" stroke-width="2.600"/>'; IC.mira = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'; IC['graduation-cap'] = '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>';
   /* 'd7' diventa il numero della carta; '*' jolly, '-' coperta, '#n' casella o numero */
   function guCarta(t) {
     if (t === '*') return 104; if (t === '-') return -1; if (t.charAt(0) === '#') return +t.slice(1);
@@ -9632,12 +9632,25 @@ return schemi;
     if (h && h.l != null) { l = sg * h.l; k = sg * (h.d - h.l - (h.f === 0 ? 1 : -1) * SB.firstEdge()); a = signed(l); b = signed(-l); c = signed(k); d = signed(-k); }
     else if (h) { a = b = c = d = '\u2013'; }
     else { a = b = c = d = '\u2026'; }
-    return '<button type="button" class="culoRow" data-a="culo"><span class="' + (l > .05 ? 'win' : '') + '">' + a + '</span><b>Fattore culo' + ic('chevron-right', 15) + '</b><span class="' + (l < -.05 ? 'win' : '') + '">' + b + '</span>' +
-      '<span class="' + (k > .05 ? 'win' : '') + '">' + c + '</span><b>Bravura</b><span class="' + (k < -.05 ? 'win' : '') + '">' + d + '</span></button>';
+    return '<button type="button" class="culoRow" data-a="culo"><span class="' + (l > .05 ? 'win' : '') + '">' + a + '</span><b>' + ic('trifoglio', 15) + 'Culo' + ic('chevron-right', 15) + '</b><span class="' + (l < -.05 ? 'win' : '') + '">' + b + '</span>' +
+      '<span class="' + (k > .05 ? 'win' : '') + '">' + c + '</span><b>' + ic('mira', 15) + 'Bravura</b><span class="' + (k < -.05 ? 'win' : '') + '">' + d + '</span></button>';
   }
+  /* un'asta: da una parte io, dall'altra gli altri, e il segno che si sposta. Una sola per il tavolo, il foglio e la fine partita */
+  var MISURE = { cu: ['trifoglio', 'Culo', 'la fortuna'], br: ['mira', 'Bravura', 'le scelte fatte'] };
+  function asta(c, a, vivo) { return '<i class="asta" style="--x:' + (vivo ? a : 50) + '"><i></i><u>' + ic(MISURE[c][0], 13) + MISURE[c][1].toLowerCase() + '</u></i>'; }
+  function astaRiga(c, a, vivo) { if (a == null) a = 50; return '<span class="cv2 ' + c + (vivo ? '' : ' idle') + '"><b' + (vivo && a > 50 ? ' class="hot"' : '') + '>' + a + '</b>' + asta(c, a, vivo) + '<b' + (vivo && a < 50 ? ' class="hot"' : '') + '>' + (100 - a) + '</b></span>'; }
+  function astaSegna(r, a, vivo) {
+    if (!r) return; var b = [r.firstChild, r.lastChild], x = [a, 100 - a]; r.classList.toggle('idle', !vivo); $('.asta', r).style.setProperty('--x', a);
+    b.forEach(function (e, i) { var t = String(x[i]); if (e.textContent !== t) { var su = x[i] > +e.textContent; e.textContent = t; if (e.animate && !reduce.matches) e.animate([{ transform: 'scale(' + (su ? 1.5 : .7) + ')' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); } e.classList.toggle('hot', !!vivo && x[i] > 50); });
+  }
+  /* il cartello grande: q = [nome, numero, frase, sotto] per ognuno dei due */
+  function cartaMis(c, q) {
+    var a = q[0][1]; return '<section class="mCarta ' + c + '"><h4>' + ic(MISURE[c][0], 22) + MISURE[c][1] + '<small>' + MISURE[c][2] + '</small></h4><div class="mDue">' + q.map(function (x) { return '<div' + (x[1] > 50 ? ' class="hot"' : '') + '><small>' + esc(x[0]) + '</small><strong>' + x[1] + '</strong></div>'; }).join('') + '</div><i class="asta" style="--x:' + a + '"><i></i></i><div class="mDue mGiu">' + q.map(function (x) { return '<div><em>' + x[2] + '</em><span>' + x[3] + '</span></div>'; }).join('') + '</div></section>';
+  }
+  /* a fine partita: le stesse aste, coi nomi sopra */
+  function cartaFine(cls, A, B, righe) { return '<button type="button" class="culoLine' + cls + '" data-act="culo" aria-label="Apri il culometro"><span class="cn"><small>' + esc(A) + '</small>' + ic('chevron-right', 16) + '<small>' + esc(B) + '</small></span>' + righe + '</button>'; }
   function culoTop() {                      /* il tabellone in cima al tavolo: punti, culo e bravura, si muove durante la partita */
-    function bar(cls, lab) { return '<span class="cv2 ' + cls + '"><b></b><i class="l"><i></i></i><u>' + lab + '</u><i class="r"><i></i></i><b></b></span>'; }
-    return '<button type="button" class="culoTop" data-act="culo"><span class="cn"><small></small><strong><i></i><u>\u2013</u><i></i></strong><small></small></span>' + bar('cu', 'culo') + bar('br', 'bravura') + '</button>';
+    return '<button type="button" class="culoTop" data-act="culo"><span class="cn"><small></small><strong><i></i><u>\u2013</u><i></i></strong><small></small></span>' + astaRiga('cu') + astaRiga('br') + '</button>';
   }
   function culoTopSet() {
     var e = $('.culoTop'); if (!e || !G) return;
@@ -9645,11 +9658,7 @@ return schemi;
     function txt(x, s, pop) { s = String(s); if (x.textContent !== s) { var had = x.textContent !== ''; x.textContent = s; if (pop && had && x.animate && !reduce.matches) x.animate([{ transform: 'scale(1.55)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); } }
     txt(nm[0], names()[me]); txt(nm[1], names()[op]);
     txt(pt[0], G.score[me] - (hold ? G.result.total[me] : 0), 1); txt(pt[1], G.score[op] - (hold ? G.result.total[op] : 0), 1);      /* i punti della mano arrivano a mano finita, non prima */
-    [['.cu', c[me], c[op], v.nd], ['.br', d[me], d[op], v.nk]].forEach(function (q) {
-      var r = $(q[0], e), b = $$('b', r), w = $$('i > i', r); r.classList.toggle('idle', !q[3]);
-      txt(b[0], q[1], 1); txt(b[1], q[2], 1); b[0].classList.toggle('hot', q[1] > 50); b[1].classList.toggle('hot', q[2] > 50);
-      w[0].style.transform = 'scaleX(' + (q[1] / 100) + ')'; w[1].style.transform = 'scaleX(' + (q[2] / 100) + ')'; w[0].classList.toggle('hot', q[1] > 50); w[1].classList.toggle('hot', q[2] > 50);
-    });
+    astaSegna($('.cu', e), c[me], v.nd); astaSegna($('.br', e), d[me], v.nk);
     var al = 'Punti: ' + names()[me] + ' ' + G.score[me] + ', ' + names()[op] + ' ' + G.score[op] + '. Culo: ' + c[me] + ' a ' + c[op] + '. Bravura: ' + d[me] + ' a ' + d[op] + '. Apri il culometro'; if (e.getAttribute('aria-label') !== al) e.setAttribute('aria-label', al);
   }
   function culoPaint() {                     /* aggiorna ciò che è aperto quando arrivano i conti */
@@ -9660,21 +9669,14 @@ return schemi;
   }
   function culoLine() {                      /* una riga nella schermata di fine partita */
     var s = culoLive(), me = G.mode === 'local' ? 0 : S.viewer;
-    return '<button type="button" class="quiet culoLine" data-act="culo">' + ic('clover', 18) + (s.nd ? 'Culo ' + s.score[me] + '\u2013' + s.score[1 - me] + ', bravura ' + s.brav[me] + '\u2013' + s.brav[1 - me] : 'Culometro') + '</button>';
+    return cartaFine('', names()[me], names()[1 - me], astaRiga('cu', s.score[me], s.nd) + astaRiga('br', s.brav[me], s.nk));
   }
   function culoBlock(title, s, A, B, list) {
     var lv = s.live || null, LL = lv ? lv.L : s.L;
     if (!s.n && !(lv && lv.nd)) return '';
-    var KK = lv ? lv.K : s.K, bv = lv ? lv.brav : s.brav, h = '<h3>' + title + '</h3><div class="culoCap">Culo: le carte ricevute</div><div class="culoDuo">';
-    [0, 1].forEach(function (p) {
-      var L = p ? -LL : LL;
-      h += '<div class="culoBox' + (s.score[p] >= 65 ? ' hot' : '') + '"><small>' + esc(p ? B : A) + '</small><strong>' + s.score[p] + '</strong><em>' + culoLabel(s.score[p]) + '</em><span>' + signed(L) + ' punti dalle carte</span></div>';
-    });
-    h += '</div><div class="culoCap">Bravura: le scelte fatte</div><div class="culoDuo brav">';
-    [0, 1].forEach(function (p) {
-      h += '<div class="culoBox' + (bv[p] >= 62 ? ' hot' : '') + '"><small>' + esc(p ? B : A) + '</small><strong>' + bv[p] + '</strong><em>' + bravLabel(bv[p]) + '</em><span>' + signed(p ? -KK : KK) + ' punti dalle scelte</span></div>';
-    });
-    h += '</div>';
+    var KK = lv ? lv.K : s.K, bv = lv ? lv.brav : s.brav, h = '<h3>' + title + '</h3>';
+    h += cartaMis('cu', [0, 1].map(function (p) { return [p ? B : A, s.score[p], culoLabel(s.score[p]), signed(p ? -LL : LL) + ' punti']; }));
+    h += cartaMis('br', [0, 1].map(function (p) { return [p ? B : A, bv[p], bravLabel(bv[p]), signed(p ? -KK : KK) + ' punti']; }));
     var z = Math.abs(s.z), who = s.z > 0 ? A : B;
     if (z >= 1) h += '<p class="culoOdds">A due giocatori qualsiasi, in ' + (lv ? lv.nd + (lv.nd === 1 ? ' distribuzione' : ' distribuzioni') : s.n + (s.n === 1 ? ' mano' : ' mani')) + ', carte cos\u00ec favorevoli a <b>' + esc(who) + '</b> capitano circa <b>1 volta su ' + Math.max(2, Math.round(1 / (1 - phi(z)))).toLocaleString('it-IT') + '</b>.</p>';
     function row(lab, x, y, cls) { return '<div class="trow' + (cls || '') + '"><span class="' + (x > y ? 'win' : '') + '">' + (typeof x === 'number' ? signed(x) : x) + '</span><b>' + lab + '</b><span class="' + (y > x ? 'win' : '') + '">' + (typeof y === 'number' ? signed(y) : y) + '</span></div>'; }
@@ -9771,28 +9773,24 @@ return schemi;
   function misDiParte(m, s) { return m.h.filter(function (x) { return x.a[s]; }).map(function (x) { return { r: x.r, l: x.l[s], k: x.k[s], sd: x.sd[s] }; }); }
   function misMiei(m) { var l = misDiParte(m, TV.V.sq[TV.io]); if (m.c) l.push({ r: m.c.r, l: m.c.l, k: m.c.k, sd: m.c.sd, vivo: 1 }); return l; }
   function misLoro() { var V = TV.V; return V.ns > 2 ? 'Gli altri' : V.cop ? 'Loro' : V.nomi[(TV.io + 1) % V.n]; }
-  function misBarraHtml() { if (TV.D.solo) return ''; function bar(c, t) { return '<span class="cv2 ' + c + ' idle"><b>50</b><i class="l"><i></i></i><u>' + t + '</u><i class="r"><i></i></i><b>50</b></span>'; } return (TV.D.abile ? '' : bar('cu', 'culo')) + (TV.D.fortuna ? '' : bar('br', 'bravura')); }
+  function misBarraHtml() { return TV.D.solo ? '' : (TV.D.abile ? '' : astaRiga('cu')) + (TV.D.fortuna ? '' : astaRiga('br')); }
   function misBarre() {
     var e = $('#tvMis'); if (!e || !TV) return; var m = misVedo(), v = misVoti(m ? misMiei(m) : []);
-    [['.cu', v.culo], ['.br', v.brav]].forEach(function (q) {
-      var r = $(q[0], e); if (!r) return; var b = $$('b', r), w = $$('i > i', r); r.classList.toggle('idle', !v.n);
-      [q[1], 100 - q[1]].forEach(function (x, i) { var t = String(x); if (b[i].textContent !== t) { b[i].textContent = t; if (b[i].animate && !reduce.matches) b[i].animate([{ transform: 'scale(1.55)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); } b[i].classList.toggle('hot', x > 50); w[i].style.transform = 'scaleX(' + x / 100 + ')'; w[i].classList.toggle('hot', x > 50); });
-    });
+    astaSegna($('.cu', e), v.culo, v.n); astaSegna($('.br', e), v.brav, v.n);
   }
   function misRiga() {                      /* nel foglio di fine mano */
     var m = misVedo(), s = TV.V.sq[TV.io], r = TV.V.round, x = m && m.h.filter(function (q) { return q.r === r; })[0], conto = m && m.att.indexOf(r) >= 0; if (x && !x.a[s]) return '';
     function due(v, t, ap) { var a = x ? signed(v) : conto ? '\u2026' : '\u2013', b = x ? signed(-v) : a; return '<span class="' + (x && v > .05 ? 'win' : '') + '">' + a + '</span><b>' + t + ap + '</b><span class="' + (x && v < -.05 ? 'win' : '') + '">' + b + '</span>'; }
-    return '<button type="button" class="culoRow misRow" data-a="culo">' + (TV.V.ns > 2 ? '<span>Tu</span><b></b><span>Gli altri</span>' : '') + (TV.D.abile ? '' : due(x ? x.l[s] : 0, 'Fattore culo', ic('chevron-right', 15))) + (TV.D.fortuna ? '' : due(x ? x.k[s] : 0, 'Bravura', TV.D.abile ? ic('chevron-right', 15) : '')) + '</button>';
+    return '<button type="button" class="culoRow misRow" data-a="culo">' + (TV.V.ns > 2 ? '<span>Tu</span><b></b><span>Gli altri</span>' : '') + (TV.D.abile ? '' : due(x ? x.l[s] : 0, ic('trifoglio', 15) + 'Culo', ic('chevron-right', 15))) + (TV.D.fortuna ? '' : due(x ? x.k[s] : 0, ic('mira', 15) + 'Bravura', TV.D.abile ? ic('chevron-right', 15) : '')) + '</button>';
   }
-  function misLinea() { if (TV.D.solo) return ''; var m = misVedo(), v = misVoti(m ? misMiei(m) : []); return '<button type="button" class="quiet culoLine misLine" data-act="culo">' + ic('clover', 18) + (v.n ? (TV.D.abile ? 'Bravura ' + v.brav + '\u2013' + (100 - v.brav) : 'Culo ' + v.culo + '\u2013' + (100 - v.culo)) + (TV.D.fortuna || TV.D.abile ? '' : ', bravura ' + v.brav + '\u2013' + (100 - v.brav)) : 'Culometro') + '</button>'; }
+  function misLinea() { if (TV.D.solo) return ''; var m = misVedo(), v = misVoti(m ? misMiei(m) : []); return cartaFine(' misLine', TV.V.cop ? 'Noi' : 'Tu', misLoro(), (TV.D.abile ? '' : astaRiga('cu', v.culo, v.n)) + (TV.D.fortuna ? '' : astaRiga('br', v.brav, v.n))); }
   function misDipingi() { misBarre(); var e = $('dialog[open] .misRow'); if (e && TV) e.outerHTML = misRiga(); e = $('dialog[open] #misBody'); if (e) { var a = $('details', e), ap = a && a.open; e.innerHTML = misCorpo(e.dataset.g); if (ap) $('details', e).open = true; } e = $('.misLine'); if (e && TV) e.outerHTML = misLinea(); }
-  function misBox(nome, v, frase, sotto, caldo) { return '<div class="culoBox' + (caldo ? ' hot' : '') + '"><small>' + esc(nome) + '</small><strong>' + v + '</strong><em>' + frase + '</em><span>' + sotto + '</span></div>'; }
   function misCorpo(id) {
     var h = '', m = TV && TV.id === id && S.view !== 'scheda' ? misVedo() : null, D = CT.giochi[id], u = CT.unitaDi(D), v, H = load('cit-culo', []); if (!Array.isArray(H)) H = [];
     if (m && (v = misVoti(misMiei(m))).n) {
       var io = TV.V.cop ? 'Noi' : 'Tu', lo = misLoro(), l = misMiei(m);
-      h += '<h3>Questa partita</h3>' + (D.abile ? '<p class="fine">Qui la fortuna non c\u2019entra: contano solo le mosse.</p>' : '<div class="culoCap">Culo: la fortuna</div><div class="culoDuo">' + misBox(io, v.culo, culoLabel(v.culo), signed(v.L) + ' ' + u, v.culo >= 65) + misBox(lo, 100 - v.culo, culoLabel(100 - v.culo), signed(-v.L) + ' ' + u, v.culo <= 35) + '</div>') + (D.fortuna ? '<p class="fine">Qui le mosse si equivalgono tutte: \u00e8 solo fortuna, e la bravura non si misura.</p>' :
-        '<div class="culoCap">Bravura: le scelte fatte</div><div class="culoDuo brav">' + misBox(io, v.brav, bravLabel(v.brav), signed(v.K) + ' ' + u, v.brav >= 62) + misBox(lo, 100 - v.brav, bravLabel(100 - v.brav), signed(-v.K) + ' ' + u, v.brav <= 38) + '</div>');
+      h += '<h3>Questa partita</h3>' + (D.abile ? '<p class="fine">Qui la fortuna non c\u2019entra: contano solo le mosse.</p>' : cartaMis('cu', [[io, v.culo, culoLabel(v.culo), signed(v.L) + ' ' + u], [lo, 100 - v.culo, culoLabel(100 - v.culo), signed(-v.L) + ' ' + u]])) + (D.fortuna ? '<p class="fine">Qui le mosse si equivalgono tutte: \u00e8 solo fortuna, e la bravura non si misura.</p>' :
+        cartaMis('br', [[io, v.brav, bravLabel(v.brav), signed(v.K) + ' ' + u], [lo, 100 - v.brav, bravLabel(100 - v.brav), signed(-v.K) + ' ' + u]]));
       if (Math.abs(v.z) >= 1 && !D.abile) h += '<p class="culoOdds">Una fortuna cos\u00ec, a <b>' + esc(v.z > 0 ? io.toLowerCase() : lo.replace('Gli altri', 'gli altri').replace('Loro', 'loro')) + '</b>, capita circa <b>1 volta su ' + Math.max(2, Math.round(1 / Math.max(1e-6, 1 - phi(Math.abs(v.z))))).toLocaleString('it-IT') + '</b>.</p>';
       if (TV.V.ns > 2 && m.h.length) { h += '<div class="tally culoT"><div class="trow head"><span>Culo</span><b>Uno per uno, a ' + (D.tabellone ? 'partite' : 'mani') + ' finite</b><span>Bravura</span></div>'; tvOrdS().forEach(function (s) { var q = misVoti(misDiParte(m, s)); if (q.n) h += '<div class="trow"><span class="' + (q.culo > 50 ? 'win' : '') + '">' + q.culo + '</span><b>' + esc(tvNomeS(s)) + '</b><span class="' + (q.brav > 50 ? 'win' : '') + '">' + (D.fortuna ? '\u2013' : q.brav) + '</span></div>'; }); h += '</div>'; }
       h += '<div class="tally culoT"><div class="trow head"><span>Culo</span><b>' + (TV.V.cop ? 'Noi' : 'Tu') + ', ' + unaMano(D) + ' per ' + unaMano(D) + '</b><span>Bravura</span></div>' + l.map(function (x) { return '<div class="trow"><span class="' + (x.l > .05 ? 'win' : '') + '">' + signed(x.l) + '</span><b>' + unaMano(D, true) + ' ' + x.r + (x.vivo ? ', in corso' : '') + '</b><span class="' + (x.k > .05 ? 'win' : '') + '">' + (D.fortuna ? '\u2013' : signed(x.k)) + '</span></div>'; }).join('') + '</div>';
