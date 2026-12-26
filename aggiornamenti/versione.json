@@ -1,7 +1,7 @@
 {
- "v": 420,
- "nome": "4.2.0",
- "file": "sbarazzino-420.json",
+ "v": 421,
+ "nome": "4.2.1",
+ "file": "sbarazzino-421.json",
  "shell": 2,
- "note": "Dama, scacchi, mulino, backgammon e Tutti a casa"
+ "note": "Minigiochi sistemati"
 }
