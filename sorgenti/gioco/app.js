@@ -5326,13 +5326,13 @@ var CT = CT_F();
   function guGiusta(p, i) { return p.r ? p.ok === i : p.ok.split(' ').indexOf(p.c.split(' ')[i]) >= 0; }
   function guidaTasto(id) { var st = load('cit-stat', {})[id]; return '<button class="quiet impara" data-act="guida" data-g="' + id + '">' + ic('graduation-cap') + '<span>Impara a giocare' + (st || load('cit-guida', {})[id] ? '' : '<small>Prima volta? Bastano due minuti</small>') + '</span></button>'; }
   function guida(id) {
-    var L = GUIDA[id], k = 0, trovate = {}, fatta = false, tavolo = S.view === 'tavolo' || S.view === 'game', d;
+    var L = GUIDA[id], k = 0, trovate = {}, fatta = false, tavolo = S.view === 'tavolo' || S.view === 'game', ferma = !tavolo && id !== 'sbarazzino' && !!salvata(id), d;      /* ferma: c'è una partita in sospeso, che non va cancellata */
     function mostra(verso) {
       var p = L[k], fine = k === L.length - 1, b = $('.guPasso', d); trovate = {}; fatta = !p.d;
       $('.guConta', d).innerHTML = L.map(function (_, i) { return '<i' + (i <= k ? ' class="guSi"' : '') + '></i>'; }).join(''); $('.guConta', d).setAttribute('aria-label', 'Passo ' + (k + 1) + ' di ' + L.length);
       b.innerHTML = '<div class="guDentro' + (verso ? verso > 0 ? ' va' : ' torna' : '') + '"><h3 tabindex="-1">' + p.t + '</h3><p>' + p.x + '</p>' + (p.f || []).map(function (r) { return guRiga(id, r); }).join('') + (p.d ? guProva(id, p) : '') +
         (fine ? '<div class="guTavolo">' + (GU_SENZA.indexOf(id) < 0 ? '<p>' + ic('lightbulb') + '<span>Se non sai che cosa fare, tocca la <b>lampadina</b>: ti suggerisce una mossa.</span></p>' : '') + '<button type="button" class="quiet" data-a="regole">' + ic('book-open', 19) + 'Leggi tutte le regole</button></div>' : '') + '</div>'; b.scrollTop = 0;
-      $('.guNav', d).innerHTML = '<button type="button" class="btn" data-a="prima"' + (k ? '' : ' disabled') + '>Indietro</button><button type="button" class="btn' + (fatta ? ' gold' : '') + '" data-a="' + (fine ? 'gioca' : 'dopo') + '">' + (fine ? tavolo ? 'Torna al tavolo' : 'Gioca' : 'Avanti') + '</button>';
+      $('.guNav', d).innerHTML = '<button type="button" class="btn" data-a="prima"' + (k ? '' : ' disabled') + '>Indietro</button><button type="button" class="btn' + (fatta ? ' gold' : '') + '" data-a="' + (fine ? 'gioca' : 'dopo') + '">' + (fine ? tavolo ? 'Torna al tavolo' : ferma ? 'Riprendi' : 'Gioca' : 'Avanti') + '</button>';
       if (giocoMazzo(id) === 'fr') francesiPronte(); if (verso) $('h3', b).focus({ preventScroll: true });
       if (fine) { var s = load('cit-guida', {}); s[id] = 1; store('cit-guida', s); }
     }
@@ -5347,7 +5347,7 @@ var CT = CT_F();
       onClick: function (e, _, close) {
         var a = e.target.closest('[data-a]'), r = e.target.closest('.guProva [data-i]'); if (r) { rispondi(r); return; } if (!a) return; a = a.dataset.a;
         if (a === 'prima' && k) { k--; beep('tick'); mostra(-1); } else if (a === 'dopo') { k++; beep('tick'); mostra(1); } else if (a === 'regole') { close(); regole(id); }
-        else if (a === 'gioca') { close(); if (tavolo) return; if (id === 'sbarazzino') setupDialog('ai'); else { S.gioco = id; var o = scelte(id); tieni(id, o); tvNuova(id, o); } }
+        else if (a === 'gioca') { close(); if (tavolo) return; if (id === 'sbarazzino') setupDialog('ai'); else if (ferma) tvRiprendi(id); else { S.gioco = id; var o = scelte(id); tieni(id, o); tvNuova(id, o); } }
       }
     });
     mostra(0);
@@ -8029,7 +8029,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 351 ? '<span>L\'Esperto è più forte a Poker, Texas Hold\'em, Bestia e Canasta in quattro</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 361 ? '<span>Ogni gioco ha la sua guida: apri un gioco e tocca <b>Impara a giocare</b></span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
