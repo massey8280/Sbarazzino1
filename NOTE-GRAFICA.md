@@ -6,15 +6,21 @@ Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai tel
 - [x] Tappa 2: tavolo di Sbarazzino. Ok di Mattia il 26/12/2026 ("Niente malee").
 - [x] Tappa 3: pezzi comuni, home, scheda, La Compagnia, tutte le famiglie, fine partita comune.
 - [x] Tappa 4: i 41 giochi guardati a 350x640, 390x844, 844x390 e 820x1180 e corretti.
-- [ ] Mattia guarda la prova e decide se pubblicare. Finché non lo dice, niente main e niente versione.
+- [x] Le due grafiche si scelgono dalle Impostazioni nella home. Si parte dalla classica. Mattia ha detto "Pubblica" il 26/12/2026.
 - [x] Unita la guida "Impara a giocare" (3.6.0 di main) e vestita: stili `.gu*` in fondo a `app.css`.
+
+## Due grafiche, un solo codice
+- `CARTA` (da `P.grafica` in `sbz-prefs`) è vera con la carta intagliata. Si decide all'avvio: cambiando scelta la pagina si ricarica.
+- Dove le due grafiche differiscono il codice ha `CARTA ? nuova : classica` o `if (CARTA)`. Regole, motori, online e salvataggi sono comuni.
+- Ogni novità va guardata in tutte e due. Lo stile classico sta nella prima parte di `app.css`, quello nuovo in fondo sotto `.carta`.
+- Le funzioni con due corpi finiscono in `Prima` e `Carta` (`shock`, `shake`, `sweepFx`).
 
 ## Dove sta il codice
 - `app.js`, sezione "il paese di carta": luce (`LUCE`), tempi (`TM`), paesaggio (`paeCrea`, `paeOra`), risposta al seme (`reagisci`, `schegge`, `posata`), scopa (`spazza`), tocco che salta (`salta`), mossa migliore (`bellaSegna`, `bellaTv`), personaggi (`disegnaPersone`).
 - `PAESI`: i sette paesaggi, uno per famiglia (campagna, colline d'autunno, bosco, grano, costa, borgo, lavanda e montagne). `SEGNI`: la costruzione sull'orizzonte. `paeseDi(id)` sceglie; una famiglia nuova vuole una riga in `PAESI`.
 - Altri giochi: `tvPae` misura il paesaggio sul loro tavolo, `tvPassato` dice quanta mano è passata, `TVR` li rende più svelti dei tempi scritti accanto a ogni mossa, `finePagina` è la fine partita di tutti.
 - La Compagnia: `casa`, `CASE`, `pratoCase`. Nel codice e nei dati resta "bar": non rinominarlo, sono chiavi salvate e canali in rete.
-- `app.css`, in fondo, "grafica nuova": classe `carta` sempre su `:root`.
+- `app.css`, in fondo, "grafica nuova": vale con la classe `carta` su `:root`, messa all'avvio se `CARTA`.
 - Di traverso l'ultima mossa (`#tvUltima`) sta a destra, sopra il cartellino del turno, così le carte in tavola hanno tutta l'altezza.
 
 ## Regole di stile
@@ -32,8 +38,8 @@ Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai tel
 
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
-- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,67 con la guida. Il telefono tiene due copie del gioco: meno pesa, meglio è.
+- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,92 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
 - `sbz-bella` e `sbz-bella2` in localStorage sono chiavi nuove, solo per la mossa migliore: i salvataggi non cambiano.
 
 ## Non provato
-- Telefoni veri, vibrazione, suoni all'orecchio, partita online tra due telefoni con la grafica nuova.
+- Telefoni veri, vibrazione, suoni all'orecchio.
