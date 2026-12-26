@@ -907,3 +907,19 @@ button.guC{transition:transform .15s}button.guC:active{transform:translateY(-4px
 .leggera .k.blocked .ff::after,.leggera .k.spenta .ff::after{content:"";position:absolute;inset:0;background:#0b1a3059}
 .leggera .scaffale{-webkit-mask:none;mask:none}.leggera .fan img{backface-visibility:visible}
 .leggera .corT .fgF,.leggera .corT .raggi,.leggera .nuvola,.leggera .palco .sole,.leggera .stellaF,.leggera .cp.qui:before{animation:none}.leggera .nuvola,.leggera .corT .raggi{display:none}.leggera .mondo{transition-duration:.3s}
+/* le monete */
+.borsa{color:var(--ochre)}.outer .borsa .lbBadge{margin-left:-2px}
+.posta{display:grid;gap:7px;width:100%}.posta p{margin:0;font-size:14px;line-height:1.35;text-align:center;text-wrap:balance}
+.postaT{display:flex;align-items:center;justify-content:space-between;min-height:40px}.postaT>b{font:800 20px/1 var(--disp)}.posta .borsa{min-height:40px;padding:4px 0 4px 10px;justify-self:center}
+.poste{display:grid;grid-template-columns:1.35fr repeat(4,1fr);gap:6px}
+.poste button{min-height:44px;padding:0 2px;border-radius:12px;font:800 18px/1 var(--disp);color:var(--linen);background:var(--tondo);box-shadow:inset 0 0 0 1.5px #f3e6c640;transition:transform .1s,background .2s}
+.poste button[aria-pressed=true]{color:var(--ink);background:#efe0bb;box-shadow:inset 0 0 0 1.5px #fff7e2,0 3px 0 #a88d5a}.poste button:active{transform:scale(.95)}.poste button:disabled{opacity:.4}
+.monRiga{color:var(--ochre);text-align:left}.monRiga span{font-weight:400}.monRiga b{font-weight:800}.monRiga small{display:block;font-size:13px;opacity:.9}.monRiga.giu{color:inherit}
+.postaSala{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px}.postaSala .mini2{min-height:40px;padding:6px 14px 7px;font-size:14px}
+.monTot{display:flex;align-items:center;gap:10px}.monTot svg{color:var(--ochre)}.monTot strong{font:800 46px/1 var(--disp)}.monTot span{font-weight:700}
+.monLista{list-style:none;margin:0;padding:0}.monLista li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}.monLista li:last-child{border:0}.monLista small{display:block;font-size:13px;color:var(--mut)}.monLista b{font:800 21px/1 var(--disp)}
+.carta .borsa,.carta .monRiga{color:var(--ink)}.carta .posta .borsa{padding-right:0}.carta .postaT>b,.carta .poste button,.carta .monTot strong,.carta .monLista b{font-weight:400}
+.carta .poste button{font-size:20px;color:var(--ink);background:var(--well);box-shadow:none;border-radius:13px 11px 14px 10px}.carta .poste button[aria-pressed=true]{background:var(--sole)}.carta .monTot svg{color:var(--ink)}
+@media (orientation:portrait) and (max-height:820px){.scheda.pagina .fan{width:min(62vw,30vh)}}
+@media (max-width:389px){.outer .borsa svg{display:block!important;width:17px;height:17px}.carta .outer:has(.borsa) .quiet:not(.borsa) svg{display:none}.carta .outer:has(.borsa) .quiet{padding:6px 8px}.carta .outer:has(.borsa) .icon{width:44px;height:48px}.carta .outer:has(.borsa) .row{gap:4px}}
+@media (orientation:landscape) and (max-height:560px){.scheda.pagina{grid-template-rows:auto 1fr}.scheda.pagina .titleGroup{align-self:start}.posta{gap:4px}.postaT,.posta .borsa{min-height:32px}.poste button{min-height:40px}.posta p{font-size:13px}}
