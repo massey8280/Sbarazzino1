@@ -3168,6 +3168,31 @@ var CT = CT_F();
   /* Due grafiche nello stesso gioco: 'carta' (carta intagliata) oppure quella classica, che è la partenza. Si sceglie dalle Impostazioni
      e vale dal riavvio della pagina, perciò CARTA non cambia mai mentre il gioco è aperto. */
   var CARTA = P.grafica === 'carta';
+  /* Effetti leggeri per i telefoni lenti: niente giri in 3D, ombre in volo, filtri e lampeggi. In automatico si accendono da soli
+     se la scheda grafica è tra quelle deboli, se c'è poca memoria o se le carte in volo vanno a scatti (vedi fluido). */
+  var LEGG = false, EFFETTI = [['', 'Automatici'], ['pieni', 'Completi'], ['leggeri', 'Leggeri']];
+  function gpuDebole() {
+    if (P.gpu == null) {
+      P.gpu = '';
+      try { var g = document.createElement('canvas').getContext('webgl'), x = g && g.getExtension('WEBGL_debug_renderer_info'); if (g) P.gpu = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || '').slice(0, 90); x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { }
+      store('sbz-prefs', P);
+    }
+    return /PowerVR.*\bG[EX]\d|PowerVR.*SGX|Mali-(4\d\d|T\d|G31|G51|G52)|Adreno\D*([2-5]\d\d|61[0-3])\b/i.test(P.gpu);
+  }
+  function effetti() {
+    LEGG = P.effetti === 'leggeri' || (P.effetti !== 'pieni' && (!!P.lento || navigator.deviceMemory <= 2 || gpuDebole()));
+    document.documentElement.classList.toggle('leggera', LEGG);
+  }
+  /* mentre una carta vola conta i fotogrammi persi: se sono troppi per due volte di fila, da lì in poi effetti leggeri */
+  var FLU = { fino: 0, on: false, n: 0, persi: 0, male: 0 };
+  function fluido(ms) {
+    if (LEGG || P.effetti) return; FLU.fino = Math.max(FLU.fino, performance.now() + ms); if (FLU.on) return; FLU.on = true; var u = 0;
+    requestAnimationFrame(function giro(t) {
+      if (u && t - u < 400) { FLU.n++; if (t - u > 30) FLU.persi++; } u = t;
+      if (FLU.n >= 50) { FLU.male = FLU.persi > FLU.n * .35 ? FLU.male + 1 : 0; FLU.n = FLU.persi = 0; if (FLU.male > 1) { P.lento = 1; store('sbz-prefs', P); effetti(); } }
+      if (LEGG || performance.now() > FLU.fino) { FLU.on = false; return; } requestAnimationFrame(giro);
+    });
+  }
   var LEVELS = ['Facile', 'Normale', 'Esperto'];
   var LEVEL_TEXT = ['Gioca d\u2019istinto e ogni tanto sbaglia.', 'Prende le carte che contano e sta attento alle scope.', 'Conta le carte uscite e prevede la tua risposta.'];
   var reduce = window.matchMedia ? matchMedia('(prefers-reduced-motion:reduce)') : { matches: false };
@@ -3395,14 +3420,20 @@ var CT = CT_F();
   var GRAFICHE = [['', 'Classica'], ['carta', 'Carta intagliata']];
   function impostazioni() {
     dialog({
-      title: 'Impostazioni', body: choice('Grafica', 'grafica', GRAFICHE, CARTA ? 'carta' : '', CARTA ? 'Un paesaggio di carta che cambia col seme giocato e con l\u2019andare della partita.' : 'I tavoli di panno e legno.') + ritmoMenu() +
+      title: 'Impostazioni', body: choice('Grafica', 'grafica', GRAFICHE, CARTA ? 'carta' : '', CARTA ? 'Un paesaggio di carta che cambia col seme giocato e con l\u2019andare della partita.' : 'I tavoli di panno e legno.') + effettiMenu() + ritmoMenu() +
         '<label class="toggle"><div><b>Suoni</b></div><input type="checkbox" id="suoni"' + (P.sound ? ' checked' : '') + '><i></i></label><label class="toggle"><div><b>Un tocco gioca la carta</b><span>Nei giochi di prese. Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>',
       onClick: function (e) {
-        if (ritmoTocca(e)) return; if (e.target.id === 'suoni') { setSound(e.target.checked); return; } if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; }
+        if (ritmoTocca(e) || effettiTocca(e)) return; if (e.target.id === 'suoni') { setSound(e.target.checked); return; } if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; }
         var b = e.target.closest('[data-key="grafica"] button'); if (!b || b.dataset.val === (CARTA ? 'carta' : '')) return; P.grafica = b.dataset.val; store('sbz-prefs', P);
         $$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); beep('tick'); setTimeout(function () { location.reload(); }, 120);
       }
     });
+  }
+  function effettiTesto() { return P.effetti === 'leggeri' ? 'Meno ombre e luci, per i telefoni vecchi. Il gioco \u00e8 lo stesso.' : P.effetti ? 'Tutte le ombre e le luci. Su un telefono vecchio pu\u00f2 andare a scatti.' : 'Decide il gioco: su questo telefono sono ' + (LEGG ? 'leggeri.' : 'completi.'); }
+  function effettiMenu() { return choice('Effetti', 'effetti', EFFETTI, P.effetti || '', effettiTesto()); }
+  function effettiTocca(e) {
+    var b = e.target.closest('[data-key="effetti"] button'), p; if (!b) return false; P.effetti = b.dataset.val; if (!P.effetti) P.lento = 0; store('sbz-prefs', P); effetti(); beep('tick');
+    $$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); p = $('p', b.closest('.levelChoice')); if (p) p.textContent = effettiTesto(); return true;
   }
   function ritmoMenu() { return choice('Ritmo di gioco', 'ritmo', RITMI, P.ritmo || 'normale'); }
   function ritmoTocca(e) { var b = e.target.closest('[data-key="ritmo"] button'); if (!b) return false; P.ritmo = b.dataset.val; store('sbz-prefs', P); S.fast = ritmo(); beep('tick'); $$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); return true; }
@@ -3441,13 +3472,16 @@ var CT = CT_F();
     ms = Math.max(1, ms * S.fast); delay = (delay || 0) * S.fast; halt(n);
     var end = full(at(1)); n.p = end; paint(n, end);
     if (reduce.matches || !n.el.animate || document.hidden) return Promise.resolve();
-    var K = keys || Math.max(8, Math.min(26, Math.round(ms / 24))), a = [], b = [], c = [], flip = false, lift = false, i, p, f0 = full(at(0)).f;
+    fluido(ms + delay); var K = keys || Math.max(8, Math.min(26, Math.round(ms / 24))), a = [], b = [], c = [], flip = false, lift = false, i, p, f0 = full(at(0)).f, mezzo = -1;
     for (i = 0; i <= K; i++) {
-      p = full(at(i / K)); a.push({ transform: css(p) }); b.push({ transform: shCss(p), opacity: +Math.max(.3, 1 - p.l * .42).toFixed(2) }); c.push({ transform: 'rotateY(' + p.f.toFixed(1) + 'deg)' });
+      p = full(at(i / K)); a.push({ transform: css(p) }); b.push({ transform: shCss(p), opacity: +Math.max(.3, 1 - p.l * .42).toFixed(2) }); c.push({ transform: LEGG ? 'scaleX(' + Math.max(.03, Math.abs(Math.cos(p.f * Math.PI / 180))).toFixed(3) + ')' : 'rotateY(' + p.f.toFixed(1) + 'deg)' }); if (mezzo < 0 && (p.f > 90) !== (f0 > 90)) mezzo = i / K;
       if (Math.abs(p.f - f0) > .5) flip = true; if (p.l > .01) lift = true;
     }
     var o = { duration: ms, delay: delay, easing: 'linear', fill: 'backwards' }, tw = { at: at, ms: ms, delay: delay, ans: [n.el.animate(a, o)] };
-    if (lift || flip) tw.ans.push(n.sh.animate(b, o)); if (flip) { side(n, 90); tw.ans.push(n.fl.animate(c, o)); }
+    if (!LEGG && (lift || flip)) tw.ans.push(n.sh.animate(b, o));
+    if (flip) {                                            /* leggero: la carta si stringe, a metà cambia faccia e si riallarga */
+      tw.ans.push(n.fl.animate(c, o)); if (!LEGG) side(n, 90); else if (mezzo >= 0) { side(n, f0 > 90 ? 180 : 0); setTimeout(function () { if (n.tw === tw) side(n, end.f > 90 ? 180 : 0); }, delay + ms * mezzo); }
+    }
     tw.an = tw.ans[0]; n.tw = tw;
     return new Promise(function (res) {
       var ok = false; tw.done = function () { if (!ok) { ok = true; if (n.tw === tw) { n.tw = null; side(n, n.p.f); } res(); } };
@@ -3593,11 +3627,13 @@ var CT = CT_F();
     return new Promise(function (r) { var ok = false, a = e.animate(frames, o); function end() { if (!ok) { ok = true; e.remove(); r(); } } a.onfinish = end; setTimeout(end, o.duration + (o.delay || 0) + 500); });
   }
   function puff(x, y, w) {
+    if (LEGG) return;
     var d = Math.round(w * 1.9), e = fx('puff', '', 'width:' + d + 'px;height:' + d + 'px;left:' + (x - d / 2).toFixed(1) + 'px;top:' + (y - d / 2).toFixed(1) + 'px', true);
     fxRun(e, [{ transform: 'scale(.52)', opacity: .75 }, { transform: 'scale(1.06)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.1,.7,.3,1)' });
   }
   function shock() { return (CARTA ? shockCarta : shockPrima).apply(this, arguments); }
   function shockPrima(x, y) {
+    if (LEGG) return;
     [0, 90].forEach(function (dl, i) {
       var d = ST.w0 * (4.6 - i), e = fx('shock', '', 'width:' + d + 'px;height:' + d + 'px;left:' + (x - d / 2) + 'px;top:' + (y - d / 2) + 'px', true);
       fxRun(e, [{ transform: 'scale(.14)', opacity: .95 }, { transform: 'scale(1)', opacity: 0 }], { duration: 520, delay: dl, easing: 'cubic-bezier(.1,.75,.3,1)' });
@@ -3608,7 +3644,7 @@ var CT = CT_F();
   function shockCarta() { }                                     /* un effetto forte alla volta: bastano i ritagli e il paesaggio */
   function shake() { return (CARTA ? shakeCarta : shakePrima).apply(this, arguments); }
   function shakePrima(k) {
-    var e = $('.sboard'); if (!e || !e.animate || reduce.matches) return; k = k || 1;
+    var e = $('.sboard'); if (!e || !e.animate || reduce.matches || LEGG) return; k = k || 1;
     e.animate([[0, 0], [-5, 4], [4, -5], [-3, 2], [2, -1], [0, 0]].map(function (p) { return { transform: 'translate(' + p[0] * k + 'px,' + p[1] * k + 'px)' }; }), { duration: 260, easing: 'ease-out' });
   }
   function shakeCarta() { }
@@ -3626,7 +3662,7 @@ var CT = CT_F();
     return run(n, function (t) { if (t >= 1) return p; var h = Math.sin(Math.PI * t); return { x: p.x, y: p.y - h * 6 * k, r: p.r + s * 7 * k * Math.sin(2 * Math.PI * t) * (1 - t), s: p.s * (1 + .03 * k * h), f: p.f, l: p.l + .16 * k * h }; }, 230, delay, 10);
   }
   function slap(p, k, snd) {
-    if (CARTA) { var c = TV ? cartaIn(p) : -1; if (snd || c < 0 || TV.D.tabellone) { beep(snd || 'card'); buzz(8); return; } posata(p, k, c); if (TV.semi) TV.semi[elemento(c)]++; } else { beep(snd || 'slap'); buzz(k > 1.4 ? 24 : 8); var w = p.s * ST.w0; puff(p.x, p.y, w * (.9 + .25 * k)); if (ST.V) ST.V.table.forEach(function (c) { var n = ST.n[c]; if (!n || n.zone !== 't' || n.tw) return; var d = Math.hypot(n.p.x - p.x, n.p.y - p.y) / w; if (d > .15 && d < 5) hop(n, k * .8 / (d + .45), d * 24); }); }
+    if (CARTA) { var c = TV ? cartaIn(p) : -1; if (snd || c < 0 || TV.D.tabellone) { beep(snd || 'card'); buzz(8); return; } posata(p, k, c); if (TV.semi) TV.semi[elemento(c)]++; } else { beep(snd || 'slap'); buzz(k > 1.4 ? 24 : 8); var w = p.s * ST.w0; puff(p.x, p.y, w * (.9 + .25 * k)); if (ST.V) ST.V.table.forEach(function (c) { var n = ST.n[c]; if (!n || n.zone !== 't' || n.tw) return; var d = Math.hypot(n.p.x - p.x, n.p.y - p.y) / w; if (!LEGG && d > .15 && d < 5) hop(n, k * .8 / (d + .45), d * 24); }); }
   }
   function shuffleFx() {                                   /* il mazzo si divide in due e si ricompone */
     var L = ST.L.deck, i, all = [];
@@ -3680,10 +3716,10 @@ var CT = CT_F();
   /* coriandoli coi quattro semi, per chi vince */
   function confetti(box) {
     if (reduce.matches || !box) return;
-    var c = document.createElement('canvas'), W = box.clientWidth, H = box.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), x, P2 = [], im = [], t0 = 0, col = ['#efac35', '#cf3f2e', '#f3e6c6', '#4b8a4d', '#b4d3e6'];
+    var c = document.createElement('canvas'), W = box.clientWidth, H = box.clientHeight, d = LEGG ? 1 : Math.min(2, window.devicePixelRatio || 1), x, P2 = [], im = [], t0 = 0, col = ['#efac35', '#cf3f2e', '#f3e6c6', '#4b8a4d', '#b4d3e6'];
     c.className = 'confetti'; c.width = W * d; c.height = H * d; c.setAttribute('aria-hidden', 'true'); box.appendChild(c); x = c.getContext('2d'); if (!x) return;
     for (var s = 0; s < 4; s++) { im[s] = new Image(); im[s].src = 'data:image/svg+xml,' + encodeURIComponent(ART.icons[s].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" ')); }
-    for (var i = 0; i < 90; i++) P2.push({ x: W * (.5 + (Math.random() - .5) * .3), y: H * .34, vx: (Math.random() - .5) * 720, vy: -260 - Math.random() * 620, r: Math.random() * 6, w: (Math.random() - .5) * 9, z: 7 + Math.random() * 13, k: i % 3 ? -1 : i / 3 % 4 | 0, c: col[i % 5], f: Math.random() * 6 });
+    for (var i = 0; i < (LEGG ? 36 : 90); i++) P2.push({ x: W * (.5 + (Math.random() - .5) * .3), y: H * .34, vx: (Math.random() - .5) * 720, vy: -260 - Math.random() * 620, r: Math.random() * 6, w: (Math.random() - .5) * 9, z: 7 + Math.random() * 13, k: i % 3 ? -1 : i / 3 % 4 | 0, c: col[i % 5], f: Math.random() * 6 });
     (function tick(now) {
       if (!c.isConnected) return; if (!t0) t0 = now || performance.now(); var t = ((now || performance.now()) - t0) / 1000, dt = Math.min(.034, t - (tick.t || 0)); tick.t = t;
       x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); x.globalAlpha = clamp(5.4 - t, 0, 1);
@@ -4040,7 +4076,7 @@ var CT = CT_F();
   }
   /* t: quanto della mano è passato; u: la luce, che cambia a ogni distribuzione; n: quante carte di ogni seme si sono viste */
   function paeOra(t, u, n, subito) {
-    if (!PAE) return; var o = PAE.o, st = PAE.e.style, k = subito || reduce.matches;
+    if (!PAE) return; var o = PAE.o, st = PAE.e.style, k = subito || reduce.matches || LEGG;
     if (PAE.u !== u) {
       Object.keys(LUCE).forEach(function (c) { if (/^(a|t|n|u)/.test(c)) st.setProperty('--' + c, tinta(c, u)); });
       [['.cielo', paeCielo], ['.terra', paeTerra], ['.riva', paeRiva]].forEach(function (q) {
@@ -4073,7 +4109,7 @@ var CT = CT_F();
   }
   /* il paesaggio risponde al seme: un movimento breve, sempre sotto le carte */
   function reagisci(s, forte) {
-    if (!PAE || !PAE.e.isConnected || reduce.matches || document.hidden || !PAE.e.animate) return;
+    if (!PAE || !PAE.e.isConnected || reduce.matches || LEGG || document.hidden || !PAE.e.animate) return;
     var k = forte ? 1.7 : 1, ms = (forte ? 900 : 620) * ritmo(), ez = 'cubic-bezier(.3,.1,.3,1)';
     if (PAE.an) PAE.an.forEach(function (a) { a.cancel(); }); PAE.an = [];
     function mu(e, fr, dl) { PAE.an.push(e.animate(fr, { duration: ms, delay: dl || 0, easing: ez, composite: 'add' })); }
@@ -4090,13 +4126,13 @@ var CT = CT_F();
     } else PAE.alb.forEach(function (e, i) { if (e.classList.contains('c')) mu(e, [{ transform: 'scale(1)' }, { transform: 'scale(' + (1 + .10 * k) + ',' + (1 + .26 * k) + ')', offset: .35 }, { transform: 'scale(1.03,.94)', offset: .68 }, { transform: 'scale(1)' }], i * 22); });
   }
   function schegge(x, y, w, s, forte) {
-    if (reduce.matches) return; var n = forte ? 12 : 7, z = w * (forte ? .34 : .25), i;
+    if (reduce.matches || LEGG) return; var n = forte ? 12 : 7, z = w * (forte ? .34 : .25), i;
     for (i = 0; i < n; i++) { var a = (i + .5 * (i % 2)) / n * 2 * Math.PI - Math.PI / 2, d = w * (forte ? 1.35 : .95) * (i % 2 ? 1 : .84), g = a * 180 / Math.PI + 90, dy = s === 1 ? w * .16 : s === 3 ? w * .22 : 0, dx = s === 2 ? w * .4 : 0;
       fxRun(fx('rit', '<svg viewBox="0 0 40 40" aria-hidden="true">' + RITAGLI[s] + '</svg>', 'width:' + f1(z) + 'px;height:' + f1(z) + 'px;left:' + f1(x - z / 2) + 'px;top:' + f1(y - z / 2) + 'px', true), [{ transform: 'translate(' + f1(Math.cos(a) * w * .3) + 'px,' + f1(Math.sin(a) * w * .42) + 'px) rotate(' + f1(g) + 'deg) scale(.5)', opacity: 1 }, { transform: 'translate(' + f1(Math.cos(a) * d + dx * .7) + 'px,' + f1(Math.sin(a) * d) + 'px) rotate(' + f1(g + 20) + 'deg) scale(1)', opacity: 1, offset: .6 }, { transform: 'translate(' + f1(Math.cos(a) * d * 1.1 + dx) + 'px,' + f1(Math.sin(a) * d * 1.1 + dy) + 'px) rotate(' + f1(g + 50) + 'deg) scale(.6)', opacity: 0 }], { duration: forte ? 620 : 440, easing: 'cubic-bezier(.12,.7,.3,1)' }); }
   }
   function posata(p, k, c) {                               /* la carta tocca il tavolo: suono, ritagli, le vicine sobbalzano, il paesaggio risponde */
     var s = elemento(c), w = p.s * ST.w0; beep('card'); beep(VERSO[s], 30); buzz(k > 1.4 ? 22 : 8); schegge(p.x, p.y, w, s, k > 1.6); reagisci(s, k > 1.6);
-    if (ST.V) ST.V.table.forEach(function (c) { var n = ST.n[c]; if (!n || n.zone !== 't' || n.tw) return; var d = Math.hypot(n.p.x - p.x, n.p.y - p.y) / w; if (d > .15 && d < 5) hop(n, k * .7 / (d + .45), d * 18); });
+    if (ST.V) ST.V.table.forEach(function (c) { var n = ST.n[c]; if (!n || n.zone !== 't' || n.tw) return; var d = Math.hypot(n.p.x - p.x, n.p.y - p.y) / w; if (!LEGG && d > .15 && d < 5) hop(n, k * .7 / (d + .45), d * 18); });
   }
   async function spazza(list, p, top, s, alt) {
     var T = ST.L.table, W = ST.L.W, H = clamp(T.h * 1.2, 220, 520), w = H / 1.3, ms = TM.scopa * (alt && S.fast > .1 ? 1 / TVR : 1), cut = .66, y0 = T.cy, giu = ST.L.hand.y > T.y + T.h ? ST.L.hand.y - 12 : ST.L.H, idx = alt ? 0 : Math.min(2, (ST.V.sc[p] || []).length), gira = s === 0 ? 300 : s === 3 ? 46 : 0;
@@ -4131,7 +4167,7 @@ var CT = CT_F();
     var st = document.documentElement.style;
     function tela(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
     function metti(c, nome, tipo) { return new Promise(function (ok) { try { c.toBlob(function (b) { if (b) st.setProperty(nome, 'url("' + URL.createObjectURL(b) + '")'); ok(); }, tipo, .9); } catch (e) { ok(); } }); }
-    function inFila(l) { return l.reduce(function (p, f) { return p.then(f).then(function () { return new Promise(function (ok) { setTimeout(ok, 20); }); }); }, Promise.resolve()); }      /* un pezzo per volta, così la casa resta fluida */
+    function inFila(l) { return l.reduce(function (p, f) { return p.then(f).then(function () { return new Promise(function (ok) { setTimeout(ok, LEGG ? 250 : 20); }); }); }, Promise.resolve()); }      /* un pezzo per volta, così la casa resta fluida */
     return Promise.all(['panno', 'bordo', 'back'].map(figura)).then(function (I) {
       var panno = I[0], bordo = I[1], dorso = I[2], passi = [], passi2 = [], c, x, d, i;
       if (panno) {
@@ -9261,7 +9297,7 @@ return schemi;
     rsT = setTimeout(function () { if (S.view === 'game' && ST.el && !S.busy) { measure(); settle({ now: true }); piles(); if (CARTA) { paeGioco('nuovo'); } } }, (CARTA ? 160 : 220));
   }
   function start() {
-    root = document.getElementById('root');
+    root = document.getElementById('root'); effetti();
     document.title = NOME_APP;
     root.addEventListener('click', onClick);
     document.addEventListener('pointerdown', onDown, true); document.addEventListener('pointerdown', tvGiu, true); window.addEventListener('pointermove', tvMuovi, { passive: true }); window.addEventListener('pointerup', tvSu); window.addEventListener('pointercancel', tvSu);
@@ -9283,7 +9319,7 @@ return schemi;
     if (!sg || sg.mode !== 'online') store('sbz-net', null);
     var ready = loadArt(), de = document.documentElement;
     if (CARTA) { de.classList.add('carta'); disegnaPersone(); de.style.setProperty('--dante', 'url("' + IMG.dante + '")'); } else { ['panno', 'legno', 'bordo', 'dante', 'scopa'].forEach(function (k) { if (IMG[k]) de.style.setProperty('--' + k, 'url("' + IMG[k] + '")'); }); }
-    ready.then(function () { chatStart(); voceStart(); vmStart(); barStart(); render(); updStart(); if (!CARTA) { setTimeout(tingiPanni, 60); } });
+    ready.then(function () { chatStart(); voceStart(); vmStart(); barStart(); render(); updStart(); if (!CARTA) { setTimeout(tingiPanni, LEGG ? 1500 : 60); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.__sbz = { state: function () { return G; }, ui: S, render: render, net: function () { return N; }, lobby: function () { return LB; }, scene: ST, work: WK, tv: function () { return TV; }, rt: function () { return RT; }, nuova: tvNuova, consiglio: tvConsiglio, mossa: tvMossa, chat: function () { return CH; }, bar: function () { return { d: barD(), salva: barSalva, tabella: barTabella, carattere: iaCarattere }; } }; window.SB = SB; window.CT = CT;

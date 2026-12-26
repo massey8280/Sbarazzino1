@@ -140,11 +140,13 @@ svg{flex:none}
 #probe{position:absolute;visibility:hidden;width:var(--hc)}
 .stage,.fxl{position:absolute;inset:0;pointer-events:none}
 .stage{z-index:2}.fxl{overflow:visible}#fx{z-index:3}
-.k{position:absolute;left:0;top:0;width:var(--w0);height:calc(var(--w0)*1.4);transform-origin:50% 50%;perspective:900px;pointer-events:none;-webkit-touch-callout:none}
+.k{position:absolute;left:0;top:0;width:var(--w0);height:calc(var(--w0)*1.4);transform-origin:50% 50%;pointer-events:none;-webkit-touch-callout:none}
 .k:focus-visible{outline:0}.k:focus-visible .ff{box-shadow:0 0 0 4px #fff}
 .ks{position:absolute;inset:2% 3% 1%;border-radius:7%/5%;background:#02071066;box-shadow:0 1px 2px #02071099,0 4px 11px 1px #0207108f}
-.kf{position:absolute;inset:0;transform-style:preserve-3d}
-.kf .card{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 .6px #3b241380}
+.kf{position:absolute;inset:0}
+/* il 3D solo mentre la carta si gira: da ferma costerebbe al telefono un livello per ogni carta */
+.k.turn{perspective:900px}.k.turn .kf{transform-style:preserve-3d}.k.turn .card{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.kf .card{position:absolute;inset:0;box-shadow:0 0 0 .6px #3b241380}
 .bk{transform:rotateY(180deg)}.k.dn .bk{transform:none}.k.up .bk,.k.dn .ff{display:none}
 .hcard{touch-action:none}
 .ff{transition:box-shadow .18s,filter .2s}
@@ -392,7 +394,7 @@ dialog.larga{width:min(95vw,560px)}
 .scaffale{padding-left:max(20px,6.4vw);padding-right:max(20px,6.4vw)}.ventaglio{width:min(108%,200px,max(12vh,92px));aspect-ratio:1.12}.ventaglio .card{width:50%;margin-left:-25%}
 .outside:has(.scaffale)>.cloth{--bw:clamp(22px,6.4vw,38px)}
 @media (orientation:landscape) and (max-height:560px){.scaffale{gap:10px;padding-top:max(20px,6.5vh)}.scaffale h1{font-size:clamp(30px,11vh,56px)}.giochi{grid-template-columns:repeat(6,minmax(0,1fr));max-width:900px;gap:12px 4px}.ventaglio{width:min(104%,30vh)}.gioco b{font-size:clamp(14px,2vw,20px)}}
-.pl.fila{border-radius:9px;box-shadow:inset 0 0 0 1.5px #e9dcb833;background:#0b25424d}.pl.fila .slot{display:none}.pl.fila.invito{box-shadow:inset 0 0 0 2.5px var(--ochre);animation:invitoF 1.1s ease-in-out infinite alternate}@keyframes invitoF{from{box-shadow:inset 0 0 0 2px #f0b84a80}to{box-shadow:inset 0 0 0 3px #f0b84a,0 0 12px #f0b84a59}}
+.pl.fila{border-radius:9px;box-shadow:inset 0 0 0 1.5px #e9dcb833;background:#0b25424d}.pl.fila .slot{display:none}.pl.fila.invito{box-shadow:inset 0 0 0 2px #f0b84a80}.pl.fila.invito::before{content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;box-shadow:inset 0 0 0 3px #f0b84a,0 0 12px #f0b84a59;animation:invitoF 1.1s ease-in-out infinite alternate}@keyframes invitoF{from{opacity:0}to{opacity:1}}
 .pl.eti .slot,.pl.bur .slot{display:none}.pl.eti>span{display:block;font:800 14px/17px var(--disp);color:var(--mut);white-space:nowrap;text-shadow:0 1px 3px #04101f}.pl.eti b{font:700 13px/1 DM,sans-serif;color:var(--linen);margin-left:4px}.pl.eti i{font:400 12px/1 DM,sans-serif;font-style:normal;margin-left:8px}
 .pl.bur>span{position:absolute;right:0;top:-9px;padding:3px 6px 4px;border-radius:5px;font:700 12px/1 DM,sans-serif;color:var(--ink);background:#d9c79a;box-shadow:0 1px 3px #000a;transform:rotate(4deg)}.pl.bur.b200>span{background:var(--ochre)}.pl.bur.b100>span{background:#c9b48a}
 .f-burraco .rail .sstatus{font-size:14.5px}.f-burraco .rail .btn{flex:0 1 190px}
@@ -518,8 +520,10 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .inside .cloth::before{-webkit-mask:linear-gradient(#0005 calc(var(--th,96px) - 14px),#000 calc(var(--th,96px) + 40px));mask:linear-gradient(#0005 calc(var(--th,96px) - 14px),#000 calc(var(--th,96px) + 40px))}
 .lamp{background:radial-gradient(closest-side,#ffe2a04a,#ffd88a26 45%,transparent)}
 .sstatus .line>span:not(.counter):not(:empty){padding:3px 12px 4px;border-radius:14px;background:var(--orlo2);background:color-mix(in srgb,var(--orlo2) 72%,transparent);box-shadow:0 0 0 1px #f3e6c61f;text-shadow:none}
-.posto.tocca .medal,.sboard[data-t=op] #oppMedal{animation:turno 1.3s ease-in-out infinite alternate}
-@keyframes turno{from{box-shadow:0 0 0 2px #1b223a,0 0 0 4px var(--ochre),0 0 8px 2px #f0b84a66}to{box-shadow:0 0 0 2px #1b223a,0 0 0 5px var(--ochre),0 0 22px 8px #f0b84aa6}}
+.posto.tocca .medal,.sboard[data-t=op] #oppMedal{position:relative;box-shadow:0 0 0 2px #1b223a,0 0 0 4px var(--ochre),0 0 8px 2px #f0b84a66}
+/* l'alone di chi gioca respira con la trasparenza: cambiare l'ombra farebbe ridisegnare il tavolo a ogni fotogramma */
+.posto.tocca .medal::after,.sboard[data-t=op] #oppMedal::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #1b223a,0 0 0 5px var(--ochre),0 0 22px 8px #f0b84aa6;animation:turno 1.3s ease-in-out infinite alternate}
+@keyframes turno{from{opacity:0}to{opacity:1}}
 .k.blocked .ff{filter:sepia(.5) saturate(.62) brightness(.8)}
 /* in casa ogni categoria ha la sua tovaglia, con l'etichetta di stoffa cucita sull'orlo */
 .elenco{gap:30px;margin-top:12px}
@@ -752,7 +756,7 @@ button.guC{transition:transform .15s}button.guC:active{transform:translateY(-4px
 .carta .fine{color:var(--mut)}.carta .testoB,.carta dialog a{color:#1f5f8a}
 /* il tavolo degli altri giochi: ogni persona è un foglietto, giallo quando tocca a lei */
 .carta .posto .medal{color:#fff;background-color:#2273a8;box-shadow:0 0 0 2px var(--foglio),0 3px 7px #06122a59}.carta .posto .medal.rt{background-color:#8fcfe0}
-.carta .posto.tocca .medal{animation:none;box-shadow:0 0 0 3px var(--sole),0 0 0 5px var(--ink)}
+.carta .posto.tocca .medal::after,.carta .sboard[data-t=op] #oppMedal::after{content:none}.carta .posto.tocca .medal{box-shadow:0 0 0 3px var(--sole),0 0 0 5px var(--ink)}
 .carta .posto .pn{color:var(--ink);text-shadow:none;padding:2px 7px 3px;border-radius:9px 12px 10px 13px;background:var(--foglio);box-shadow:var(--om);width:max-content}
 .carta .posto.tocca .pn{background:var(--sole)}.carta .posto .pn b{font-weight:400;font-size:16px}.carta .posto em small{color:var(--mut)}.carta .posto.tocca em small{color:var(--ink)}
 .carta .posto em>i{font-weight:400;font-size:14px;background:#17283d17;border-radius:6px;padding:2px 6px 3px}.carta .posto.tocca em>i{background:#ffffff80}.carta .posto em>u{color:#fff;background:var(--corallo);box-shadow:none}
@@ -769,7 +773,7 @@ button.guC{transition:transform .15s}button.guC:active{transform:translateY(-4px
 .carta .pallaT>small{width:max-content;max-width:240px;margin-left:calc(var(--dk)*.5);transform:translateX(-50%);padding:3px 10px 4px;border-radius:9px;color:var(--ink);background:var(--foglio);box-shadow:var(--om);text-shadow:none}
 .carta .premiT span{color:var(--ink);background:var(--foglio);box-shadow:var(--om)}.carta .premiT i{font-weight:400}.carta .premiT .ora{background:var(--sole)}
 .carta .cartella{background:#2273a8;box-shadow:var(--om2)}.carta .cartella i{font-weight:400;background:#fff}.carta .cartella .vuota{background:#ffffff40;opacity:1}.carta .cartella .preso{color:#fff;background:var(--foglia)}.carta .cartella .nuovo{color:var(--ink);background:var(--sole)}.carta .card.numero{background:var(--foglio);font-weight:400}
-.carta .pl.fila{background:#06122a26;box-shadow:inset 0 2px 6px #06122a33}.carta .pl.fila.invito{box-shadow:inset 0 0 0 3px var(--sole);animation:none}.carta .pl.fila.gelo{background:#5fa8d15c;box-shadow:inset 0 0 0 2px #d9f1ff}.carta .pl.invito .slot::after{border-color:var(--sole)}
+.carta .pl.fila{background:#06122a26;box-shadow:inset 0 2px 6px #06122a33}.carta .pl.fila.invito::before{content:none}.carta .pl.fila.invito{box-shadow:inset 0 0 0 3px var(--sole);animation:none}.carta .pl.fila.gelo{background:#5fa8d15c;box-shadow:inset 0 0 0 2px #d9f1ff}.carta .pl.invito .slot::after{border-color:var(--sole)}
 .carta .pl.eti>span{font-weight:400;color:var(--ink);background:var(--foglio);box-shadow:var(--om);text-shadow:none}.carta .pl.eti b{color:var(--ink)}.carta .pl.bur>span{background:var(--foglio);box-shadow:var(--om)}.carta .pl.bur.b200>span{background:var(--sole)}
 .carta .pl .semeB{opacity:.75;color:#fff}.carta .f-solitario .k.spenta .ff{filter:brightness(.9)}
 .carta .tabella,.carta .scoperte{background:var(--well);box-shadow:none;border-radius:14px 12px 15px 11px}.carta .tabella .io,.carta .scop.io{background:#fff0c2}.carta .tabella strong,.carta .scoperte strong{font-weight:400}.carta .schema{background:var(--well);box-shadow:none;border-radius:14px 12px 15px 11px}
@@ -856,3 +860,14 @@ button.guC{transition:transform .15s}button.guC:active{transform:translateY(-4px
 .carta .guDetto.guSi b{color:#22693a}.carta .guDetto.guNo b{color:#b02f24}
 @media (max-height:460px){.carta .guNav .btn{min-height:48px}}
 .carta img[src="undefined"]{opacity:0}
+
+/* ---------- effetti leggeri: telefoni lenti ---------- */
+.leggera .turnTag i,.leggera .btn.accusa,.leggera .tool.pensa svg,.leggera .pl.invito .slot::after,.leggera .pl.fila.invito::before,.leggera .onda.ode,.leggera .posto.tocca .medal::after,.leggera .sboard[data-t=op] #oppMedal::after,.leggera .ocaP.ora::before,.leggera .ocaD.pronti .dado,.leggera .inside .cloth,.leggera .fresh .fan .card,.leggera .fresh .victory .card{animation:none}
+.leggera .cloth,.leggera .paese{will-change:transform}
+.leggera .ks{box-shadow:none;inset:3% 1% -2%;background:#02071059}
+.leggera .ff,.leggera .medal,.leggera .fan .card{transition:none}
+.leggera .k.shine .ff::after{content:none}
+:root.leggera:not(.carta) .k.sel .ff{box-shadow:0 0 0 3px var(--ochre),0 0 0 4.5px #7a4d16}:root.leggera:not(.carta) .k.target .ff{box-shadow:0 0 0 4px var(--ochre),0 0 0 6px #7a4d16}
+.leggera .k.blocked .ff,.leggera .k.spenta .ff,.leggera .stage.choose .tcard:not(.target):not(.maybe) .ff,.leggera .muri{filter:none}
+.leggera .k.blocked .ff::after,.leggera .k.spenta .ff::after{content:"";position:absolute;inset:0;background:#0b1a3059}
+.leggera .scaffale{-webkit-mask:none;mask:none}.leggera .fan img{backface-visibility:visible}
