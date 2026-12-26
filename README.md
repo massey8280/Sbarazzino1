@@ -1,11 +1,11 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono tre giochi da tabellone, il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare.
+App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono tre giochi da tabellone, il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **4.0.0**.
+Versione attuale: **4.1.0**.
 
 Le grafiche sono due, **Classica** (quella di partenza) e **Carta intagliata**: si scelgono dalle Impostazioni, nella schermata iniziale. Come è fatta la seconda sta in `NOTE-GRAFICA.md`.
 
@@ -44,6 +44,11 @@ Ai tavoli ci sono sei clienti fissi (Gino, Ricky, Pina, il Prof, Tonino e Carla)
 Non serve un account: ogni telefono tiene i propri punti e manda agli altri della compagnia un foglio cifrato con una chiave ricavata dal codice.
 Chi ha il codice entra e legge la classifica, quindi va dato solo agli amici. I punti li dichiara ogni telefono: è un gioco tra amici, non una gara ufficiale.
 
+## Sbarazzino in più di due
+
+In due è il gioco di sempre (motore `SB`, codice `sbarazzino`). In tre ognuno per sé, in quattro a coppie e in sei in due squadre si gioca sul motore comune (`CT`, codice `sbarazzini`), con le stesse regole, le accuse e il re bello; in più di due carte e denari vanno a chi ne ha di più.
+Sullo scaffale c'è un gioco solo: `padre(id)` dà il nome comune, `inTanti(id, n)` sceglie il motore.
+
 ## Culometro e bravurometro
 
 In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte; a fine mano c'è il conto, e toccandole si apre il dettaglio con lo storico.
@@ -54,7 +59,7 @@ I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `fin
 ## Le monete
 
 Un borsellino solo per tutti i giochi: si parte con 1.000 monete. Prima di giocare si sceglie la posta (niente, 10, 50, 100 o 500).
-Chi vince prende la posta di tutti; a coppie, vincendo la si raddoppia. Nei giochi coi gettoni (poker, Texas Hold'em, blackjack, bestia, sette e mezzo, tombola, mercante in fiera) alla fine la posta torna in proporzione ai gettoni rimasti. Un solitario riuscito dà 20 monete. Chi abbandona perde la posta.
+Chi vince prende la posta di tutti; a coppie, vincendo la si raddoppia. Nei giochi coi gettoni (poker, Texas Hold'em, carta in fronte, blackjack, bestia, sette e mezzo, tombola, mercante in fiera) alla fine la posta torna in proporzione ai gettoni rimasti. Un solitario riuscito dà 20 monete. Chi abbandona perde la posta.
 Con meno di 100 monete si può fare una ricarica gratuita al giorno, che le riporta a 500. Dalle Impostazioni le monete si spengono.
 
 Le monete sono finte: non si comprano, non diventano soldi o premi e non si regalano. Anche online ogni telefono fa i conti da solo (funzioni `mon…` in `app.js`).
@@ -66,6 +71,13 @@ Una città da girare, pochi giri, oggetti, colpi di scena, e un minigioco per tu
 Le regole stanno nel motore (`id: 'festa'`): le caselle 0-23 sono il giro lungo, 24-29 la scorciatoia. La mappa la disegna `citta` su una tela, una volta sola per ogni ora del giorno; le strade sono i punti di `GIROLUNGO` e `CORTA`.
 I sei minigiochi sono in `FGG`: ognuno gioca sul suo telefono con lo stesso seme, e al tavolo arriva solo il risultato, quando tocca a lui.
 Un minigioco nuovo vuole una riga in `GIOCHINI` (massimo, quanto fa il computer), una in `FGN` (nome, spiegazione, gesto) e una funzione in `FGG`.
+
+## Minigiochi
+
+Nella home ognuno dei dodici minigiochi si gioca da solo (`salaMini`), con il record e fino a tre stelle: le soglie sono i tre punteggi medi del computer (`ia`). I record stanno in `sbz-fg` e valgono anche a Palazzinaro Festa.
+La **Gara di minigiochi** (`id: 'gara'`) è di tre, cinque o otto prove, l'ultima vale doppio; a pari punti c'è lo spareggio. Contro il computer o online, come Festa.
+Sei minigiochi sono di Festa (`GIOCHINI`) e sei solo di qui (`GIOCHINI_GARA`): a Festa non si possono aggiungere senza alzare la sua versione in `MINIMA`, perché online un'app più vecchia non li ha.
+Un minigioco nuovo vuole una riga in `GIOCHINI_GARA`, una in `FGN`, il colore in `FGC`, l'icona in `FGI` e una funzione in `FGG`.
 
 ## Impara a giocare
 
