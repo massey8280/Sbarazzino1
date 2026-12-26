@@ -52,6 +52,7 @@ Sullo scaffale c'è un gioco solo: `padre(id)` dà il nome comune, `inTanti(id, 
 ## Culometro e bravurometro
 
 In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte; a fine mano c'è il conto, e toccandole si apre il dettaglio con lo storico.
+Tavolo, foglio e fine partita usano la stessa asta (`asta`, `astaRiga`, `astaSegna`; il cartello grande è `cartaMis`). In due o a coppie si leggono i numeri di tutti e due; quando ognuno gioca per sé c'è solo il proprio.
 La **bravura** confronta ogni mossa con quella di un giocatore attento, usando solo ciò che chi giocava poteva sapere. Il **culo** è ciò che resta del risultato.
 Durante la mano le barre usano solo le carte già viste da chi guarda, così non svelano quelle degli altri.
 I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`. Le smazzate di Spider che si riescono sempre a finire si trovano con `strumenti/spider.js`.
