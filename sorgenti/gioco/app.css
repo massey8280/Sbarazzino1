@@ -906,7 +906,7 @@ button.guC{transition:transform .15s}button.guC:active{transform:translateY(-4px
 @media (max-width:340px){.f-monopoli .rail .btn.oggB{padding-inline:7px;font-size:15px}}
 .carta .corN,.carta .fgT b,.carta .fgN,.carta .fg321,.carta .fgQ p,.carta .fgQ strong,.carta .fgI h2,.carta .palco h2,.carta .gr b,.carta .gr em,.carta .passi,.carta .cp i,.carta .soldiP,.carta .stradaB b,.carta .fgCh b{font-weight:400}.carta .f-monopoli .posto em>.corN{background:var(--foglio2)}.carta .plancia.cittaF{border-radius:16px;box-shadow:0 0 0 5px var(--foglio),0 6px 16px 5px #06122a66}.carta .pesca.scenaF,.carta .scaff li,.carta .cittaF .atto{background:var(--foglio);box-shadow:var(--om2)}.carta .fgT{background:var(--foglio)}.carta .cp{box-shadow:inset 0 0 0 3px var(--foglio),0 calc(var(--u)*.09) 0 #17283d59}.carta .cp.mia{box-shadow:inset 0 0 0 3px var(--foglio),0 0 0 3px var(--pc),0 calc(var(--u)*.09 + 3px) 0 #17283d59}.carta .f-monopoli .rail .btn.stradaB{background:var(--sole);box-shadow:var(--om2)}.carta .f-monopoli .rail .btn.stradaB.corta{background:#a8dcf5}
 /* minigiochi: la sala (da soli) e la gara */
-.festaC.miniC svg{width:84%}.mini .ventaglio .card:nth-child(2){z-index:1;width:56%;margin-left:-28%}.mini .ventaglio .card:nth-child(odd) .miniC{filter:none;opacity:.72}
+.festaC.miniC svg{width:84%}
 .stelle{display:inline-flex;gap:2px}.stelle svg{width:16px;height:16px;fill:#0004;stroke:#fff6;stroke-width:1.5;stroke-linejoin:round}.stelle .si{fill:#ffc62e;stroke:#8a5a08}.mgio .stelle svg{width:19px;height:19px}.carta .gioco .stelle svg:not(.si){fill:#dfe6eb;stroke:#a9b8c4}
 dialog.sala{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#17202f;box-shadow:none;animation:none}dialog.sala::before,dialog.sala::after{display:none}dialog.sala::backdrop{background:#17202f}.sala .mgio{padding-top:var(--st);padding-bottom:var(--sb)}
 .mgio.g-bocce{background:#4c6b25}.mgio.g-coppie{background:#8d2f5c}.mgio.g-piadine{background:#a8482a}.mgio.g-muro{background:#24397a}.mgio.g-treno{background:#1c6b72}.mgio.g-semi{background:#4b2c7a}
@@ -974,4 +974,49 @@ dialog.sala{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-hei
 .carta .pzB{background:#7fb08a!important}.carta .tavP{background:var(--foglio);border-radius:8px;box-shadow:0 0 0 6px var(--foglio),0 7px 16px 5px #06122a66}.carta .tpC.ch{background:#fbf6e6}.carta .tpC.sc{background:#7fb08a}.t-dama .tpC.sc{background:#7c4a2a}.carta .t-dama .tpC.sc{background:#6ba3b8}.carta .card>.pzC{background:#fdfdfb;box-shadow:inset 0 0 0 1.5px #c3ced6}.carta .card>.pzC.scura{background:#7fb08a;box-shadow:inset 0 0 0 1.5px #5d8f6a}.carta .pzMio,.carta .posto em>.pzI+i{color:var(--ink)}
 /* fine partita: "Torna alla home" non deve finire sul ricamo in fondo */
 html:not(.carta) .ending{padding-bottom:calc(60px + var(--sb));gap:10px}html:not(.carta) .ending .narrow{gap:13px}
-@media (min-height:561px){html:not(.carta) .ending .victory{height:168px}}
+@media (min-height:561px){html:not(.carta) .ending .victory{height:136px}html:not(.carta) .ending .victory .card{width:90px}html:not(.carta) .ending .victory .medal{width:120px;height:120px}html:not(.carta) .ending h1{font-size:clamp(34px,12vw,72px)}html:not(.carta) .ending .narrow{gap:9px}}
+
+/* ---------- terzo giro di grafica ---------- */
+/* pagina del gioco: tutto in una schermata */
+.tassi{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:9px;width:100%}
+.tasso{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;padding:8px 4px 9px;border-radius:12px;color:var(--linen);background:var(--tondo);box-shadow:inset 0 0 0 1.5px #f3e6c640,0 3px 0 var(--btn2),0 6px 10px #0006;transition:transform .09s}
+.tasso:active{transform:translateY(3px)}.tasso svg{color:var(--ochre)}.tasso b{font:800 17px/1 var(--disp)}.tasso small{font-size:12px;line-height:1.1;color:var(--mut);text-align:center}
+.tasso .lbBadge{position:absolute;right:6px;top:6px}
+.opzOra{margin:-2px 0 0;font-size:13.5px;line-height:1.35;color:var(--mut);text-align:center;text-wrap:balance}.opzOra:empty{display:none}
+@media (orientation:portrait){.scheda.pagina .fan{width:min(74vw,350px,29vh)}.scheda.pagina{gap:clamp(6px,1.5vh,18px)}.scheda.pagina h1{font-size:clamp(42px,12.8vw,92px)}}
+.scheda:has(.stat) .startActions{margin-bottom:0}.scheda .stat{margin:-2px 0 auto}
+/* tasti: oro il primo, carta tutti gli altri */
+html:not(.carta) .btn:not(.gold):not(.accusa):not(.stradaB){color:var(--ink);background:#efe0bb;box-shadow:inset 0 0 0 1.5px #fff7e2,0 4px 0 #a88d5a,0 8px 14px #0007}
+html:not(.carta) .btn:not(.gold):not(.accusa):not(.stradaB):active:not(:disabled){box-shadow:inset 0 0 0 1.5px #fff7e2,0 1px 0 #a88d5a,0 3px 6px #0007}
+html:not(.carta) .btn.segno[aria-pressed=true]{background:var(--ochre)!important}
+html:not(.carta) .btn:disabled{opacity:.5}
+/* tocca a me: il cartellino si accende */
+html:not(.carta) .sboard[data-t=me] .sstatus .line>span:not(.counter):not(:empty){color:#fff6df;font-weight:700;background:var(--orlo2);box-shadow:0 0 0 2px var(--ochre)}
+/* finestre: stoffa vera e il titolo su un cartellino */
+html:not(.carta) dialog:not(.sheet):not(.chat){background:linear-gradient(color-mix(in srgb,var(--orlo2) 52%,transparent),color-mix(in srgb,var(--orlo2) 76%,transparent)),var(--cloth) var(--panno) 0 0/192px}
+html:not(.carta) dialog:not(.sheet):not(.chat) .bar h2{min-width:0;padding:6px 16px 9px;margin-left:-4px;border-radius:6px;font-size:24px;color:var(--ink);background:#f1e3c0;box-shadow:inset 0 0 0 1px #fff6de,0 3px 7px #0008;outline:1.5px dashed #8d7a4f99;outline-offset:-4px;transform:rotate(-1deg)}
+html:not(.carta) .body h3{color:var(--ochre)}html:not(.carta) .sheet .body h3{color:var(--ink)}
+/* casa: ogni gioco ha il suo posto cucito sulla tovaglia */
+html:not(.carta) .gioco{padding:9px 3px 10px;border-radius:11px;background:#0000002b;box-shadow:inset 0 0 0 1px #f3e6c624;flex-basis:calc(33.33% - 6px)}html:not(.carta) .giochi{gap:8px}html:not(.carta) .gioco:active{background:#0000004d}
+html:not(.carta) .sezione{padding:30px 11px 15px}html:not(.carta) .gioco b{font-size:clamp(11.5px,3.6vw,22px)}html:not(.carta) .gioco .ventaglio{width:min(106%,150px)}
+@media (orientation:landscape) and (max-height:560px){html:not(.carta) .gioco{flex-basis:calc(16.66% - 7px)}html:not(.carta) .gioco .ventaglio{width:min(92%,24vh)}.tasso{min-height:58px;gap:2px;padding:5px 4px 6px}.tasso small,.opzOra{display:none}}
+/* carta intagliata */
+.carta .tasso{color:var(--ink);background:var(--well);box-shadow:none;border-radius:15px 12px 16px 13px}.carta .tasso:active{background:var(--foglio2)}.carta .tasso svg{color:#2273a8}.carta .tasso b{font-weight:400;font-size:20px}.carta .tasso small{color:var(--mut)}
+.carta .toggle input:checked+i::after{background:#fff}
+/* petrangola: due tasti lunghi accanto al mazzo, senza finirci sopra */
+.f-monte:not(.land) .sactions .btn{min-width:0;padding:4px 8px;font-size:16px;line-height:1.05;white-space:normal}
+/* le icone di minigiochi, tavoli e tombola */
+.icoG{position:relative;display:grid;place-items:center;width:min(82%,108px);aspect-ratio:1;border-radius:24%;background:linear-gradient(160deg,#ffffff38,#fff0 46%,#0000002e),var(--ib);box-shadow:inset 0 0 0 1.5px #ffffff4d,0 0 0 1.5px #17202fb3,0 4px 0 1px #17202f73,0 8px 12px #0005}
+.icoG svg{display:block;width:80%;height:80%;overflow:visible}.icoG text{font-family:var(--disp);font-weight:800}
+.gioco .icoG{margin:2px auto 9px;transition:transform .12s}.gioco:active .icoG{transform:translateY(3px) scale(.97)}
+.ultimo .icoG{flex:none;width:72px;margin:2px 2px 6px 4px}
+.scheda.pagina>.icoG{width:min(44vw,210px,24vh);margin-top:auto;margin-bottom:10px}.fresh>.icoG{animation:icona .5s var(--pop) both}
+@keyframes icona{from{transform:scale(.5) rotate(-9deg);opacity:0}}
+.carta .icoG{border-radius:27% 23% 28% 22%;background:var(--ib);box-shadow:inset 0 0 0 2.5px #ffffff59,0 3px 0 #06122a4d,0 7px 13px #06122a59}.carta .icoG text{font-weight:400}
+.leggera .fresh>.icoG{animation:none}.leggera .icoG{transition:none}
+@media (orientation:landscape) and (max-height:560px){.gioco .icoG{width:min(66%,20vh)}.ultimo .icoG{width:58px}.scheda.pagina>.icoG{width:min(22vw,38vh);grid-area:1/1;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){.fresh>.icoG{animation:none}}
+@media (orientation:portrait) and (max-height:700px){.scheda.pagina>.icoG{width:16vh;margin-bottom:6px}}
+@media (orientation:landscape) and (max-height:560px){html:not(.carta) .scheda.pagina>.icoG{width:min(18vw,31vh);margin-top:14px}html:not(.carta) .scheda .stat{display:none}}
+@media (min-height:561px) and (max-height:900px){html:not(.carta) .ending .victory:has(~.classifica){height:92px}html:not(.carta) .ending .victory:has(~.classifica) .card{width:62px}html:not(.carta) .ending .victory:has(~.classifica) .medal{width:86px;height:86px;font-size:44px}}
+@media (max-width:350px){.scheda .inQuanti{gap:2px}}
