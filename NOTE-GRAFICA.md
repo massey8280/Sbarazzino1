@@ -3,15 +3,19 @@
 Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai telefoni. Pubblica solo Mattia.
 
 ## A che punto siamo
-- [x] Tappa 2: tavolo di Sbarazzino completo (distribuzione, presa, scopa, conteggio, fine partita, copertina "in due").
-- [ ] Ok di Mattia sul tavolo. Prima di averlo non si va avanti.
-- [ ] Tappa 3: pezzi comuni, home, Il Bar che diventa La Compagnia, poi una famiglia di giochi alla volta.
-- [ ] Tappa 4: tutti i 41 giochi a 350, 390, 844x390 e tablet.
+- [x] Tappa 2: tavolo di Sbarazzino. Ok di Mattia il 26/12/2026 ("Niente malee").
+- [x] Tappa 3: pezzi comuni, home, scheda, La Compagnia, tutte le famiglie, fine partita comune.
+- [x] Tappa 4: i 41 giochi guardati a 350x640, 390x844, 844x390 e 820x1180 e corretti.
+- [ ] Mattia guarda la prova e decide se pubblicare. Finché non lo dice, niente main e niente versione.
+- [ ] Su main arriverà una guida in tutti i giochi (tocca app.js e app.css): va unita qui e vestita con questo stile.
 
 ## Dove sta il codice
-- `app.js`, sezione "il paese di carta": colori della luce (`LUCE`), tempi (`TM`), paesaggio (`paeCrea`, `paeOra`), risposta al seme (`reagisci`, `schegge`, `posata`), scopa (`spazza`), tocco che salta (`salta`), mossa migliore (`bellaSegna`), dorso e Dante.
-- `app.css`, in fondo, "grafica nuova": vale solo dove `:root` ha la classe `carta`. La mette `render()`, la condizione è in `inCarta()`. Per estendere a un'altra schermata si allarga quella.
-- Finita l'estensione si tolgono: classe `carta`, stili vecchi, `tingiPanni`, `sweepFx`, `confetti`, `shock`, immagini legno, panno, bordo, scopa e il carattere SS in ART.
+- `app.js`, sezione "il paese di carta": luce (`LUCE`), tempi (`TM`), paesaggio (`paeCrea`, `paeOra`), risposta al seme (`reagisci`, `schegge`, `posata`), scopa (`spazza`), tocco che salta (`salta`), mossa migliore (`bellaSegna`, `bellaTv`), personaggi (`disegnaPersone`).
+- `PAESI`: i sette paesaggi, uno per famiglia (campagna, colline d'autunno, bosco, grano, costa, borgo, lavanda e montagne). `SEGNI`: la costruzione sull'orizzonte. `paeseDi(id)` sceglie; una famiglia nuova vuole una riga in `PAESI`.
+- Altri giochi: `tvPae` misura il paesaggio sul loro tavolo, `tvPassato` dice quanta mano è passata, `TVR` li rende più svelti dei tempi scritti accanto a ogni mossa, `finePagina` è la fine partita di tutti.
+- La Compagnia: `casa`, `CASE`, `pratoCase`. Nel codice e nei dati resta "bar": non rinominarlo, sono chiavi salvate e canali in rete.
+- `app.css`, in fondo, "grafica nuova": classe `carta` sempre su `:root`.
+- Di traverso l'ultima mossa (`#tvUltima`) sta a destra, sopra il cartellino del turno, così le carte in tavola hanno tutta l'altezza.
 
 ## Regole di stile
 - Le carte vincono su tutto: il paesaggio sta sempre sotto, mai filtri di luce sopra le carte.
@@ -21,15 +25,15 @@ Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai tel
 - Strati: ombra a due passi più un filo chiaro sul bordo (`foglio()`), sagome morbide (`curva()`), niente sfocature.
 - Semi: denari e quadri luce, coppe e cuori acqua, spade e picche vento, bastoni e fiori bosco (`elemento()`).
 - Ogni carta vista lascia un segno: girasole, fiume che sale, rondine, albero.
-- La luce cambia a ogni distribuzione: alba, giorno, tramonto, notte sull'ultima. Il cambio è una dissolvenza.
+- La luce va dall'alba alla notte con le carte rimaste (o la strada fatta, nei tabelloni). Il cambio è una dissolvenza.
 - Si animano solo posizione, rotazione, scala e trasparenza. Un solo effetto forte alla volta. Con movimenti ridotti restano solo gli stati finali.
 - Tempi prima del ritmo: mossa 230-290 ms, presa 260, scopa entro 1 s. Tutto passa da `S.fast`.
 - Tasti almeno 48 px.
 
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
-- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,79. Il telefono tiene due copie del gioco: meno pesa, meglio è.
-- `sbz-bella` in localStorage è una chiave nuova, solo per la mossa migliore: i salvataggi non cambiano.
+- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,67. Il telefono tiene due copie del gioco: meno pesa, meglio è.
+- `sbz-bella` e `sbz-bella2` in localStorage sono chiavi nuove, solo per la mossa migliore: i salvataggi non cambiano.
 
 ## Non provato
 - Telefoni veri, vibrazione, suoni all'orecchio, partita online tra due telefoni con la grafica nuova.
