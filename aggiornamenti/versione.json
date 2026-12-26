@@ -1,7 +1,7 @@
 {
- "v": 400,
- "nome": "4.0.0",
- "file": "sbarazzino-400.json",
+ "v": 410,
+ "nome": "4.1.0",
+ "file": "sbarazzino-410.json",
  "shell": 2,
- "note": "Le monete: un borsellino per tutti i giochi"
+ "note": "Minigiochi, Sbarazzino in tanti e tre giochi nuovi"
 }
