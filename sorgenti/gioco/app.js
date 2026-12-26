@@ -5045,8 +5045,7 @@ var CT = CT_F();
     if (saved && saved.phase !== 'gameEnd') h += '<button class="btn resume" data-act="resume">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + (saved.mode === 'ai' ? 'Contro ' + (saved.cliente ? esc(saved.names[1]) : 'Dante') : saved.mode === 'online' ? 'Online con ' + esc(saved.names[saved.guest ? 0 : 1]) : 'In due') + ', ' + saved.score[0] + ' a ' + saved.score[1] + '</small></span></button>';
     h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + SBPOSTI.map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === 2) + '">' + n + '</button>'; }).join('') + '</div>';
     h += monScelta('sbarazzino', 2, false, saved); h += '<button class="btn gold aiStart" data-act="setup-ai"><span class="medal dante" aria-hidden="true"></span>Gioca contro Dante</button>';
-    h += '<button class="btn onlineStart" data-act="online">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>';
-    h += '<button class="quiet" data-act="setup-local">' + ic('smartphone') + 'In due sullo stesso telefono</button>' + guidaTasto('sbarazzino') + '</div></section>';
+    h += '<div class="tassi">' + onlineTasto('online') + tasso('setup-local', 'smartphone', 'In due', 'Un telefono', ' aria-label="In due sullo stesso telefono"') + '</button>' + guidaTasto('sbarazzino') + '</div></div></section>';
     root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } else { if (first) beep('broom', 380); }
   }
   function fanChange() {                                   /* un tocco al ventaglio e le carte cambiano */
@@ -6378,7 +6377,7 @@ var CT = CT_F();
     h += '</div><div class="titleGroup"><h1>' + D.nome + '</h1><p class="subtitle">' + s.sotto + '</p></div><div class="startActions">'; if (rs && rs.g === id) h += riprendiRete(rs); if (g) h += '<button class="btn resume" data-act="riprendi" data-g="' + id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + inCorso(id, g) + '</small></span></button>';
     if (giocoPosti(id).length > 1) h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + giocoPosti(id).map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>';
     h += monScelta(id, o.n, cop, g);
-    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><button class="quiet varianti" data-act="varianti">' + ic('sliders', 19) + '<span>' + (D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv]) + (cop ? ', ' + coppieTesto(o.n) : '') + '<small>' + tvOpzTesto(D, o.opz) + '</small></span></button>' + guidaTasto(id) + (D.solo ? '' : '<button class="btn onlineStart" data-act="online-gioco">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
+    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><div class="tassi">' + tasso('varianti', 'sliders', D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv], D.solo || D.senzaLv ? 'Come si gioca' : 'Varianti') + '</button>' + (D.solo ? '' : onlineTasto('online-gioco')) + guidaTasto(id) + '</div><p class="opzOra">' + [cop ? maiusc(coppieTesto(o.n)) + '.' : '', tvOpzTesto(D, o.opz)].filter(Boolean).join(' ') + '</p>' + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
     root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } if (D.mazzo === 'fr') francesiPronte();
   }
   function variantiDialog(id) {
@@ -6806,7 +6805,10 @@ var CT = CT_F();
       : '<div class="guRisp">' + L.map(function (t, i) { return '<button type="button" data-i="' + i + '">' + t + '</button>'; }).join('') + '</div>') + '<p class="guDetto" role="status"></p></div>';
   }
   function guGiusta(p, i) { return p.r ? p.ok === i : p.ok.split(' ').indexOf(p.c.split(' ')[i]) >= 0; }
-  function guidaTasto(id) { var st = load('cit-stat', {})[id]; return '<button class="quiet impara" data-act="guida" data-g="' + id + '">' + ic('graduation-cap') + '<span>Impara a giocare' + (st || load('cit-guida', {})[id] ? '' : '<small>Prima volta? Bastano due minuti</small>') + '</span></button>'; }
+  /* sotto "Gioca" tre tasti in fila: icona, nome e una riga piccola */
+  function tasso(act, icona, testo, sotto, altro) { return '<button type="button" class="tasso" data-act="' + act + '"' + (altro || '') + '>' + ic(icona, 25) + '<b>' + testo + '</b>' + (sotto ? '<small>' + sotto + '</small>' : ''); }
+  function guidaTasto(id) { var st = load('cit-stat', {})[id]; return tasso('guida', 'graduation-cap', 'Impara', st || load('cit-guida', {})[id] ? 'Come si gioca' : 'Due minuti', ' data-g="' + id + '" aria-label="Impara a giocare"') + '</button>'; }
+  function onlineTasto(act) { var n = lobbyFree(); return tasso(act, 'globe', 'Online', 'Con gli amici', ' aria-label="Gioca online"') + '<em class="lbBadge"' + (n ? '' : ' hidden') + '>' + (n || '') + '</em></button>'; }
   function guida(id) {
     var L = GUIDA[id], k = 0, trovate = {}, fatta = false, tavolo = S.view === 'tavolo' || S.view === 'game', ferma = !tavolo && id !== 'sbarazzino' && !!salvata(id), d;      /* ferma: c'è una partita in sospeso, che non va cancellata */
     function mostra(verso) {

@@ -975,3 +975,33 @@ dialog.sala{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-hei
 /* fine partita: "Torna alla home" non deve finire sul ricamo in fondo */
 html:not(.carta) .ending{padding-bottom:calc(60px + var(--sb));gap:10px}html:not(.carta) .ending .narrow{gap:13px}
 @media (min-height:561px){html:not(.carta) .ending .victory{height:168px}}
+
+/* ---------- terzo giro di grafica ---------- */
+/* pagina del gioco: tutto in una schermata */
+.tassi{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:9px;width:100%}
+.tasso{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;padding:8px 4px 9px;border-radius:12px;color:var(--linen);background:var(--tondo);box-shadow:inset 0 0 0 1.5px #f3e6c640,0 3px 0 var(--btn2),0 6px 10px #0006;transition:transform .09s}
+.tasso:active{transform:translateY(3px)}.tasso svg{color:var(--ochre)}.tasso b{font:800 17px/1 var(--disp)}.tasso small{font-size:12px;line-height:1.1;color:var(--mut);text-align:center}
+.tasso .lbBadge{position:absolute;right:6px;top:6px}
+.opzOra{margin:-2px 0 0;font-size:13.5px;line-height:1.35;color:var(--mut);text-align:center;text-wrap:balance}.opzOra:empty{display:none}
+@media (orientation:portrait){.scheda.pagina .fan{width:min(74vw,350px,29vh)}.scheda.pagina{gap:clamp(6px,1.5vh,18px)}.scheda.pagina h1{font-size:clamp(42px,12.8vw,92px)}}
+.scheda:has(.stat) .startActions{margin-bottom:0}.scheda .stat{margin:-2px 0 auto}
+/* tasti: oro il primo, carta tutti gli altri */
+html:not(.carta) .btn:not(.gold):not(.accusa):not(.stradaB){color:var(--ink);background:#efe0bb;box-shadow:inset 0 0 0 1.5px #fff7e2,0 4px 0 #a88d5a,0 8px 14px #0007}
+html:not(.carta) .btn:not(.gold):not(.accusa):not(.stradaB):active:not(:disabled){box-shadow:inset 0 0 0 1.5px #fff7e2,0 1px 0 #a88d5a,0 3px 6px #0007}
+html:not(.carta) .btn.segno[aria-pressed=true]{background:var(--ochre)!important}
+html:not(.carta) .btn:disabled{opacity:.5}
+/* tocca a me: il cartellino si accende */
+html:not(.carta) .sboard[data-t=me] .sstatus .line>span:not(.counter):not(:empty){color:#fff6df;font-weight:700;background:var(--orlo2);box-shadow:0 0 0 2px var(--ochre)}
+/* finestre: stoffa vera e il titolo su un cartellino */
+html:not(.carta) dialog:not(.sheet):not(.chat){background:linear-gradient(color-mix(in srgb,var(--orlo2) 52%,transparent),color-mix(in srgb,var(--orlo2) 76%,transparent)),var(--cloth) var(--panno) 0 0/192px}
+html:not(.carta) dialog:not(.sheet):not(.chat) .bar h2{min-width:0;padding:6px 16px 9px;margin-left:-4px;border-radius:6px;font-size:24px;color:var(--ink);background:#f1e3c0;box-shadow:inset 0 0 0 1px #fff6de,0 3px 7px #0008;outline:1.5px dashed #8d7a4f99;outline-offset:-4px;transform:rotate(-1deg)}
+html:not(.carta) .body h3{color:var(--ochre)}html:not(.carta) .sheet .body h3{color:var(--ink)}
+/* casa: ogni gioco ha il suo posto cucito sulla tovaglia */
+html:not(.carta) .gioco{padding:9px 3px 10px;border-radius:11px;background:#0000002b;box-shadow:inset 0 0 0 1px #f3e6c624;flex-basis:calc(33.33% - 6px)}html:not(.carta) .giochi{gap:8px}html:not(.carta) .gioco:active{background:#0000004d}
+html:not(.carta) .sezione{padding:30px 11px 15px}html:not(.carta) .gioco b{font-size:clamp(14.5px,3.9vw,22px)}html:not(.carta) .gioco .ventaglio{width:min(92%,140px)}
+@media (orientation:landscape) and (max-height:560px){html:not(.carta) .gioco{flex-basis:calc(16.66% - 7px)}html:not(.carta) .gioco .ventaglio{width:min(92%,24vh)}.tasso{min-height:58px;gap:2px;padding:5px 4px 6px}.tasso small,.opzOra{display:none}}
+/* carta intagliata */
+.carta .tasso{color:var(--ink);background:var(--well);box-shadow:none;border-radius:15px 12px 16px 13px}.carta .tasso:active{background:var(--foglio2)}.carta .tasso svg{color:#2273a8}.carta .tasso b{font-weight:400;font-size:20px}.carta .tasso small{color:var(--mut)}
+.carta .toggle input:checked+i::after{background:#fff}
+/* petrangola: due tasti lunghi accanto al mazzo, senza finirci sopra */
+.f-monte:not(.land) .sactions .btn{min-width:0;padding:4px 8px;font-size:16px;line-height:1.05;white-space:normal}
