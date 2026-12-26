@@ -5,7 +5,7 @@ App Android con trentanove giochi di carte: **Sbarazzino, Briscola, Scopa, Tress
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **3.5.0**.
+Versione attuale: **3.6.0**.
 
 Nel menu del tavolo si sceglie il **ritmo di gioco**: calmo, normale o svelto. Vale per tutti i giochi.
 
@@ -46,6 +46,11 @@ In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte
 La **bravura** confronta ogni mossa con quella di un giocatore attento, usando solo ciò che chi giocava poteva sapere. Il **culo** è ciò che resta del risultato.
 Durante la mano le barre usano solo le carte già viste da chi guarda, così non svelano quelle degli altri.
 I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`. Le smazzate di Spider che si riescono sempre a finire si trovano con `strumenti/spider.js`.
+
+## Impara a giocare
+
+Ogni gioco ha la sua guida: una lezione a passi, con le carte disegnate e qualche prova da fare toccando la carta giusta. Si apre dalla pagina del gioco e dal menu del tavolo, anche a partita iniziata, e alla fine fa cominciare una partita.
+Le lezioni stanno in `GUIDA`, in `sorgenti/gioco/app.js`: un gioco nuovo deve averne una.
 
 ## Installare l'app
 
