@@ -53,9 +53,10 @@ I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `fin
 
 ## Palazzinaro Festa
 
-Lo stesso tabellone del Palazzinaro, in versione gioco festa: pochi giri, oggetti, colpi di scena, e un minigioco per tutti alla fine di ogni giro. Vince chi ha più corone.
-Le regole stanno nel motore (`id: 'festa'`), i nove minigiochi in `FGG`: ognuno gioca sul suo telefono con lo stesso seme, e al tavolo arriva solo il risultato, quando tocca a lui.
-Un minigioco nuovo vuole una riga in `GIOCHINI` (chi vince, massimo, quanto fa il computer), una in `FGN` (nome e spiegazione), una funzione in `FGG` e il suo risultato a parole in `fgTesto`.
+Una città da girare, pochi giri, oggetti, colpi di scena, e un minigioco per tutti alla fine di ogni giro. Vince chi ha più corone.
+Le regole stanno nel motore (`id: 'festa'`): le caselle 0-23 sono il giro lungo, 24-29 la scorciatoia. La mappa la disegna `citta` su una tela, una volta sola per ogni ora del giorno; le strade sono i punti di `GIROLUNGO` e `CORTA`.
+I sei minigiochi sono in `FGG`: ognuno gioca sul suo telefono con lo stesso seme, e al tavolo arriva solo il risultato, quando tocca a lui.
+Un minigioco nuovo vuole una riga in `GIOCHINI` (massimo, quanto fa il computer), una in `FGN` (nome, spiegazione, gesto) e una funzione in `FGG`.
 
 ## Impara a giocare
 
