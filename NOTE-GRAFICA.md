@@ -7,7 +7,7 @@ Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai tel
 - [x] Tappa 3: pezzi comuni, home, scheda, La Compagnia, tutte le famiglie, fine partita comune.
 - [x] Tappa 4: i 41 giochi guardati a 350x640, 390x844, 844x390 e 820x1180 e corretti.
 - [ ] Mattia guarda la prova e decide se pubblicare. Finché non lo dice, niente main e niente versione.
-- [ ] Su main arriverà una guida in tutti i giochi (tocca app.js e app.css): va unita qui e vestita con questo stile.
+- [x] Unita la guida "Impara a giocare" (3.6.0 di main) e vestita: stili `.gu*` in fondo a `app.css`.
 
 ## Dove sta il codice
 - `app.js`, sezione "il paese di carta": luce (`LUCE`), tempi (`TM`), paesaggio (`paeCrea`, `paeOra`), risposta al seme (`reagisci`, `schegge`, `posata`), scopa (`spazza`), tocco che salta (`salta`), mossa migliore (`bellaSegna`, `bellaTv`), personaggi (`disegnaPersone`).
@@ -32,7 +32,7 @@ Ramo `grafica-nuova`. Mai su main: da main l'aggiornamento arriva da solo ai tel
 
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
-- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,67. Il telefono tiene due copie del gioco: meno pesa, meglio è.
+- app.js più app.css sotto 3,5 milioni di caratteri. Ora 2,67 con la guida. Il telefono tiene due copie del gioco: meno pesa, meglio è.
 - `sbz-bella` e `sbz-bella2` in localStorage sono chiavi nuove, solo per la mossa migliore: i salvataggi non cambiano.
 
 ## Non provato
