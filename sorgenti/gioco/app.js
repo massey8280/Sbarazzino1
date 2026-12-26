@@ -867,7 +867,7 @@ var CT_F = function () {
   function pregio(c) { var v = vl(c); return .6 + (sm(c) === 2 ? 1 : 0) + (c === SETTE_D ? 6 : 0) + (v === 7 ? 1.8 : v === 6 ? .8 : v === 1 ? .5 : 0); }
 
   function pesca(D) {
-    D.fam = 'scopa'; D.mazzo = 'it';
+    D.fam = 'scopa'; D.mazzo = 'it'; D.pregio = D.pregio || pregio;
     D.nuova = function (o, rnd) { var G = base(D, o); D.mano(G, rnd); return G; };
     D.mano = function (G, rnd) {
       var n = G.n, m, k; G.round++; if (G.round > 1) G.mz = (G.mz + 1) % n;
@@ -881,10 +881,10 @@ var CT_F = function () {
       var t = G.tav, v = vl(c), eq; if (D.asso && rg(c) === 0) { eq = t.filter(function (x) { return rg(x) === 0; }); return eq.length ? eq.map(function (x) { return [x]; }) : t.length ? [t.slice()] : []; }
       eq = t.filter(function (x) { return vl(x) === v; }); return eq.length ? eq.map(function (x) { return [x]; }) : somme(t, v);
     };
-    D.mosse = function (G, p) { var o = []; if (G.fase === 'gioco' && G.turno === p) G.mani[p].forEach(function (c) { var q = D.opzioniCarta(G, c); if (q.length) q.forEach(function (x) { o.push({ t: 'gioca', c: c, pr: x }); }); else o.push({ t: 'gioca', c: c, pr: null }); }); return o; };
+    D.mosse = function (G, p) { var o = []; if (G.fase === 'gioco' && G.turno === p) G.mani[p].forEach(function (c) { if (D.ferma && D.ferma(G, p, c)) return; var q = D.opzioniCarta(G, c); if (q.length) q.forEach(function (x) { o.push({ t: 'gioca', c: c, pr: x }); }); else o.push({ t: 'gioca', c: c, pr: null }); }); return o; };
     D.fai = function (G, p, a, rnd, sim) {
       var ev = [], c = a.c, q, sq = G.sq[p]; if (G.fase !== 'gioco' || G.turno !== p || a.t !== 'gioca' || G.mani[p].indexOf(c) < 0) err();
-      q = D.opzioniCarta(G, c); var pr = a.pr && a.pr.length ? a.pr : null; if (q.length) { if (!sim) { var k = pr && chiave(pr); if (!pr || !q.some(function (x) { return chiave(x) === k; })) err('Presa non valida'); } } else pr = null;
+      if (!sim && D.ferma && D.ferma(G, p, c)) err('C\u2019\u00e8 un asso in tavola: il tuo non si pu\u00f2 calare'); q = D.opzioniCarta(G, c); var pr = a.pr && a.pr.length ? a.pr : null; if (q.length) { if (!sim) { var k = pr && chiave(pr); if (!pr || !q.some(function (x) { return chiave(x) === k; })) err('Presa non valida'); } } else pr = null;
       togli(G.mani[p], c); var fine = !G.mazzo.length && G.mani.every(function (h) { return !h.length; }), assoTutto = D.asso && rg(c) === 0 && pr && rg(pr[0]) !== 0 && pr.length === G.tav.length, sc = false;
       if (pr) {
         G.tav = G.tav.filter(function (x) { return pr.indexOf(x) < 0; }); G.prese[sq].push(c); Array.prototype.push.apply(G.prese[sq], pr); G.ultimo = p;
@@ -915,9 +915,9 @@ var CT_F = function () {
     D.utile = function (G, p) { var r = G.ris.tot, me = G.sq[p], b = -1e9; r.forEach(function (x, i) { if (i !== me && x > b) b = x; }); return r[me] - b + (G.fase === 'partita' ? (G.vince === me ? 6 : -6) : 0); };
     /* mossa svelta: quanto guadagno meno quanto lascio a chi gioca dopo */
     D.svelta = function (G, p, rnd, rum) {
-      var h = G.mani[p], best = null, bv = -1e9, i, j, resta = G.mazzo.length, ignote = null, ult = !resta && h.length === 1, dopo = G.mani[(p + 1) % G.n].length || resta;
+      var h = G.mani[p], best = null, bv = -1e9, i, j, resta = G.mazzo.length, ignote = null, ult = !resta && h.length === 1, dopo = G.mani[(p + 1) % G.n].length || resta, pregio = D.pregio;
       for (i = 0; i < h.length; i++) {
-        var c = h[i], q = D.opzioniCarta(G, c), mm = q.length ? q : [null];
+        if (D.ferma && D.ferma(G, p, h[i])) continue; var c = h[i], q = D.opzioniCarta(G, c), mm = q.length ? q : [null];
         for (j = 0; j < mm.length; j++) {
           var pr = mm[j], v = 0, t, s = 0, val = 0, k; if (pr) { v = pregio(c); for (k = 0; k < pr.length; k++) v += pregio(pr[k]); if (pr.length === G.tav.length && !ult && !(D.asso && rg(c) === 0 && !G.opz.assoScopa)) v += 8; t = G.tav.filter(function (x) { return pr.indexOf(x) < 0; }); if (D.asso && rg(c) === 0 && val < 3) v -= 1.2; }
           else { v = -pregio(c) * .75 - (D.asso && rg(c) === 0 ? 3 : 0); t = G.tav.concat([c]); }
@@ -943,6 +943,48 @@ var CT_F = function () {
     id: 'asso', nome: 'Asso piglia tutto', posti: [2, 3, 4], coppie: function (n) { return n === 4; }, asso: true, carte: function () { return 3; }, tavola: function () { return 4; },
     opzioni: [tgt(11), { k: 'assoScopa', nome: 'L\u2019asso fa scopa', testo: 'Quando l\u2019asso prende tutto vale anche una scopa.', tipo: 'si', def: false }]
   }));
+
+  /* --- sbarazzino in tre, quattro (a coppie) o sei (due squadre): le regole sono quelle di SB, che resta il gioco in due.
+     In più di due, carte e denari vanno a chi ne ha di più. L'accusa si dichiara prima di giocare, e le tre carte restano scoperte (note) --- */
+  (function () {
+    var RE_D = 2 * 13 + 12, D = pesca({
+      id: 'sbarazzini', nome: 'Sbarazzino', posti: [3, 4, 6], coppie: function (n) { return n > 3; }, asso: true, unita: 'punti', carte: function () { return 3; }, tavola: function () { return 4; }, pregio: function (c) { return pregio(c) + (c === RE_D ? 4.5 : 0); },
+      opzioni: [{ k: 'target', nome: 'Punti per vincere', tipo: 'scelta', val: [[21, '21'], [31, '31'], [41, '41']], def: 21 }, { k: 'assoAsso', nome: 'Asso prende asso', testo: 'Se in tavola c\u2019\u00e8 un asso, il tuo asso prende solo quello. Spento: non puoi calarlo.', tipo: 'si', def: false }]
+    });
+    var nuova = D.nuova, mano = D.mano, fai = D.fai, svelta = D.svelta, mosse = D.mosse, vista = D.vista, ia = D.ia;
+    function eAsso(c) { return rg(c) === 0; }
+    D.nuova = function (o, rnd) { var G = nuova.call(D, o, rnd); G.opz.assoScopa = true; return G; };
+    D.mano = function (G, rnd) { var ev = mano.call(D, G, rnd); G.note = liste(G.n); G.accuse = zeri(G.ns); return ev; };
+    /* con un asso in tavola il mio non si cala, a meno che in mano abbia solo assi */
+    D.ferma = function (G, p, c) { return eAsso(c) && !G.opz.assoAsso && G.tav.some(eAsso) && !G.mani[p].every(eAsso); };
+    /* tre carte uguali 7 punti; nove o meno in tutto 2 punti, 3 se due sono uguali */
+    D.vale = function (h) { if (h.length !== 3) return 0; var v = h.map(vl), u = (v[0] === v[1]) + (v[1] === v[2]) + (v[0] === v[2]); return u === 3 ? 7 : somma(v) > 9 ? 0 : u ? 3 : 2; };
+    D.accusa = function (G, p) { return G.fase === 'gioco' && G.turno === p && !G.note[p].length ? D.vale(G.mani[p]) : 0; };
+    D.mosse = function (G, p) { return (D.accusa(G, p) ? [{ t: 'accusa' }] : []).concat(mosse.call(D, G, p)); };
+    D.niente = function (V, p) { return D.accusa(V, p) > 0; };                      /* dichiarare conviene sempre: non c'è da pensarci */
+    D.svelta = function (G, p, rnd, rum) { return D.accusa(G, p) ? { t: 'accusa' } : svelta.call(D, G, p, rnd, rum); };
+    D.ia = function (V, p, lv, rnd) { return D.accusa(V, p) ? { t: 'accusa' } : ia.call(D, V, p, lv, rnd); };
+    /* { t: 'accusa' } dichiara e basta; { t: 'gioca', acc: true } dichiara e gioca in un colpo */
+    D.fai = function (G, p, a, rnd, sim) {
+      var ev = [], b; if (a.t === 'accusa' || a.acc) {
+        b = D.accusa(G, p); if (!b) err('Non hai un\u2019accusa da dichiarare'); if (a.t === 'gioca' && !mosse.call(D, G, p).some(function (x) { return x.c === a.c && chiave(x.pr || []) === chiave(a.pr || []); })) err();
+        G.accuse[G.sq[p]] += b; G.note[p] = G.mani[p].slice(); ev.push({ k: 'accusa', p: p, punti: b, carte: G.note[p].slice() }); if (a.t === 'accusa') return ev;
+      }
+      b = fai.call(D, G, p, a, rnd, sim); togli(G.note[p], a.c); return ev.concat(b);
+    };
+    D.vista = function (G, p) { var V = vista.call(D, G, p); G.note.forEach(function (l, q) { if (q !== p) l.forEach(function (c, i) { V.mani[q][i] = c; }); }); return V; };
+    D.campiona = function (V, p, rnd) { var W = copia(V), x = {}, q; V.note.forEach(function (h) { h.forEach(function (c) { x[c] = 1; }); }); var m = mescola(D.ignote(V, p).filter(function (c) { return !x[c]; }), rnd); for (q = 0; q < V.n; q++) if (q !== p) W.mani[q] = V.note[q].concat(m.splice(0, V.mani[q].length - V.note[q].length)); W.mazzo = m; return W; };
+    function prim(h) { var b = [0, 0, 0, 0]; h.forEach(function (c) { var v = PRI[vl(c)]; if (v > b[sm(c)]) b[sm(c)] = v; }); return somma(b); }      /* qui il seme che manca conta zero, come in due */
+    D.conta = function (G) {
+      var ns = G.ns, t = G.prese, righe = [], tot = zeri(ns);
+      function riga(n, v, uno, si) { var p = zeri(ns), m; if (uno) { m = massimi(v); if (m.length === 1 && v[m[0]] > 0) p[m[0]] = 1; } else p = v.slice(); p.forEach(function (x, i) { tot[i] += x; }); righe.push({ n: n, v: v, p: p, si: si }); }
+      function chi(c) { return t.map(function (h) { return h.indexOf(c) >= 0 ? 1 : 0; }); }
+      riga('Carte', t.map(function (h) { return h.length; }), true); riga('Denari', t.map(function (h) { return h.filter(function (c) { return sm(c) === 2; }).length; }), true); riga('Settebello', chi(SETTE_D), false, true); riga('Re bello', chi(RE_D), false, true);
+      riga('Primiera', t.map(prim), true); riga('Scope', G.scope.slice(), false); riga('Accuse', G.accuse.slice(), false);
+      G.punti = G.punti.map(function (x, i) { return x + tot[i]; }); G.ris = { righe: righe, tot: tot }; traguardo(G, G.opz.target);
+    };
+    gioco(D);
+  })();
 
   /* --- rubamazzo: conta solo quante carte hai, e il mazzetto si ruba --- */
   gioco({
@@ -4534,6 +4576,7 @@ var CT = CT_F();
     S.fan.forEach(function (c, i) { h += '<span class="card" style="--i:' + (i - 2) + ';--step:' + i + '">' + face(c) + '</span>'; });
     h += (CARTA ? '</button><div class="titleGroup"><h1>Sbarazzino</h1><p class="subtitle">La scopa con l\u2019asso pigliatutto</p>' : '</button><div class="titleGroup"><h1>Sbarazzino</h1><p class="subtitle">La scopa con l\u2019asso pigliatutto</p>' + (first ? '<i class="hbroom" aria-hidden="true"></i>' : '')) + '</div><div class="startActions">';
     if (saved && saved.phase !== 'gameEnd') h += '<button class="btn resume" data-act="resume">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + (saved.mode === 'ai' ? 'Contro ' + (saved.cliente ? esc(saved.names[1]) : 'Dante') : saved.mode === 'online' ? 'Online con ' + esc(saved.names[saved.guest ? 0 : 1]) : 'In due') + ', ' + saved.score[0] + ' a ' + saved.score[1] + '</small></span></button>';
+    h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + SBPOSTI.map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === 2) + '">' + n + '</button>'; }).join('') + '</div>';
     h += monScelta('sbarazzino', 2, false, saved); h += '<button class="btn gold aiStart" data-act="setup-ai"><span class="medal dante" aria-hidden="true"></span>Gioca contro Dante</button>';
     h += '<button class="btn onlineStart" data-act="online">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>';
     h += '<button class="quiet" data-act="setup-local">' + ic('smartphone') + 'In due sullo stesso telefono</button>' + guidaTasto('sbarazzino') + '</div></section>';
@@ -5094,6 +5137,39 @@ var CT = CT_F();
     })
   });
 
+  /* sbarazzino in più di due: l'accusa si dichiara col suo tasto, e chi se la dimentica viene avvisato */
+  FAM.sbarazzini = Object.assign({}, FAM.scopa, {
+    /* sotto il nome: in tre i punti di accusa (le scope sono già sul mazzetto), in sei chi è della mia squadra */
+    nota: function (p) { var V = TV.V, a; if (V.n === 6) return squadra(p) ? '<u class="sotto conTe">con te</u>' : ''; if (V.ns < 3) return ''; a = V.accuse[p]; return '<i>' + V.punti[p] + '</i>' + (a ? '<u class="sotto">acc. ' + a + '</u>' : ''); },
+    /* in tre le voci sono troppe per stare in fila: vanno una per riga, e i giocatori in colonna */
+    tabella: function (R) {
+      if (TV.V.ns < 3) return tvTabella(R); var V = TV.V, o = tvOrdS(), k = 0; function fila(n, f, cls) { return '<div class="trow' + (cls || '') + '" style="--i:' + (k++) + '"><b>' + n + '</b>' + o.map(f).join('') + '</div>'; }
+      return '<div class="tally perTre">' + fila('', function (s) { return '<span>' + esc(tvNomeS(s)) + '</span>'; }, ' head') + R.righe.map(function (q) { return fila(q.n, function (s) { return '<span class="' + (q.p[s] ? 'win' : '') + '">' + (q.si ? (q.v[s] ? 'S\u00ec' : '\u2013') : q.v[s] || '\u2013') + (q.p[s] && q.v[s] !== q.p[s] || q.si && q.p[s] ? '<em>+' + q.p[s] + '</em>' : '') + '</span>'; }); }).join('') +
+        fila('Questa mano', function (s) { return '<span>' + segno(R.tot[s]) + '</span>'; }, ' sum') + fila('Totale', function (s) { return '<span>' + V.punti[s] + '</span>'; }, ' sum') + '</div>';
+    },
+    stato: function (mio) {
+      var V = TV.V, c = Object.keys(TV.sel)[0], b = mio && TV.D.accusa(V, TV.io); if (!mio || V.fase !== 'gioco') return FAM.scopa.stato.call(this, mio); if (c == null) return b ? 'Hai un\u2019accusa da ' + b + ' punti: dichiarala prima di giocare' : FAM.scopa.stato.call(this, mio);
+      if (TV.D.ferma(V, TV.io, +c)) return 'C\u2019\u00e8 un asso in tavola: il tuo asso non si pu\u00f2 calare'; if (CT.rg(+c) === 0 && TV.pr && CT.rg(TV.pr.pr[0]) !== 0) return 'Asso pigliatutto: prende tutto e fa scopa'; return FAM.scopa.stato.call(this, mio);
+    },
+    azioni: function (mio) {
+      if (!mio) return ''; var V = TV.V, b = TV.D.accusa(V, TV.io), c = Object.keys(TV.sel)[0], h = b ? '<button class="btn accusa" data-act="tv-accusa">Accusa +' + b + '</button>' : '';
+      return h + (c != null && TV.D.ferma(V, TV.io, +c) ? '<button class="btn playBtn" disabled>Non giocabile</button>' + bulbo() : FAM.scopa.azioni.call(this, mio));
+    },
+    manda: function (c) {
+      if (!tvMio()) return; c = +c; var me = this, b = TV.D.accusa(TV.V, TV.io), a = { t: 'gioca', c: c }, r = S.run; if (TV.D.ferma(TV.V, TV.io, c)) { rifiuta(c); toast('C\u2019\u00e8 un asso in tavola: il tuo non si pu\u00f2 calare'); return; } if (!b) { FAM.scopa.manda.call(me, c); return; }
+      if (TV.pr) a.pr = TV.pr.pr; dialog({
+        title: 'Hai un\u2019accusa', body: '<p>Le tue tre carte valgono <b>' + b + ' punti</b> di accusa. Per segnarli devi mostrarle prima di giocare.</p><button class="btn gold" data-a="yes">Dichiara e gioca</button><button class="btn" data-a="no">Gioca senza dichiarare</button>', onClose: function () { if (TV && S.view === 'tavolo') tvRender(); },
+        onClick: function (e, d, close) { var x = e.target.closest('[data-a]'); if (!x) return; if (x.dataset.a === 'yes') a.acc = true; close(); if (r !== S.run || !tvMio()) return; TV.sel = {}; TV.pr = TV.op = null; tvMossa(a); }
+      });
+    },
+    lascia: function (k, su) { if (su && TV.D.ferma(TV.V, TV.io, +k)) { TV.sel = {}; TV.pr = TV.op = null; tvRender(); toast('C\u2019\u00e8 un asso in tavola: il tuo non si pu\u00f2 calare'); return; } FAM.scopa.lascia.call(this, k, su); },
+    act: function (a, b) { if (a === 'tv-accusa') { if (tvMio()) { TV.sel = {}; TV.pr = TV.op = null; tvMossa({ t: 'accusa' }); } } else FAM.scopa.act.call(this, a, b); },
+    consiglio: function (R) { return R.a.t === 'accusa' ? 'Dichiara l\u2019accusa: sono ' + TV.D.accusa(TV.V, TV.io) + ' punti sicuri.' : FAM.scopa.consiglio.call(this, R); },
+    ev: Object.assign({}, FAM.scopa.ev, {
+      accusa: async function (e) { TV.V.accuse[TV.V.sq[e.p]] += e.punti; beep('stamp'); buzz(18); fumetto(e.p, 'Accuso!', 1900); toast('<span><b>' + esc(tvNome(e.p)) + '</b>: accusa, +' + e.punti + ' punti</span>' + minis(e.carte), 2400); tvHud(); await later(1500); }
+    })
+  });
+
   /* mazzo in mezzo al tavolo e carte scoperte dei vicini ben visibili */
   var CENTRO = {
     due: true, oppGrande: true, grande: function () { return false; }, railPad: function () { return [0, 0]; },
@@ -5514,10 +5590,20 @@ var CT = CT_F();
     festa: { sotto: 'Minigiochi, sorprese e corone da conquistare', carte: [110, 113, 0, 114, 115] },
     freecell: { sotto: 'Quattro posti liberi, e quasi sempre riesce', carte: [38, 12, 24, 49, 13] }
   };
+  /* Sbarazzino è un gioco solo con due motori: 'sbarazzino' in due (SB), 'sbarazzini' in tre, quattro o sei (CT). Sullo scaffale c'è solo il primo */
+  SCAFFALE.sbarazzini = SCAFFALE.sbarazzino; var SBPOSTI = [2, 3, 4, 6];
+  function padre(id) { return id === 'sbarazzini' ? 'sbarazzino' : id; }
+  function quantiDi(id) { return id === 'sbarazzino' ? 2 : scelte(id).n; }
+  /* cambia in quanti si gioca e dice con quale motore */
+  function inTanti(id, n) { if (padre(id) === 'sbarazzino') { P.sbPiu = n > 2; id = n > 2 ? 'sbarazzini' : 'sbarazzino'; } if (id === 'sbarazzino') { P.ultimo = id; store('sbz-prefs', P); return id; } var o = scelte(id); o.n = n; tieni(id, o); return id; }
+  /* quale delle due pagine aprire: quella con la partita in sospeso, o l'ultima usata */
+  function qualeSb() { var a = salvata('sbarazzino'), b = salvata('sbarazzini'); return !a !== !b ? (b ? 'sbarazzini' : 'sbarazzino') : P.sbPiu ? 'sbarazzini' : 'sbarazzino'; }
+  function coppieTesto(n) { return n === 6 ? 'a squadre' : 'a coppie'; }
+  function tastiQuanti(id, ora) { return giocoPosti(id).map(function (n) { return '<button type="button" data-q="' + n + '" aria-pressed="' + (n === ora) + '">' + n + '</button>'; }).join(''); }
   var FILA = ['sbarazzino', 'briscola', 'scopa', 'tressette', 'marafone', 'petrangola', 'machiavelli', 'scala40', 'burraco', 'rubamazzo', 'scopone', 'asso', 'traversone', 'tombola', 'mercante', 'settemezzo', 'cucu', 'bestia', 'asino', 'chiamata', 'cirulla', 'ramino', 'dubito', 'cinquecento', 'terziglio', 'camicia', 'otto', 'presidente', 'uomonero', 'pinnacola', 'canasta', 'famiglia', 'poker', 'texas', 'blackjack', 'oca', 'palazzi', 'festa', 'klondike', 'piramide', 'spider', 'freecell'];
   function giocoNome(id) { return SCAFFALE[id].nome || CT.giochi[id].nome; }
   function giocoMazzo(id) { return id === 'sbarazzino' ? 'it' : CT.giochi[id].mazzo; }
-  function cartaDi(id, c) { if (id === 'tombola') return '<span class="card numero">' + c + '</span>'; if (FAM[id] && FAM[id].finta) return FAM[id].finta(c); return '<span class="card"' + (giocoMazzo(id) === 'fr' ? ' data-fr="' + c + '"' : '') + '>' + faccia(c, giocoMazzo(id), id === 'asso' || id === 'sbarazzino') + '</span>'; }
+  function cartaDi(id, c) { if (id === 'tombola') return '<span class="card numero">' + c + '</span>'; if (FAM[id] && FAM[id].finta) return FAM[id].finta(c); return '<span class="card"' + (giocoMazzo(id) === 'fr' ? ' data-fr="' + c + '"' : '') + '>' + faccia(c, giocoMazzo(id), id === 'asso' || padre(id) === 'sbarazzino') + '</span>'; }
   function salvata(id) { var g = load(id === 'sbarazzino' ? 'sbz-game' : 'cit-' + id, null); return g && g.phase !== 'gameEnd' && g.fase !== 'partita' && (id !== 'festa' || g.mappa === 2) ? g : null; }
   function francesiPronte() { mazzoFr().then(function () { $$('[data-fr]').forEach(function (e) { var c = +e.dataset.fr, im = e.firstChild; if (im) im.src = srcCarta(c, 'fr'); e.removeAttribute('data-fr'); }); }); }
   function inCasa() { return S.view === 'home' || S.view === 'scheda' || S.view === 'bar'; }
@@ -5526,20 +5612,20 @@ var CT = CT_F();
   }
   /* i giochi in casa, per famiglia; chi non ha una sezione sua finisce nell'ultima */
   var SEZIONI = [['Pigliatutto', ['scopa', 'ruba']], ['Assi e carichi', ['prese']], ['Tris e scale', ['ramino', 'machi', 'burraco']], ['Famiglia', ['famiglia', 'tombola', 'fiera', 'asino', 'uomonero', 'banco', 'cucu', 'camicia']], ['Solitari', ['solitario']], ['Da tabellone', ['oca', 'monopoli']], ['Furbi e svelti', null]];
-  function giocoPosti(id) { return id === 'sbarazzino' ? [2] : CT.giochi[id].posti; }
+  function giocoPosti(id) { return padre(id) === 'sbarazzino' ? SBPOSTI : CT.giochi[id].posti; }
   function giocoSezione(id) { var f = id === 'sbarazzino' ? 'scopa' : CT.giochi[id].fam, i; for (i = 0; i < SEZIONI.length - 1; i++) if (SEZIONI[i][1].indexOf(f) >= 0) return i; return SEZIONI.length - 1; }
   function daSoli(id) { return !!id && id !== 'sbarazzino' && !!CT.giochi[id].solo; }
-  function postiTesto(L) { if (L[0] === 1) return 'da solo'; var a = L[0], z = L[L.length - 1]; return L.length === 1 ? 'in ' + a : L.length === 2 ? 'in ' + a + ' o ' + z : 'da ' + a + ' a ' + z; }
+  function postiTesto(L) { if (L[0] === 1) return 'da solo'; var a = L[0], z = L[L.length - 1]; return L.length === 1 ? 'in ' + a : L.length === 2 || z - a >= L.length ? 'in ' + L.slice(0, -1).join(', ') + ' o ' + z : 'da ' + a + ' a ' + z; }
   function ventaglio(id) { return '<span class="ventaglio" aria-hidden="true">' + SCAFFALE[id].carte.slice(1, 4).map(function (c) { return cartaDi(id, c); }).join('') + '</span>'; }
   function elencoGiochi() {
     var q = S.quanti, k = 0; return SEZIONI.map(function (z, i) {
       var L = FILA.filter(function (id) { return giocoSezione(id) === i && (!q || giocoPosti(id).indexOf(q) >= 0); }); if (!L.length) return '';
-      return (CARTA ? '<section class="sezione">' : '<section class="sezione p-') + (CARTA ? paeStriscia(i, 400, 92) : PANNO_SEZ[i]) + (CARTA ? '<h2>' : '"><h2>') + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + (k++) + '">' + ventaglio(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) ? '<em>in corso</em>' : '') + '</button>'; }).join('') + '</div></section>';
+      return (CARTA ? '<section class="sezione">' : '<section class="sezione p-') + (CARTA ? paeStriscia(i, 400, 92) : PANNO_SEZ[i]) + (CARTA ? '<h2>' : '"><h2>') + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + (k++) + '">' + ventaglio(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) || id === 'sbarazzino' && salvata('sbarazzini') ? '<em>in corso</em>' : '') + '</button>'; }).join('') + '</div></section>';
     }).join('');
   }
   /* tutti i giochi da fare in compagnia, divisi come in casa */
   function perCategoria(ora) {
-    return SEZIONI.map(function (z, i) { var L = FILA.filter(function (g) { return !daSoli(g) && giocoSezione(g) === i; }); return L.length ? (CARTA ? '<div class="fam"><b>' : '<div class="fam p-' + PANNO_SEZ[i] + '"><b>') + z[0] + '</b>' + L.map(function (g) { return '<button type="button" data-g="' + g + '" aria-pressed="' + (g === ora) + '">' + giocoNome(g) + '</button>'; }).join('') + '</div>' : ''; }).join('');
+    return SEZIONI.map(function (z, i) { var L = FILA.filter(function (g) { return !daSoli(g) && giocoSezione(g) === i; }); return L.length ? (CARTA ? '<div class="fam"><b>' : '<div class="fam p-' + PANNO_SEZ[i] + '"><b>') + z[0] + '</b>' + L.map(function (g) { return '<button type="button" data-g="' + g + '" aria-pressed="' + (g === padre(ora)) + '">' + giocoNome(g) + '</button>'; }).join('') + '</div>' : ''; }).join('');
   }
   function filtraGiochi(n) { S.quanti = n; $$('.filtro button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.n === n); }); $('.scaffale').classList.remove('fresh', 'first'); $('.elenco').innerHTML = elencoGiochi(); francesiPronte(); }
   /* in cima: la partita lasciata a metà, o l'ultimo gioco fatto */
@@ -5566,9 +5652,9 @@ var CT = CT_F();
     var rs = reteSospesa(), id = S.gioco, D = CT.giochi[id], s = SCAFFALE[id], g = salvata(id), o = scelte(id), fresh = S.shown !== 'scheda' || S.mostrato !== id, cop = D.coppie(o.n), st = load('cit-stat', {})[id]; S.mostrato = id;
     var h = testata(true, id) + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + '"><div class="fan" aria-hidden="true">'; s.carte.forEach(function (c, i) { h += cartaDi(id, c).replace('class="card"', 'class="card" style="--i:' + (i - 2) + ';--step:' + i + '"'); });
     h += '</div><div class="titleGroup"><h1>' + D.nome + '</h1><p class="subtitle">' + s.sotto + '</p></div><div class="startActions">'; if (rs && rs.g === id) h += riprendiRete(rs); if (g) h += '<button class="btn resume" data-act="riprendi" data-g="' + id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + inCorso(id, g) + '</small></span></button>';
-    if (D.posti.length > 1) h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + D.posti.map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>';
+    if (giocoPosti(id).length > 1) h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + giocoPosti(id).map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>';
     h += monScelta(id, o.n, cop, g);
-    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><button class="quiet varianti" data-act="varianti">' + ic('sliders', 19) + '<span>' + (D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv]) + (cop ? ', a coppie' : '') + '<small>' + tvOpzTesto(D, o.opz) + '</small></span></button>' + guidaTasto(id) + (D.solo ? '' : '<button class="btn onlineStart" data-act="online-gioco">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
+    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><button class="quiet varianti" data-act="varianti">' + ic('sliders', 19) + '<span>' + (D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv]) + (cop ? ', ' + coppieTesto(o.n) : '') + '<small>' + tvOpzTesto(D, o.opz) + '</small></span></button>' + guidaTasto(id) + (D.solo ? '' : '<button class="btn onlineStart" data-act="online-gioco">' + ic('globe') + 'Gioca online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>') + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
     root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } if (D.mazzo === 'fr') francesiPronte();
   }
   function variantiDialog(id) {
@@ -5909,6 +5995,10 @@ var CT = CT_F();
       { t: 'Spostarne tante', x: 'Pi\u00f9 carte in fila si muovono insieme solo se ci sono abbastanza posti liberi per farlo <b>una alla volta</b>. Con quattro posti liberi sono cinque.', d: 'Ti restano due posti liberi e nessuna colonna vuota. Quante carte puoi spostare insieme?', r: ['Due', 'Tre', 'Cinque'], ok: 1, si: 'Due si parcheggiano, la terza si muove, e le altre la seguono.', no: 'Una per ogni posto libero, pi\u00f9 quella che si muove.' },
       { t: 'Al tavolo', x: 'Tocca una carta e va dove sta meglio, oppure trascinala. Non riempire subito i posti liberi. Se sbagli <b>annulli</b>.' }]
   };
+  GUIDA.sbarazzini = GUIDA.sbarazzino.slice(0, 6).concat([
+    { t: 'I punti di fine mano', x: 'Un punto a chi ha pi\u00f9 <b>carte</b>, uno a chi ha pi\u00f9 <b>denari</b>, uno per il <b>settebello</b>, uno per il <b>re bello</b> e uno per la <b>primiera</b>, dove contano soprattutto i sette. A pari il punto non va a nessuno.', f: ['Settebello e re bello: d7! dR!'], d: 'Quale carta conviene prendere per prima?', c: 'bR d7 s6', ok: 'd7', si: 'Il settebello vale un punto da solo e aiuta denari e primiera.', no: 'Una di queste d\u00e0 un punto da sola.' },
+    { t: 'In quanti', x: 'In <b>tre</b> ognuno gioca per s\u00e9. In <b>quattro</b> si gioca a coppie, col compagno di fronte. In <b>sei</b> si fanno due squadre da tre, alternate intorno al tavolo: le prese e le accuse della squadra si sommano.' },
+    { t: 'Al tavolo', x: 'Tocca una carta per vedere che cosa prende, toccala di nuovo per giocarla. Se hai un\u2019accusa compare il suo tasto: dichiarala prima di giocare.' }]);
   IC['graduation-cap'] = '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>';
   /* 'd7' diventa il numero della carta; '*' jolly, '-' coperta, '#n' casella o numero */
   function guCarta(t) {
@@ -7607,7 +7697,7 @@ return schemi;
   /* --- menu del tavolo --- */
   function tvMenu() {
     var V = TV.V, D = TV.D; dialog({
-      title: esc(D.nome), body: '<p class="fine">' + (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' a coppie' : '') + (D.solo ? '' : TV.umani ? ', online' : V.clienti ? (CARTA ? ', coi vicini di casa' : ', coi clienti del Bar') : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + monInGioco(monPosto(TV.id, V), V.mon) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + ritmoMenu() + suoniMenu() +
+      title: esc(D.nome), body: '<p class="fine">' + (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' ' + coppieTesto(V.n) : '') + (D.solo ? '' : TV.umani ? ', online' : V.clienti ? (CARTA ? ', coi vicini di casa' : ', coi clienti del Bar') : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + monInGioco(monPosto(TV.id, V), V.mon) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + ritmoMenu() + suoniMenu() +
         '<div class="list"><button data-a="guida">' + ic('graduation-cap') + 'Impara a giocare</button><button data-a="regole">' + ic('book-open') + 'Regole</button>' + (D.solo ? '<button data-a="stesse">' + ic('rotate-ccw') + 'Ricomincia con le stesse carte</button>' : '<button data-a="culo">' + ic('clover') + 'Culometro</button>') + '<button data-a="home">' + ic('pause') + (TV.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button data-a="via">' + ic('flag') + 'Abbandona la partita</button></div>' + (TV.rete ? '' : '<p class="fine">La partita resta salvata: la riprendi dalla pagina del gioco.</p>'),
       onClick: function (e, d, close) { if (ritmoTocca(e)) return; if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'guida') { close(); guida(TV.id); } else if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'culo') { close(); culoApri(); } else if (a.dataset.a === 'stesse') { close(); tvStesse(); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: ' + (monAperta(monPosto(TV.id, V), V.mon) ? 'perdi ' + monTesto(monAperta(monPosto(TV.id, V), V.mon)) : 'la partita si chiude'); a.classList.add('red'); } }
     });
@@ -7719,11 +7809,12 @@ return schemi;
         '<li>Giochi una carta: prende una carta <b>dello stesso valore</b>, oppure pi\u00f9 carte la cui <b>somma</b> d\u00e0 il suo valore. Se c\u2019\u00e8 la carta uguale devi prendere quella.</li>' +
         '<li>Se non prende nulla, la carta resta in tavola.</li><li>Se svuoti il tavolo fai <b>scopa</b>: 1 punto. Non vale sull\u2019ultima carta della mano.</li></ol>' +
         '<h3>Come si muove una carta</h3><p>Toccala per vedere cosa prende, toccala di nuovo per giocarla. Oppure <b>trascinala sul tavolo</b>: se pu\u00f2 prendere in pi\u00f9 modi, vale la presa pi\u00f9 vicina a dove la lasci. Un tocco sul tavolo mentre le carte si muovono fa andare tutto pi\u00f9 veloce.</p>' +
-        '<h3>L\u2019asso</h3><p>L\u2019asso <b>prende tutte le carte in tavola e vale una scopa</b>. ' + (P.aceOnAce === 'take' || (G && G.aceOnAce === 'take') ? 'Se in tavola c\u2019\u00e8 gi\u00e0 un asso, prende solo quello.' : 'Se in tavola c\u2019\u00e8 gi\u00e0 un asso non puoi calare il tuo: giochi un\u2019altra carta (se hai solo assi, prende quell\u2019asso).') + ' Sul tavolo vuoto resta gi\u00f9.</p>' +
+        '<h3>L\u2019asso</h3><p>L\u2019asso <b>prende tutte le carte in tavola e vale una scopa</b>. ' + ((TV ? TV.V.opz.assoAsso : S.gioco === 'sbarazzini' ? scelte('sbarazzini').opz.assoAsso : P.aceOnAce === 'take' || (G && G.aceOnAce === 'take')) ? 'Se in tavola c\u2019\u00e8 gi\u00e0 un asso, prende solo quello.' : 'Se in tavola c\u2019\u00e8 gi\u00e0 un asso non puoi calare il tuo: giochi un\u2019altra carta (se hai solo assi, prende quell\u2019asso).') + ' Sul tavolo vuoto resta gi\u00f9.</p>' +
         '<h3>Le accuse</h3><p>Quando ricevi tre carte la cui somma <b>non supera 9</b> puoi mostrarle prima di giocare: <b>2 punti</b>, oppure <b>3</b> se due sono uguali. <b>Tre carte uguali</b> valgono sempre <b>7 punti</b>, anche quando la somma supera 9.</p>' + mini([13, 1, 28]) +
-        '<h3>I punti di fine mano</h3><ol><li><b>Carte</b>: 1 punto a chi ne ha almeno 21.</li><li><b>Denari</b>: 1 punto a chi ne ha almeno 6.</li><li><b>Settebello</b> (7 di denari) e <b>Re bello</b> (Re di denari): 1 punto ciascuno.</li>' +
+        '<h3>I punti di fine mano</h3><ol><li><b>Carte</b>: 1 punto a chi ne ha almeno 21, o a chi ne ha di pi\u00f9 se si gioca in tre.</li><li><b>Denari</b>: 1 punto a chi ne ha almeno 6, o a chi ne ha di pi\u00f9 se si gioca in tre.</li><li><b>Settebello</b> (7 di denari) e <b>Re bello</b> (Re di denari): 1 punto ciascuno.</li>' +
         '<li><b>Primiera</b>: la carta migliore per ogni seme (7 = 21, 6 = 18, asso = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, figure = 10). 1 punto a chi somma di pi\u00f9.</li><li><b>Scope</b> e <b>accuse</b> si aggiungono.</li></ol>' +
-        '<p>Le carte rimaste in tavola alla fine vanno a chi ha fatto l\u2019ultima presa. Vince chi arriva per primo ai punti scelti (41 di solito); in parit\u00e0 si gioca un\u2019altra mano.</p>'
+        '<p>Le carte rimaste in tavola alla fine vanno a chi ha fatto l\u2019ultima presa. Vince chi arriva per primo ai punti scelti (in due 41 di solito); in parit\u00e0 si gioca un\u2019altra mano.</p>' +
+        '<h3>In quanti</h3><p>In due o in tre ognuno gioca per s\u00e9. In <b>quattro</b> si gioca a coppie, col compagno di fronte. In <b>sei</b> si fanno due squadre da tre, alternate intorno al tavolo. Prese, scope e accuse della squadra si sommano. In cinque le carte non si dividono giuste.</p>'
     });
   }
   function choice(label, key, items, cur, text) {
@@ -8114,6 +8205,7 @@ return schemi;
      Chi crea il tavolo tiene il mazzo: riceve le mosse, le controlla e manda a ognuno solo ciò che può vedere.
      I posti vuoti li occupa il computer. Se qualcuno sparisce la partita non si perde: può tornare, o al suo posto gioca il computer. */
   var RT = null, RTV = 'sbz/v2/', MODERNA = 200, MINIMA = { burraco: 210, chiamata: 241, bestia: 391, cirulla: 241, ramino: 241, settemezzo: 241, cucu: 241, asino: 241, tombola: 251, mercante: 251, dubito: 251, cinquecento: 251, terziglio: 251, camicia: 251, otto: 261, presidente: 261, uomonero: 271, pinnacola: 271, canasta: 271, poker: 282, blackjack: 282, famiglia: 292, texas: 301, oca: 311, palazzi: 321, festa: 381 };      /* da che versione dell'app c'è un gioco */
+  MINIMA.sbarazzini = 392;      /* va portato al numero della versione con cui esce */
   function versioneDi(g) { return MINIMA[g] || MODERNA; }
   function miaV() { return (UPD || NEGOZIO || { v: 0 }).v; }
   /* chi ha un'app di prima della 2.1.1 a machiavelli non conosce i jolly: con lui si gioca senza */
@@ -8154,7 +8246,7 @@ return schemi;
       if (s < 0 && (m.v | 0) && (m.v | 0) < versioneDi(RT.g)) {      /* un'app vecchia questo gioco non lo ha, o ne ha uno diverso: "pieno" è l'unico no che capisce */
         rtManda('v/' + id, { no: 'pieno' }); if (RT.vecchi !== id) { RT.vecchi = id; toast('<b>' + esc(cleanName(pulisci(String(m.nome || '')), 'Ospite')) + '</b> non pu\u00f2 sedersi: ha una versione vecchia dell\u2019app, ' + (NEGOZIO ? 'deve aggiornarla dal Play Store' : 'appena la apre con Internet si aggiorna da sola'), 5200); } return;
       }
-      if (s < 0) { if (RT.stato !== 'attesa' || RT.sedie.indexOf(null) < 0) { rtManda('v/' + id, { no: 'pieno' }); return; } s = RT.n === 4 && CT.giochi[RT.g].coppie(4) && !RT.sedie[2] ? 2 : RT.sedie.indexOf(null); var usati = RT.sedie.filter(Boolean).map(function (x) { return x.nome; }), nm = cleanName(pulisci(String(m.nome || '')), 'Ospite'); while (usati.indexOf(nm) >= 0) nm += ' 2'; RT.sedie[s] = { id: id, nome: nm, pid: pidOk(m.pid) }; friendAdd(m.pid, nm); beep('scopa'); buzz(20); if (RT.inviti) RT.inviti.forEach(function (v) { if (v.preso == null && v.sent) { v.preso = 1; friendAdd(v.id, nm); } }); toast('<b>' + esc(nm) + '</b> \u00e8 al tavolo'); }
+      if (s < 0) { if (RT.stato !== 'attesa' || RT.sedie.indexOf(null) < 0) { rtManda('v/' + id, { no: 'pieno' }); return; } s = CT.giochi[RT.g].coppie(RT.n) ? RT.sedie.findIndex(function (x, i) { return x === null && i % 2 === 0; }) : -1; if (s < 0) s = RT.sedie.indexOf(null); var usati = RT.sedie.filter(Boolean).map(function (x) { return x.nome; }), nm = cleanName(pulisci(String(m.nome || '')), 'Ospite'); while (usati.indexOf(nm) >= 0) nm += ' 2'; RT.sedie[s] = { id: id, nome: nm, pid: pidOk(m.pid) }; friendAdd(m.pid, nm); beep('scopa'); buzz(20); if (RT.inviti) RT.inviti.forEach(function (v) { if (v.preso == null && v.sent) { v.preso = 1; friendAdd(v.id, nm); } }); toast('<b>' + esc(nm) + '</b> \u00e8 al tavolo'); }
       RT.sedie[s].v = m.v | 0; RT.visto[id] = Date.now(); rtTieni(); rtInfo(); if (RT.stato === 'gioco') rtVista(s, null); rtMostra(); if (RT.stato === 'attesa' && RT.sedie.indexOf(null) < 0) { var io = RT; setTimeout(function () { if (RT === io && RT.stato === 'attesa' && RT.sedie.indexOf(null) < 0) rtComincia(); }, RT.n === 2 ? 500 : 2600); } return;
     }
     if (s < 0) return; RT.visto[id] = Date.now(); if (TV && TV.rete && TV.umani && !TV.umani[s] && m.t !== 'bye') { TV.umani[s] = true; toast('<b>' + esc(RT.sedie[s].nome) + '</b> \u00e8 di nuovo al tavolo'); }
@@ -8244,8 +8336,8 @@ return schemi;
   /* --- la finestra "gioca online": a cosa, con chi --- */
   function onlineApri(id) {
     var scelto = id || (P.ultimo && SCAFFALE[P.ultimo] && !daSoli(P.ultimo) ? P.ultimo : 'sbarazzino'); if (id === 'sbarazzino') { playersDialog(); return; }
-    function gioco() { return S.onG; } S.onG = scelto; function riga() { var g = S.onG, po = monPosta() ? ' Posta: ' + monTesto(monPosta()) + ' a testa.' : ''; if (g === 'sbarazzino') return 'In due, ai ' + P.target + ' punti.' + po; var o = scelte(g); return 'In ' + o.n + (CT.giochi[g].coppie(o.n) ? ', a coppie' : '') + '. ' + tvOpzTesto(CT.giochi[g], o.opz) + po; }
-    function quanti() { var g = S.onG; if (g === 'sbarazzino' || CT.giochi[g].posti.length < 2) return ''; var o = scelte(g); return '<div class="inQuanti piccoli"><b>In</b>' + CT.giochi[g].posti.map(function (n) { return '<button type="button" data-q="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>'; }
+    function gioco() { return S.onG; } S.onG = scelto; function riga() { var g = S.onG, po = monPosta() ? ' Posta: ' + monTesto(monPosta()) + ' a testa.' : ''; if (g === 'sbarazzino') return 'In due, ai ' + P.target + ' punti.' + po; var o = scelte(g); return 'In ' + o.n + (CT.giochi[g].coppie(o.n) ? ', ' + coppieTesto(o.n) : '') + '. ' + tvOpzTesto(CT.giochi[g], o.opz) + po; }
+    function quanti() { var g = S.onG; return giocoPosti(g).length < 2 ? '' : '<div class="inQuanti piccoli"><b>In</b>' + tastiQuanti(g, quantiDi(g)) + '</div>'; }
     var d = dialog({
       title: id ? giocoNome(id) + ' online' : 'Gioca online',
       body: '<div class="players"><label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>' + (id ? '' : '<div class="scegliG" role="group" aria-label="A cosa giocate">' + perCategoria(scelto) + '</div>') + '<div id="onQ">' + quanti() + '</div><p class="fine" id="onR">' + riga() + ' Le varianti si cambiano dalla pagina del gioco.</p>' +
@@ -8253,7 +8345,7 @@ return schemi;
         '<label class="toggle"><div><b>Fatti trovare</b><span>' + testoTrovare() + '</span></div><input type="checkbox" name="vis"' + (P.visible !== false ? ' checked' : '') + '><i></i></label></div>',
       onClose: function () { tieniNome(); },
       onClick: function (e) {
-        var t = e.target, inv = t.closest('[data-inv]'), g = t.closest('[data-g]'), q = t.closest('[data-q]'), a = t.closest('[data-a]'); if (g) { S.onG = g.dataset.g; beep('tick'); $$('.scegliG button', d).forEach(function (x) { x.setAttribute('aria-pressed', x === g); }); aggiorna(); return; } if (q) { var o = scelte(S.onG); o.n = +q.dataset.q; tieni(S.onG, o); beep('tick'); aggiorna(); return; }
+        var t = e.target, inv = t.closest('[data-inv]'), g = t.closest('[data-g]'), q = t.closest('[data-q]'), a = t.closest('[data-a]'); if (g) { S.onG = g.dataset.g; beep('tick'); $$('.scegliG button', d).forEach(function (x) { x.setAttribute('aria-pressed', x === g); }); aggiorna(); return; } if (q) { S.onG = inTanti(S.onG, +q.dataset.q); beep('tick'); aggiorna(); return; }
         if (inv) { tieniNome(); if (S.onG === 'sbarazzino') { lobbyInvite(inv.dataset.inv); return; } var id2 = inv.dataset.inv, w = LB.list[id2]; if (w && w.v < versioneDi(S.onG)) { toast('<b>' + esc(w.n) + '</b> ha una versione vecchia dell\u2019app: con quella a ' + giocoNome(S.onG) + ' non si gioca', 4200); return; } d.close2(); rtCrea(S.onG, scelte(S.onG)); rtInvita(id2); return; }
         if (a && a.dataset.a === 'crea') { tieniNome(); if (!P.name) { $('[name=n1]', d).focus(); toast('Scrivi il tuo nome: \u00e8 quello che vedono gli altri'); return; } d.close2(); if (S.onG === 'sbarazzino') onlineDialog('create'); else rtCrea(S.onG, scelte(S.onG)); } else if (a && a.dataset.a === 'entra') { tieniNome(); d.close2(); codiceDialog(); }
       }
@@ -9528,7 +9620,7 @@ return schemi;
     r.p = r.u ? (r.v ? Math.min(8, 4 + r.u) : 1) : soli ? 2 : r.v ? 2 + r.lv : 1; if (!r.u) { fatti = B.l.reduce(function (s, x) { return s + (!x.u && new Date(x.t).toDateString() === oggi ? x.p : 0); }, 0); r.p = Math.max(0, Math.min(r.p, BARTETTO - fatti)); }
     B.l.push(r); B.l = B.l.slice(-250); q = B.mesi[m] || (B.mesi[m] = [0, 0, 0]); q[0] += r.p; q[1]++; q[2] += r.v; Object.keys(B.mesi).sort().slice(0, -13).forEach(function (x) { delete B.mesi[x]; });
     if (r.a.length) { var cm = B.cm[m] || (B.cm = ogg(m), B.cm[m] = {}); r.a.forEach(function (n) { var c = cm[n] || (cm[n] = [0, 0, 0]), su = !!r.w && r.w.indexOf(n) >= 0, t = T.cl[n] || (T.cl[n] = [0, 0]); c[0] += su ? 3 : 1; c[1]++; c[2] += su ? 1 : 0; t[r.v ? 0 : 1]++; }); }
-    T.g++; T.v += r.v; if (r.v) T.gi[r.g] = (T.gi[r.g] | 0) + 1; if (!soli) { T.s = r.v ? T.s + 1 : 0; T.sm = Math.max(T.sm, T.s); } if (r.u) T.on = (T.on | 0) + 1;
+    T.g++; T.v += r.v; if (r.v) T.gi[padre(r.g)] = (T.gi[padre(r.g)] | 0) + 1; if (!soli) { T.s = r.v ? T.s + 1 : 0; T.sm = Math.max(T.sm, T.s); } if (r.u) T.on = (T.on | 0) + 1;
     BAR.ult = r; r.nuovi = barTrofei(B, r); fatti = r.nuovi; delete r.nuovi; barSalva(); BAR.premi = fatti; if (fatti.length) setTimeout(function () { barFesta(fatti); }, 2600); CH.cl.forEach(barSegui);
   }
   function barFesta(l) { toast((CARTA ? 'Nuovo trofeo: <b>' : 'Trofeo del Bar: <b>') + l.map(function (k) { return TROFEI[k][0]; }).join('</b>, <b>') + '</b>', 4200); beep('coin'); }
@@ -9749,14 +9841,14 @@ return schemi;
   }
   function barCliente(n) {
     var c = CLIENTI[n], x = barD().tot.cl[n], g = P.ultimo && SCAFFALE[P.ultimo] && !daSoli(P.ultimo) ? P.ultimo : 'briscola', d, pochi; if (!c) return;
-    pochi = [g].concat(barD().l.map(function (r) { return r.g; }).reverse(), ['briscola', 'scopa', 'sbarazzino', 'tressette', 'scala40', 'burraco']).filter(function (k, i, l) { return !daSoli(k) && l.indexOf(k) === i; }).slice(0, 5);
-    function giochi(l, piu) { return l.map(function (k) { return '<button type="button" data-g="' + k + '" aria-pressed="' + (k === g) + '">' + giocoNome(k) + '</button>'; }).join('') + (piu ? '<button type="button" class="testoB" data-a="tutti">Tutti i giochi</button>' : ''); }
-    function quanti() { var o; if (g === 'sbarazzino' || CT.giochi[g].posti.length < 2) return ''; o = scelte(g); return '<div class="inQuanti piccoli"><b>In</b>' + CT.giochi[g].posti.map(function (k) { return '<button type="button" data-q="' + k + '" aria-pressed="' + (k === o.n) + '">' + k + '</button>'; }).join('') + '</div>'; }
+    pochi = [g].concat(barD().l.map(function (r) { return r.g; }).reverse(), ['briscola', 'scopa', 'sbarazzino', 'tressette', 'scala40', 'burraco']).map(padre).filter(function (k, i, l) { return !daSoli(k) && l.indexOf(k) === i; }).slice(0, 5);
+    function giochi(l, piu) { return l.map(function (k) { return '<button type="button" data-g="' + k + '" aria-pressed="' + (k === padre(g)) + '">' + giocoNome(k) + '</button>'; }).join('') + (piu ? '<button type="button" class="testoB" data-a="tutti">Tutti i giochi</button>' : ''); }
+    function quanti() { return giocoPosti(g).length < 2 ? '' : '<div class="inQuanti piccoli"><b>In</b>' + tastiQuanti(g, quantiDi(g)) + '</div>'; }
     function nota() { return salvata(g) ? 'Hai una partita a met\u00e0 a ' + giocoNome(g) + ': cominciando questa si chiude.' : g !== 'sbarazzino' && scelte(g).n > 2 ? (CARTA ? 'Gli altri posti li prendono gli altri vicini.' : 'Gli altri posti li prendono gli altri clienti.') : ''; }
     d = dialog({
       title: n, body: '<div class="rivalIntro">' + ritratto(n) + '<p>' + c.chi + '</p></div><p class="fine">' + (x ? 'Finora ne hai vinte <b>' + x[0] + '</b> e perse <b>' + x[1] + '</b>.' : 'Non ci hai ancora giocato.') + ' Livello ' + LEVELS[c.lv].toLowerCase() + '.</p><div class="scegliG" role="group" aria-label="A cosa giocate">' + giochi(pochi, true) + '</div><div id="clQ">' + quanti() + '</div><p class="fine" id="clN">' + nota() + '</p><button type="button" class="btn gold" data-a="via">Gioca ' + barCol([n]) + '</button>',
       onClick: function (e, _, close) {
-        var a = e.target.closest('[data-g]'), q = e.target.closest('[data-q]'), o; if (a) { g = a.dataset.g; $$('.scegliG [data-g]', d).forEach(function (b) { b.setAttribute('aria-pressed', b === a); }); } else if (q) { o = scelte(g); o.n = +q.dataset.q; tieni(g, o); } else if (e.target.closest('[data-a="tutti"]')) $('.scegliG', d).innerHTML = perCategoria(g); else if (e.target.closest('[data-a="via"]')) { close(); barGioca(n, g); return; } else return;
+        var a = e.target.closest('[data-g]'), q = e.target.closest('[data-q]'); if (a) { g = a.dataset.g; $$('.scegliG [data-g]', d).forEach(function (b) { b.setAttribute('aria-pressed', b === a); }); } else if (q) g = inTanti(g, +q.dataset.q); else if (e.target.closest('[data-a="tutti"]')) $('.scegliG', d).innerHTML = perCategoria(g); else if (e.target.closest('[data-a="via"]')) { close(); barGioca(n, g); return; } else return;
         beep('tick'); $('#clQ', d).innerHTML = quanti(); $('#clN', d).textContent = nota();
       }
     });
@@ -9866,12 +9958,12 @@ return schemi;
       else if (act === 'sound') setSound(!P.sound);
       else if (act === 'casa') { if (TV && S.view === 'tvfine') { tvAct('tv-esci'); return; } S.gioco = null; S.view = 'home'; beep('card'); render(); updEvent(); }
       else if (act === 'filtra') { beep('tick'); filtraGiochi(+a.dataset.n); }
-      else if (act === 'gioco') { S.gioco = a.dataset.g; if (S.quanti && S.gioco !== 'sbarazzino') { P.giochi = P.giochi || {}; P.giochi[S.gioco] = Object.assign({}, P.giochi[S.gioco], { n: S.quanti }); store('sbz-prefs', P); } S.view = 'scheda'; beep('card'); render(); }
+      else if (act === 'gioco') { S.gioco = a.dataset.g; if (S.gioco === 'sbarazzino') S.gioco = S.quanti ? inTanti(S.gioco, S.quanti) : qualeSb(); else if (S.quanti) { P.giochi = P.giochi || {}; P.giochi[S.gioco] = Object.assign({}, P.giochi[S.gioco], { n: S.quanti }); store('sbz-prefs', P); } S.view = 'scheda'; beep('card'); render(); }
       else if (act === 'monete') monDialogo();
       else if (act === 'posta') { P.posta = +a.dataset.n; store('sbz-prefs', P); beep('coin'); render(); }
       else if (act === 'regole') regole(a.dataset.g);
       else if (act === 'guida') guida(a.dataset.g);
-      else if (act === 'quanti') { var oo = scelte(S.gioco); oo.n = +a.dataset.n; tieni(S.gioco, oo); beep('tick'); render(); }
+      else if (act === 'quanti') { S.gioco = inTanti(S.gioco, +a.dataset.n); S.mostrato = S.gioco; beep('tick'); render(); }
       else if (act === 'varianti') variantiDialog(S.gioco);
       else if (act === 'riprendi') { P.ultimo = a.dataset.g; store('sbz-prefs', P); if (a.dataset.g === 'sbarazzino') resume(); else tvRiprendi(a.dataset.g); }
       else if (act === 'tv-via') { var ob = scelte(S.gioco); tieni(S.gioco, ob); tvNuova(S.gioco, ob); }

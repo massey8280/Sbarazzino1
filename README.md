@@ -44,6 +44,11 @@ Ai tavoli ci sono sei clienti fissi (Gino, Ricky, Pina, il Prof, Tonino e Carla)
 Non serve un account: ogni telefono tiene i propri punti e manda agli altri della compagnia un foglio cifrato con una chiave ricavata dal codice.
 Chi ha il codice entra e legge la classifica, quindi va dato solo agli amici. I punti li dichiara ogni telefono: è un gioco tra amici, non una gara ufficiale.
 
+## Sbarazzino in più di due
+
+In due è il gioco di sempre (motore `SB`, codice `sbarazzino`). In tre ognuno per sé, in quattro a coppie e in sei in due squadre si gioca sul motore comune (`CT`, codice `sbarazzini`), con le stesse regole, le accuse e il re bello; in più di due carte e denari vanno a chi ne ha di più.
+Sullo scaffale c'è un gioco solo: `padre(id)` dà il nome comune, `inTanti(id, n)` sceglie il motore.
+
 ## Culometro e bravurometro
 
 In tutti i giochi due barre in alto dicono quanto contano la fortuna e le scelte; a fine mano c'è il conto, e toccandole si apre il dettaglio con lo storico.
