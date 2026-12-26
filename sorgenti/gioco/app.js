@@ -4345,6 +4345,7 @@ var CT = CT_F();
   }
   function callout(html, x, y, cls) {                      /* cartellino che sale e sparisce */
     var e = fx('callout ' + (cls || ''), '<span>' + html + '</span>', 'left:' + clamp(x, 86, ST.L.W - 86).toFixed(0) + 'px;top:' + y.toFixed(0) + 'px');
+    if (e) { var m = Math.min(e.offsetWidth / 2 + 6, ST.L.W / 2); e.style.left = clamp(x, m, ST.L.W - m).toFixed(0) + 'px'; }      /* un cartellino lungo vicino al bordo rientra */
     if (e) setTimeout(function () { e.remove(); }, 1750);
   }
   function hop(n, k, delay) {
