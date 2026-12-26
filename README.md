@@ -7,6 +7,8 @@ Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
 Versione attuale: **3.3.0**.
 
+Nel menu del tavolo si sceglie il **ritmo di gioco**: calmo, normale o svelto. Vale per tutti i giochi.
+
 ## Chat
 
 Chi ha già giocato online insieme può scriversi: al tavolo, a fine partita e dalla schermata iniziale. Se l'altro ha l'app chiusa il messaggio lo aspetta.
