@@ -51,6 +51,15 @@ La **bravura** confronta ogni mossa con quella di un giocatore attento, usando s
 Durante la mano le barre usano solo le carte già viste da chi guarda, così non svelano quelle degli altri.
 I conti stanno in `CT.misura`; un gioco nuovo li ha se fornisce `campiona`, `finisci` e `svelta`. I pesi di scala 40, ramino, burraco e machiavelli si ricavano con `strumenti/taratura.js`. Le smazzate di Spider che si riescono sempre a finire si trovano con `strumenti/spider.js`.
 
+## Le monete
+
+Un borsellino solo per tutti i giochi: si parte con 1.000 monete. Prima di giocare si sceglie la posta (niente, 10, 50, 100 o 500).
+Chi vince prende la posta di tutti; a coppie, vincendo la si raddoppia. Nei giochi coi gettoni (poker, Texas Hold'em, blackjack, bestia, sette e mezzo, tombola, mercante in fiera) alla fine la posta torna in proporzione ai gettoni rimasti. Un solitario riuscito dà 20 monete. Chi abbandona perde la posta.
+Con meno di 100 monete si può fare una ricarica gratuita al giorno, che le riporta a 500. Dalle Impostazioni le monete si spengono.
+
+Le monete sono finte: non si comprano, non diventano soldi o premi e non si regalano. Anche online ogni telefono fa i conti da solo (funzioni `mon…` in `app.js`).
+Un gioco nuovo le ha senza fare niente, se finisce con fase `partita` e `vince`; se usa i gettoni va aggiunto a `MONGETT`.
+
 ## Palazzinaro Festa
 
 Una città da girare, pochi giri, oggetti, colpi di scena, e un minigioco per tutti alla fine di ogni giro. Vince chi ha più corone.
