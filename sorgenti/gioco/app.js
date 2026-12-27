@@ -6406,7 +6406,7 @@ var CT = CT_F();
     S.view = 'scheda'; beep('card'); render();
   }
   function elencoGiochi() {
-    var q = S.quanti, k = 0, M = q ? [] : mieiGiochi(); return (M.length > 1 ? sezione('m', 'I tuoi giochi', 7) + M.map(function (id) { return tessera(id, k++); }).join('') + '</div></section>' : '') + SEZIONI.map(function (z, i) {
+    var q = S.quanti, k = 0, M = q ? [] : mieiGiochi(); return (M.length > (preferiti().length ? 0 : 1) ? sezione('m', 'I tuoi giochi', 7) + M.map(function (id) { return tessera(id, k++); }).join('') + '</div></section>' : '') + SEZIONI.map(function (z, i) {
       var L = FILA.filter(function (id) { return giocoSezione(id) === i && (!q || giocoPosti(id).indexOf(q) >= 0); }); if (!L.length && !(i === SEZ_MINI && (!q || q === 1))) return ''; var da1 = i === SEZ_MINI && (!q || q === 1);      /* i minigiochi da soli non sono tavoli: stanno accanto alla gara */
       return sezione(i, z[0], i) + L.map(function (id) { return tessera(id, k++); }).join('') + (da1 ? FGO.map(function (g) { return miniTessera(g, k++); }).join('') : '') + '</div></section>';
     }).join('');
@@ -10281,7 +10281,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 431 ? '<span>Novit\u00e0: <b>grafica rifatta</b> in home, pagine e finestre</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 441 ? '<span>Novit\u00e0: <b>men\u00f9 pi\u00f9 semplici</b>, ricerca e i tuoi giochi in cima</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
