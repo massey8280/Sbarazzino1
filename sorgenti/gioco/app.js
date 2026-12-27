@@ -4107,17 +4107,20 @@ var CT = CT_F();
     var x = 1, a; RITMI.forEach(function (r) { if (r[0] === P.ritmo) x = r[2]; }); if (!chRete()) return x;
     a = RT && RT.posta ? RT.posta.length : 0; return Math.min(x, a > 2 ? .15 : a ? .5 : 1);      /* online non si rallenta, e chi ha mosse arretrate da vedere le vede più svelte finché si rimette in pari */
   }
-  var GRAFICHE = [['', 'Classica'], ['carta', 'Carta intagliata']];
+  var GRAFICHE = [['', '<i class="ante"></i>Classica'], ['carta', '<i class="ante di"></i>Carta intagliata']];
   function impostazioni() {
-    dialog({
-      title: 'Impostazioni', body: choice('Grafica', 'grafica', GRAFICHE, CARTA ? 'carta' : '', CARTA ? 'Un paesaggio di carta che cambia col seme giocato e con l\u2019andare della partita.' : 'I tavoli di panno e legno.') + effettiMenu() + ritmoMenu() +
-        '<label class="toggle"><div><b>Monete</b><span>Si vincono e si perdono giocando. Sono finte e gratis. Spento: si gioca senza.</span></div><input type="checkbox" id="monete"' + (monSi() ? ' checked' : '') + '><i></i></label><label class="toggle"><div><b>Suoni</b></div><input type="checkbox" id="suoni"' + (P.sound ? ' checked' : '') + '><i></i></label><label class="toggle"><div><b>Un tocco gioca la carta</b><span>Nei giochi di prese. Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>',
-      onClick: function (e) {
-        if (ritmoTocca(e) || effettiTocca(e)) return; if (e.target.id === 'monete') { P.monete = e.target.checked; store('sbz-prefs', P); beep('tick'); render(); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; }
-        var b = e.target.closest('[data-key="grafica"] button'); if (!b || b.dataset.val === (CARTA ? 'carta' : '')) return; P.grafica = b.dataset.val; store('sbz-prefs', P);
+    var d = dialog({
+      title: 'Impostazioni', cls: 'impo', onClose: function () { var n = cleanName(nome.value, ''); if (n !== P.name) { P.name = n; store('sbz-prefs', P); lobbySync(); lobbySay('here'); } },
+      body: '<h3>Al tavolo</h3>' + ritmoMenu() + '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Nei giochi di prese. Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' +
+        '<label class="toggle"><div><b>Suoni</b></div><input type="checkbox" id="suoni"' + (P.sound ? ' checked' : '') + '><i></i></label><label class="toggle"><div><b>Monete</b><span>Finte e gratis, si vincono e si perdono giocando.</span></div><input type="checkbox" id="monete"' + (monSi() ? ' checked' : '') + '><i></i></label>' +
+        '<h3>Aspetto</h3>' + choice('Grafica', 'grafica', GRAFICHE, CARTA ? 'carta' : '') + effettiMenu() +
+        '<h3>Tu e l\u2019app</h3><label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>' + (UPD || NEGOZIO ? '<div class="list"><button type="button" data-a="app">' + ic(UPD ? 'refresh-cw' : 'smartphone') + '<span>' + (UPD ? 'Aggiornamenti' : 'Informazioni') + '<small>Versione ' + esc((UPD || NEGOZIO).nome) + '</small></span></button></div>' : ''),
+      onClick: function (e, d, close) {
+        if (e.target.closest('[data-a="app"]')) { close(); if (UPD) updDialog(); else infoDialog(); return; } if (ritmoTocca(e) || effettiTocca(e)) return; if (e.target.id === 'monete') { P.monete = e.target.checked; store('sbz-prefs', P); beep('tick'); render(); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; }
+        var b = e.target.closest('[data-key="grafica"] button'); if (!b || b.dataset.val === (CARTA ? 'carta' : '')) return; P.grafica = b.dataset.val; P.name = cleanName(nome.value, ''); store('sbz-prefs', P);
         $$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); beep('tick'); setTimeout(function () { location.reload(); }, 120);
       }
-    });
+    }), nome = $('[name=n1]', d);
   }
   function effettiTesto() { return P.effetti === 'leggeri' ? 'Meno ombre e luci, per i telefoni vecchi. Il gioco \u00e8 lo stesso.' : P.effetti ? 'Tutte le ombre e le luci. Su un telefono vecchio pu\u00f2 andare a scatti.' : 'Decide il gioco: su questo telefono sono ' + (LEGG ? 'leggeri.' : 'completi.'); }
   function effettiMenu() { return choice('Effetti', 'effetti', EFFETTI, P.effetti || '', effettiTesto()); }
@@ -5037,15 +5040,18 @@ var CT = CT_F();
     var words = e.classList.contains('word') || getComputedStyle(e).whiteSpace === 'nowrap' ? [e.textContent] : e.textContent.split(/\s+/); e.appendChild(s);
     words.forEach(function (t) { s.textContent = t; w = Math.max(w, s.offsetWidth); }); s.remove(); e.style.setProperty('--k', Math.min(1, max / w).toFixed(3));
   }
+  function ripresa(g, act, id, testo) { return '<button class="btn gold resume" data-act="' + act + '" data-g="' + id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + testo + '</small></span></button><button class="btn nuova" data-act="nuova" data-n="1">Nuova partita</button>'; }
+  function ripensa(g) { return g ? '<button class="quiet ripensa" data-act="nuova" data-n="">' + ic('chevron-left', 19) + 'Torna alla partita in corso</button>' : ''; }
   function renderHome() {
     var saved = load('sbz-game', null), first = false, fresh = S.shown !== 'scheda' || S.mostrato !== 'sbarazzino'; S.mostrato = 'sbarazzino';
     if (!S.fan) S.fan = [6, 23, 32, 26, 51];
-    var h = testata(true, 'sbarazzino') + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '"><button type="button" class="fan" data-act="fan" aria-label="Cambia le carte del ventaglio">';
+    var h = testata(true, 'sbarazzino') + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + (first && !reduce.matches ? ' first' : '') + '">' + preferito('sbarazzino') + '<button type="button" class="fan" data-act="fan" aria-label="Cambia le carte del ventaglio">';
     S.fan.forEach(function (c, i) { h += '<span class="card" style="--i:' + (i - 2) + ';--step:' + i + '">' + face(c) + '</span>'; });
     h += (CARTA ? '</button><div class="titleGroup"><h1>Sbarazzino</h1><p class="subtitle">La scopa con l\u2019asso pigliatutto</p>' : '</button><div class="titleGroup"><h1>Sbarazzino</h1><p class="subtitle">La scopa con l\u2019asso pigliatutto</p>' + (first ? '<i class="hbroom" aria-hidden="true"></i>' : '')) + '</div><div class="startActions">';
-    if (saved && saved.phase !== 'gameEnd') h += '<button class="btn resume" data-act="resume">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + (saved.mode === 'ai' ? 'Contro ' + (saved.cliente ? esc(saved.names[1]) : 'Dante') : saved.mode === 'online' ? 'Online con ' + esc(saved.names[saved.guest ? 0 : 1]) : 'In due') + ', ' + saved.score[0] + ' a ' + saved.score[1] + '</small></span></button>';
+    if (saved && saved.phase === 'gameEnd') saved = null;
+    if (saved && !S.nuova) h += ripresa(saved, 'resume', 'sbarazzino', inCorso('sbarazzino', saved)); else {
     h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + SBPOSTI.map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === 2) + '">' + n + '</button>'; }).join('') + '</div>';
-    h += monScelta('sbarazzino', 2, false, saved); h += '<button class="btn gold aiStart" data-act="setup-ai"><span class="medal dante" aria-hidden="true"></span>Gioca contro Dante</button>';
+    h += monScelta('sbarazzino', 2, false, saved); h += '<button class="btn gold aiStart" data-act="setup-ai"><span class="medal dante" aria-hidden="true"></span>Gioca contro Dante</button>' + ripensa(saved); }
     h += '<div class="tassi">' + onlineTasto('online') + tasso('setup-local', 'smartphone', 'In due', 'Un telefono', ' aria-label="In due sullo stesso telefono"') + '</button>' + guidaTasto('sbarazzino') + '</div></div></section>';
     root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } else { if (first) beep('broom', 380); }
   }
@@ -5137,7 +5143,7 @@ var CT = CT_F();
   function render() {
     culoWatch(); lobbySync(); chatSync();
     var v = S.view === 'saletta' && RT ? 'saletta' : S.view === 'lobby' && N ? 'lobby' : S.view === 'tavolo' || S.view === 'tvfine' ? (TV ? S.view : 'home') : S.view === 'scheda' && S.gioco ? 'scheda' : S.view === 'bar' ? 'bar' : S.view === 'home' || !G ? 'home' : S.view;
-    if (v === 'tavolo') { tvRender(); S.shown = v; return; } if (v !== 'game') stageOff();
+    if (v !== 'scheda') S.nuova = ''; if (v === 'tavolo') { tvRender(); S.shown = v; return; } if (v !== 'game') stageOff();
     if (v === 'lobby') renderLobby(); else if (v === 'home') renderScaffale(); else if (v === 'bar') renderBar(); else if (v === 'scheda') { if (S.gioco === 'sbarazzino') renderHome(); else renderScheda(); } else if (v === 'tvfine') tvFine(); else if (v === 'saletta') renderSaletta(); else if (v === 'cover') renderCover(); else if (v === 'end') renderEnd(); else renderGame();
     fitText($('.center h1') || $('.scaffale h1'), window.innerWidth - (v === 'home' || v === 'scheda' || v === 'bar' ? 34 : 60));
     S.shown = v;
@@ -6364,17 +6370,52 @@ var CT = CT_F();
   function daSoli(id) { return !!id && id !== 'sbarazzino' && !!CT.giochi[id].solo; }
   function postiTesto(L) { if (L[0] === 1) return 'da solo'; var a = L[0], z = L[L.length - 1]; return L.length === 1 ? 'in ' + a : L.length === 2 || z - a >= L.length ? 'in ' + L.slice(0, -1).join(', ') + ' o ' + z : 'da ' + a + ' a ' + z; }
   function ventaglio(id) { return '<span class="ventaglio" aria-hidden="true">' + SCAFFALE[id].carte.slice(1, 4).map(function (c) { return cartaDi(id, c); }).join('') + '</span>'; }
+  function sezione(k, nome, i) { return '<section class="sezione' + (CARTA ? '' : ' p-' + (k === 'm' ? 'blu' : PANNO_SEZ[i])) + '" data-sez="' + k + '">' + (CARTA ? paeStriscia(i, 400, 92) : '') + '<h2>' + nome + '</h2><div class="giochi">'; }
+  function aperta(id) { return salvata(id) || id === 'sbarazzino' && salvata('sbarazzini'); }
+  function tessera(id, k) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + Math.min(k, 14) + '">' + inTessera(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (aperta(id) ? '<em>in corso</em>' : '') + '</button>'; }
+  /* i preferiti, poi le partite lasciate a met\u00e0, poi i pi\u00f9 giocati; l'ultimo fatto sta gi\u00e0 in cima */
+  function preferiti() { return Array.isArray(P.preferiti) ? P.preferiti.filter(function (id) { return FILA.indexOf(id) >= 0; }) : []; }
+  function mieiGiochi() {
+    var st = load('cit-stat', {}), pr = preferiti(), ult = inCima() ? padre(P.ultimo) : '', o = {}, l = []; function metti(id) { id = padre(id); if (o[id] || FILA.indexOf(id) < 0) return; o[id] = 1; l.push(id); }
+    pr.forEach(metti); if (!o[ult]) o[ult] = 1; FILA.filter(aperta).forEach(metti); Object.keys(st).sort(function (a, b) { return st[b].g - st[a].g; }).forEach(metti); return l.slice(0, Math.max(6, pr.length));
+  }
+  function preferito(id) { id = padre(id); var si = preferiti().indexOf(id) >= 0; return '<button type="button" class="pref" data-act="pref" data-g="' + id + '" aria-pressed="' + si + '" aria-label="Tieni tra i tuoi giochi">' + ic('stella', 24) + '</button>'; }
+  function prefTocca(b) { var id = b.dataset.g, l = preferiti(), i = l.indexOf(id); if (i < 0) l.push(id); else l.splice(i, 1); P.preferiti = l; store('sbz-prefs', P); b.setAttribute('aria-pressed', i < 0); beep('coin'); toast(i < 0 ? '<b>' + giocoNome(id) + '</b> \u00e8 tra i tuoi giochi' : '<b>' + giocoNome(id) + '</b> non \u00e8 pi\u00f9 tra i preferiti'); }
+  /* la fila delle categorie: resta in alto mentre si scorre, un tocco porta alla sezione */
+  function cateHtml() { return '<nav class="cate" aria-label="Categorie"><button type="button" class="cerca" data-act="cerca" aria-label="Cerca un gioco">' + ic('cerca', 21) + '</button><div class="cateF"><button type="button" data-act="cate" data-n="m">I tuoi</button>' + SEZIONI.map(function (z, i) { return '<button type="button" data-act="cate" data-n="' + i + '"' + (CARTA ? '' : ' class="p-' + PANNO_SEZ[i] + '"') + '>' + z[0] + '</button>'; }).join('') + '</div></nav>'; }
+  function cateVai(k) { var box = $('.scaffale'), z = $('.sezione[data-sez="' + k + '"]'), c = $('.cate'); if (!z) return; beep('tick'); box.scrollTo({ top: box.scrollTop + z.getBoundingClientRect().top - box.getBoundingClientRect().top - c.offsetHeight - (CARTA ? 22 : 34), behavior: LEGG || reduce.matches ? 'auto' : 'smooth' }); }
+  function cateOra() {
+    var c = $('.cateF'), box = $('.scaffale'), k = null, y; if (!c) return; y = $('.cate').getBoundingClientRect().bottom + 70; $$('.sezione[data-sez]').forEach(function (z) { if (k == null || z.getBoundingClientRect().top < y) k = z.dataset.sez; }); if (box.scrollTop > 40 && box.scrollTop + box.clientHeight > box.scrollHeight - 4) k = $$('.sezione[data-sez]').pop().dataset.sez;
+    $$('button', c).forEach(function (b) { var si = b.dataset.n === k; b.hidden = !$('.sezione[data-sez="' + b.dataset.n + '"]'); if (si === (b.getAttribute('aria-current') === 'true')) return; b.setAttribute('aria-current', si); if (si) c.scrollLeft = b.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; });
+  }
+  /* cerca: tutti i giochi in ordine alfabetico, si trovano anche con gli altri nomi che hanno */
+  var ALTRINOMI = { palazzi: 'monopoli', festa: 'monopoli', terziglio: 'calabresella', chiamata: 'chiamata', marafone: 'maraffa beccaccino', petrangola: 'trentuno 31', camicia: 'straccia', tutticasa: 'non ti arrabbiare', settemezzo: '7 e mezzo 7 1/2', scala40: 'quaranta', novanta: '99', mulino: 'filetto', backgammon: 'tavola reale', klondike: 'solitario', piramide: 'solitario', spider: 'solitario ragno', freecell: 'solitario', texas: 'poker holdem', cinquecento: '500', dubito: 'bugia', presidente: 'pezzente' };
+  function piatto(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, ' '); }
+  function cercaDialog() {
+    var L = FILA.map(function (id) { return { id: id, n: giocoNome(id), s: SCAFFALE[id].sotto || '', p: postiTesto(giocoPosti(id)) }; }).concat(FGO.map(function (g) { return { m: g, n: FGN[g][0], s: 'Minigioco', p: 'da solo' }; })).sort(function (a, b) { return a.n.localeCompare(b.n, 'it'); });
+    L.forEach(function (x) { x.k = piatto(x.n + ' ' + (ALTRINOMI[x.id] || x.m || '')); });
+    function righe(q) {
+      q = piatto(q).trim(); var l = L.filter(function (x) { return !q || x.k.indexOf(q) >= 0; }); if (q) l.sort(function (a, b) { return (a.k.indexOf(q) === 0 ? 0 : 1) - (b.k.indexOf(q) === 0 ? 0 : 1); });
+      return l.length ? l.map(function (x) { return '<button type="button" data-' + (x.m ? 'm="' + x.m : 'g="' + x.id) + '"><span><b>' + x.n + '</b><small>' + x.s + '</small></span><em>' + x.p + '</em></button>'; }).join('') : '<p class="fine">Nessun gioco con questo nome.</p>';
+    }
+    var d = dialog({ title: 'Cerca un gioco', cls: 'cercaD', body: '<input name="q" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Scrivi il nome" aria-label="Nome del gioco"><div class="list">' + righe('') + '</div>', onClick: function (e, d, close) { var b = e.target.closest('[data-g],[data-m]'); if (!b) return; close(); if (b.dataset.m) salaMini(b.dataset.m); else apriGioco(b.dataset.g); } }), i = $('input', d);
+    i.addEventListener('input', function () { $('.list', d).innerHTML = righe(i.value); $('.list', d).scrollTop = 0; }); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = i.value.trim() && $('.list button', d); if (b) b.click(); else i.blur(); } }); i.focus();
+  }
+  function apriGioco(id) {
+    S.nuova = ''; S.gioco = id; if (id === 'sbarazzino') S.gioco = S.quanti ? inTanti(id, S.quanti) : qualeSb(); else if (S.quanti && giocoPosti(id).indexOf(S.quanti) >= 0) { P.giochi = P.giochi || {}; P.giochi[id] = Object.assign({}, P.giochi[id], { n: S.quanti }); store('sbz-prefs', P); }
+    S.view = 'scheda'; beep('card'); render();
+  }
   function elencoGiochi() {
-    var q = S.quanti, k = 0; return SEZIONI.map(function (z, i) {
+    var q = S.quanti, k = 0, M = q ? [] : mieiGiochi(); return (M.length > 1 ? sezione('m', 'I tuoi giochi', 7) + M.map(function (id) { return tessera(id, k++); }).join('') + '</div></section>' : '') + SEZIONI.map(function (z, i) {
       var L = FILA.filter(function (id) { return giocoSezione(id) === i && (!q || giocoPosti(id).indexOf(q) >= 0); }); if (!L.length && !(i === SEZ_MINI && (!q || q === 1))) return ''; var da1 = i === SEZ_MINI && (!q || q === 1);      /* i minigiochi da soli non sono tavoli: stanno accanto alla gara */
-      return (CARTA ? '<section class="sezione">' : '<section class="sezione p-') + (CARTA ? paeStriscia(i, 400, 92) : PANNO_SEZ[i]) + (CARTA ? '<h2>' : '"><h2>') + z[0] + '</h2><div class="giochi">' + L.map(function (id) { return '<button type="button" class="gioco" data-act="gioco" data-g="' + id + '" style="--i:' + Math.min(k++, 14) + '">' + inTessera(id) + '<b>' + giocoNome(id) + '</b><small>' + postiTesto(giocoPosti(id)) + '</small>' + (salvata(id) || id === 'sbarazzino' && salvata('sbarazzini') ? '<em>in corso</em>' : '') + '</button>'; }).join('') + (da1 ? FGO.map(function (g) { return miniTessera(g, k++); }).join('') : '') + '</div></section>';
+      return sezione(i, z[0], i) + L.map(function (id) { return tessera(id, k++); }).join('') + (da1 ? FGO.map(function (g) { return miniTessera(g, k++); }).join('') : '') + '</div></section>';
     }).join('');
   }
   /* tutti i giochi da fare in compagnia, divisi come in casa */
   function perCategoria(ora) {
     return SEZIONI.map(function (z, i) { var L = FILA.filter(function (g) { return !daSoli(g) && giocoSezione(g) === i; }); return L.length ? (CARTA ? '<div class="fam"><b>' : '<div class="fam p-' + PANNO_SEZ[i] + '"><b>') + z[0] + '</b>' + L.map(function (g) { return '<button type="button" data-g="' + g + '" aria-pressed="' + (g === padre(ora)) + '">' + giocoNome(g) + '</button>'; }).join('') + '</div>' : ''; }).join('');
   }
-  function filtraGiochi(n) { S.quanti = n; $$('.filtro button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.n === n); }); $('.scaffale').classList.remove('fresh', 'first'); $('.elenco').innerHTML = elencoGiochi(); francesiPronte(); }
+  function filtraGiochi(n) { S.quanti = n; $$('.filtro button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.n === n); }); $('.scaffale').classList.remove('fresh', 'first'); $('.elenco').innerHTML = elencoGiochi(); cateOra(); francesiPronte(); }
   /* in cima: la partita lasciata a metà, o l'ultimo gioco fatto */
   function inCima() {
     var rs = reteSospesa(), id = P.ultimo, g, st; if (rs) return riprendiRete(rs); if (!SCAFFALE[id]) return '';
@@ -6385,9 +6426,9 @@ var CT = CT_F();
     var first = !S.opened, fresh = S.shown !== 'home', max = 0, i, h; S.opened = true; FILA.forEach(function (id) { max = Math.max(max, Math.max.apply(null, giocoPosti(id))); });
     h = (CARTA ? testata(false) : testata(false) + '<section class="scaffale welcome') + (CARTA ? '<section class="scaffale welcome' : (fresh ? ' fresh' : '')) + ((CARTA ? fresh : first && !reduce.matches) ? (CARTA ? ' fresh' : ' first') : '') + (CARTA ? (first && !reduce.matches ? ' first' : '') : '"><div class="titleGroup"><h1>') + (CARTA ? '"><div class="titleGroup"><h1>' : NOME_APP) + (CARTA ? NOME_APP : '</h1>') + (CARTA ? '</h1>' : (first ? '<i class="hbroom" aria-hidden="true"></i>' : '')) + '</div>' + inCima() + barStriscia();
     h += '<div class="filtro" role="group" aria-label="In quanti giocate"><span>In quanti?</span><button type="button" data-act="filtra" data-n="0" aria-pressed="' + !S.quanti + '">Tutti</button>'; for (i = 1; i <= max; i++) h += '<button type="button" data-act="filtra" data-n="' + i + '" aria-pressed="' + (S.quanti === i) + '">' + i + '</button>';
-    h += '</div><div class="elenco">' + elencoGiochi() + '</div>';
+    h += '</div>' + cateHtml() + '<div class="elenco">' + elencoGiochi() + '</div>';
     root.innerHTML = shell(false, h + (UPD || NEGOZIO ? '<button class="verLine" data-act="' + (UPD ? 'update' : 'info') + '">Versione ' + esc((UPD || NEGOZIO).nome) + '</button>' : '') + '</section>'); if (CARTA) { paeVista(.34, .3); }
-    var box = $('.scaffale'); box.scrollTop = S.casaY || 0; box.addEventListener('scroll', function () { S.casaY = box.scrollTop; }, { passive: true }); if (first) beep((CARTA ? 'luce' : 'broom'), (CARTA ? 300 : 380)); francesiPronte();
+    var box = $('.scaffale'); box.scrollTop = S.casaY || 0; var cq = 0; box.addEventListener('scroll', function () { S.casaY = box.scrollTop; if (!cq) cq = requestAnimationFrame(function () { cq = 0; if (box.isConnected) cateOra(); }); }, { passive: true }); cateOra(); if (first) beep((CARTA ? 'luce' : 'broom'), (CARTA ? 300 : 380)); francesiPronte();
   }
   function inCorso(id, g) { if (id === 'sbarazzino') return (g.mode === 'ai' ? 'Contro ' + (g.cliente ? esc(g.names[1]) : 'Dante') : g.mode === 'online' ? 'Online con ' + esc(g.names[g.guest ? 0 : 1]) : 'In due') + ', ' + g.score[0] + ' a ' + g.score[1]; var n = g.n; if (daSoli(id)) return g.mosse ? maiusc(mosseTesto(g.mosse)) : 'Appena cominciata'; if (CT.giochi[id].tabellone) return (CT.giochi[id].durata ? maiusc(CT.giochi[id].durata(g)) : 'Partita ' + g.round) + ', in ' + n; return 'Mano ' + g.round + ', in ' + n + (g.ns === 2 ? ', ' + g.punti[0] + ' a ' + g.punti[1] : ''); }
   /* pagina di un gioco */
@@ -6397,18 +6438,20 @@ var CT = CT_F();
   function riprendiRete(rs) { return '<button class="btn resume" data-act="riprendi-rete">' + ic('globe') + '<span>Riprendi ' + CT.giochi[rs.g].nome + '<small>Online, tavolo ' + esc(rs.code) + '</small></span></button>'; }
   function renderScheda() {
     var rs = reteSospesa(), id = S.gioco, D = CT.giochi[id], s = SCAFFALE[id], g = salvata(id), o = scelte(id), fresh = S.shown !== 'scheda' || S.mostrato !== id, cop = D.coppie(o.n), st = load('cit-stat', {})[id]; S.mostrato = id;
-    var h = testata(true, id) + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + '">'; if (ICONE[id]) h += icona(id); else { h += '<div class="fan" aria-hidden="true">'; s.carte.forEach(function (c, i) { h += cartaDi(id, c).replace('class="card"', 'class="card" style="--i:' + (i - 2) + ';--step:' + i + '"'); }); h += '</div>'; }
-    h += '<div class="titleGroup"><h1>' + D.nome + '</h1><p class="subtitle">' + s.sotto + '</p></div><div class="startActions">'; if (rs && rs.g === id) h += riprendiRete(rs); if (g) h += '<button class="btn resume" data-act="riprendi" data-g="' + id + '">' + ic('rotate-ccw-clock') + '<span>Riprendi la partita<small>' + inCorso(id, g) + '</small></span></button>';
+    var h = testata(true, id) + '<section class="center pagina scheda' + (fresh ? ' fresh' : '') + '">' + preferito(id); if (ICONE[id]) h += icona(id); else { h += '<div class="fan" aria-hidden="true">'; s.carte.forEach(function (c, i) { h += cartaDi(id, c).replace('class="card"', 'class="card" style="--i:' + (i - 2) + ';--step:' + i + '"'); }); h += '</div>'; }
+    h += '<div class="titleGroup"><h1>' + D.nome + '</h1><p class="subtitle">' + s.sotto + '</p></div><div class="startActions">'; if (rs && rs.g === id) h += riprendiRete(rs); 
+    if (g && !S.nuova) h += ripresa(g, 'riprendi', id, inCorso(id, g)); else {
     if (giocoPosti(id).length > 1) h += '<div class="inQuanti" role="group" aria-label="In quanti"><b>In</b>' + giocoPosti(id).map(function (n) { return '<button type="button" data-act="quanti" data-n="' + n + '" aria-pressed="' + (n === o.n) + '">' + n + '</button>'; }).join('') + '</div>';
     h += monScelta(id, o.n, cop, g);
-    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Nuova partita' : 'Gioca') + '</span></button><div class="tassi">' + tasso('varianti', 'sliders', D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv], D.solo || D.senzaLv ? 'Come si gioca' : 'Varianti') + '</button>' + (D.solo ? '' : onlineTasto('online-gioco')) + guidaTasto(id) + '</div><p class="opzOra">' + [cop ? maiusc(coppieTesto(o.n)) + '.' : '', tvOpzTesto(D, o.opz)].filter(Boolean).join(' ') + '</p>' + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
+    h += '<button class="btn gold via" data-act="tv-via">' + (D.solo ? '' : facce(o.n)) + '<span>' + (g ? 'Comincia' : 'Gioca') + '</span></button>' + ripensa(g); }
+    h += '<div class="tassi">' + tasso('varianti', 'sliders', D.solo || D.senzaLv ? 'Varianti' : LEVELS[o.lv], D.solo || D.senzaLv ? 'Come si gioca' : 'Varianti') + '</button>' + (D.solo ? '' : onlineTasto('online-gioco')) + guidaTasto(id) + '</div><p class="opzOra">' + (g && !S.nuova ? [] : [cop ? maiusc(coppieTesto(o.n)) + '.' : '', tvOpzTesto(D, o.opz)]).filter(Boolean).join(' ') + '</p>' + '</div>' + (st ? '<p class="fine stat">' + (st.g === 1 ? 'Una partita finita' : st.g + ' partite finite') + ', ' + (st.v === 1 ? 'una vinta' : st.v + ' vinte') + '</p>' : '') + '</section>';
     root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } if (D.mazzo === 'fr') francesiPronte();
   }
   function variantiDialog(id) {
     var D = CT.giochi[id], o = scelte(id), b = D.solo || D.senzaLv ? '' : choice('Difficolt\u00e0', 'lv', LEVELS.map(function (l, i) { return [i, l]; }), o.lv, LEVEL_TEXT2[o.lv]); D.opzioni.forEach(function (q) { b += q.tipo === 'si' ? '<label class="toggle"><div><b>' + q.nome + '</b><span>' + q.testo + '</span></div><input type="checkbox" data-k="' + q.k + '"' + (o.opz[q.k] ? ' checked' : '') + '><i></i></label>' : choice(q.nome, q.k, q.val, o.opz[q.k]); });
     dialog({
-      title: D.nome, body: '<form>' + b + '<label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti chiami" value="' + esc(P.name) + '"></label><button class="btn gold" type="button" data-a="ok">Fatto</button></form>', onClose: function () { tieni(id, o); if (S.view === 'scheda') { render(); } },
-      onClick: function (e, d, close) { if (e.target.dataset && e.target.dataset.k) o.opz[e.target.dataset.k] = e.target.checked; var x = e.target.closest('.levelChoice button'); if (x) { var box = x.closest('.levelChoice'), k = box.dataset.key; beep('tick'); if (k === 'lv') { o.lv = +x.dataset.val; $('p', box).textContent = LEVEL_TEXT2[o.lv]; } else o.opz[k] = +x.dataset.val; $$('button', box).forEach(function (y) { y.setAttribute('aria-pressed', y === x); }); } if (e.target.closest('[data-a="ok"]')) { P.name = cleanName($('[name=n1]', d).value, ''); close(); } }
+      title: D.nome, body: '<form>' + b + '<button class="btn gold" type="button" data-a="ok">Fatto</button></form>', onClose: function () { tieni(id, o); if (S.view === 'scheda') { render(); } },
+      onClick: function (e, d, close) { if (e.target.dataset && e.target.dataset.k) o.opz[e.target.dataset.k] = e.target.checked; var x = e.target.closest('.levelChoice button'); if (x) { var box = x.closest('.levelChoice'), k = box.dataset.key; beep('tick'); if (k === 'lv') { o.lv = +x.dataset.val; $('p', box).textContent = LEVEL_TEXT2[o.lv]; } else o.opz[k] = +x.dataset.val; $$('button', box).forEach(function (y) { y.setAttribute('aria-pressed', y === x); }); } if (e.target.closest('[data-a="ok"]')) close(); }
     });
     var f = $('dialog[open] form'); if (f) f.addEventListener('submit', function (e) { e.preventDefault(); });
   }
@@ -6467,7 +6510,9 @@ var CT = CT_F();
     burraco: '<p>Due mazzi francesi con quattro jolly, <b>11 carte</b> a testa e due mazzetti coperti da 11, i <b>pozzetti</b>. Si gioca in due, oppure in quattro a coppie.</p><h3>Il turno</h3><ol><li><b>Peschi</b> dal mazzo, oppure prendi <b>tutti gli scarti</b>.</li><li>Cali, se vuoi, nuovi giochi o carte sui giochi della tua parte.</li><li><b>Scarti</b> una carta.</li></ol><h3>I giochi</h3><p><b>Scala</b>: tre o pi\u00f9 carte di fila dello stesso seme, con l\u2019asso prima del due o dopo il re. <b>Combinazione</b>: tre o pi\u00f9 carte dello stesso valore, anche con semi ripetuti; una sola per valore.</p><p>Jolly e due (le <b>pinelle</b>) sono matte: una sola per gioco. Il due del suo seme, messo al suo posto in una scala, non conta come matta.</p><h3>Il burraco</h3><p>Un gioco di almeno <b>sette carte</b>: <b>200</b> punti se \u00e8 pulito, cio\u00e8 senza matte, <b>100</b> se \u00e8 sporco. Con la variante vale <b>150</b> se ha sette carte pulite di fila, o sette uguali, pi\u00f9 una matta.</p><h3>Pozzetto e chiusura</h3><p>Finite le carte in mano prendi un pozzetto: subito se le hai calate tutte, dal turno dopo se hai scartato l\u2019ultima. Ogni parte ne prende uno.</p><p>Per <b>chiudere</b> servono il pozzetto, almeno un burraco e un ultimo scarto che non sia una matta: sono 100 punti. Se nel mazzo restano due carte la mano finisce l\u00ec.</p><h3>I punti</h3><p>Jolly 30, due 20, asso 15, dal re all\u20198 10, dal 7 al 3 5. Le carte calate si sommano, quelle rimaste in mano si tolgono. Chi non ha preso il pozzetto perde 100 punti.</p>',
     machiavelli: '<p>Due mazzi francesi con quattro jolly. Vince chi finisce le carte. Si parte con 7, 10 o 13 carte.</p><h3>Le combinazioni</h3><p><b>Scala</b>: almeno tre carte di fila dello stesso seme. <b>Tris o poker</b>: stesso valore, semi diversi. L\u2019asso sta prima del 2 o dopo il re.</p><h3>Il turno</h3><p>Giochi almeno una carta tua, oppure ne <b>peschi</b> una. Per giocare puoi <b>smontare e rimontare tutto il tavolo</b>: tagliare le scale, prendere carte, unire gruppi. Alla fine del turno ogni gruppo deve essere valido.</p><h3>Il jolly</h3><p>Vale la carta che vuoi tu, uno solo per combinazione. Una volta in tavola resta quella carta: per fargliene valere un\u2019altra ci vuole <b>la carta vera al suo posto</b>, tua o presa da un altro gruppo. Il jolly liberato si rigioca subito, in mano non torna. Nelle varianti puoi giocare senza.</p><h3>Con le dita</h3><p>Trascina le carte dove vuoi, dalla mano o da un gruppo all\u2019altro. Oppure toccale e poi tocca il gruppo, o il tavolo vuoto per farne uno nuovo. Il jolly va dalla parte della scala che tocchi. <b>Tieni premuta</b> una carta per vedere tutte le combinazioni in cui pu\u00f2 entrare.</p><p>A mazzo finito si pu\u00f2 passare; se passano tutti vince chi ha meno carte.</p>'
   };
-  function regole(id) { if (id === 'sbarazzino' || !REGOLE[id]) { rulesDialog(); return; } dialog({ title: giocoNome(id), wide: true, body: REGOLE[id] }); }
+  function regole(id) { if (id === 'sbarazzino' || !REGOLE[id]) { rulesDialog(); return; } dialog({ title: giocoNome(id), wide: true, body: REGOLE[id] + versoGuida(), onClick: guidaDalle(id) }); }
+  function versoGuida() { return '<button type="button" class="btn" data-a="guida">' + ic('graduation-cap') + 'Provale con la guida</button>'; }
+  function guidaDalle(id) { return function (e, d, close) { if (e.target.closest('[data-a="guida"]')) { close(); guida(id); } }; }
 
   /* ---------- la guida: una lezione per ogni gioco, a passi, con le carte e qualche prova ----------
      Un passo: t titolo, x testo, f righe di carte ('Etichetta: d7 c3!', il ! la mette in risalto), poi se c'è una prova
@@ -6811,6 +6856,7 @@ var CT = CT_F();
     { t: 'I punti di fine mano', x: 'Un punto a chi ha pi\u00f9 <b>carte</b>, uno a chi ha pi\u00f9 <b>denari</b>, uno per il <b>settebello</b>, uno per il <b>re bello</b> e uno per la <b>primiera</b>, dove contano soprattutto i sette. A pari il punto non va a nessuno.', f: ['Settebello e re bello: d7! dR!'], d: 'Quale carta conviene prendere per prima?', c: 'bR d7 s6', ok: 'd7', si: 'Il settebello vale un punto da solo e aiuta denari e primiera.', no: 'Una di queste d\u00e0 un punto da sola.' },
     { t: 'In quanti', x: 'In <b>tre</b> ognuno gioca per s\u00e9. In <b>quattro</b> si gioca a coppie, col compagno di fronte. In <b>sei</b> si fanno due squadre da tre, alternate intorno al tavolo: le prese e le accuse della squadra si sommano.' },
     { t: 'Al tavolo', x: 'Tocca una carta per vedere che cosa prende, toccala di nuovo per giocarla. Se hai un\u2019accusa compare il suo tasto: dichiarala prima di giocare.' }]);
+  IC.cerca = '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'; IC.stella = '<path d="m12 3.200 2.700 5.600 6.100.9-4.400 4.300 1 6.100-5.400-2.900-5.400 2.900 1-6.100L3.200 9.700l6.100-.9Z"/>';
   IC.trifoglio = '<g fill="currentColor" stroke="none"><circle cx="7.6" cy="6.6" r="4.7"/><circle cx="16.4" cy="6.6" r="4.7"/><circle cx="7.6" cy="14.4" r="4.7"/><circle cx="16.4" cy="14.4" r="4.7"/><path d="M9 7h6v7H9z"/></g><path d="M12 11c.3 5 1.600 8.500 4.600 11" stroke-width="2.600"/>'; IC.mira = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'; IC['graduation-cap'] = '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>';
   /* 'd7' diventa il numero della carta; '*' jolly, '-' coperta, '#n' casella o numero */
   function guCarta(t) {
@@ -8850,12 +8896,25 @@ return schemi;
   function tvFine() { var fresh = S.shown !== 'tvfine', si = TV.V.vince === TV.V.sq[TV.io]; root.innerHTML = shell(false, tvFineHtml()); if (CARTA) { adattaTitolo(); paeFine(si, fresh); } else { if (fresh) { if (si) { confetti($('.shell')); beep('win'); buzz([30, 60, 30]); } else beep(TV.V.vince < 0 ? 'stamp' : 'sad'); } } }
   function adattaTitolo() { var e = $('.eTit h1'), k; if (e) { k = Math.min(1, e.parentNode.clientWidth / Math.max(1, e.scrollWidth)); if (k < 1) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * k * .97 + 'px'; } }
 
-  /* --- menu del tavolo --- */
+  /* --- menu del tavolo: uno solo per tutti i giochi. o.fai ha una funzione per ogni voce --- */
+  function menuTavolo(o) {
+    function voce(k, icona, testo) { return o.fai[k] ? '<button type="button" class="tasso" data-a="' + k + '">' + ic(icona, 25) + '<b>' + testo + '</b></button>' : ''; }
+    dialog({
+      title: o.titolo, cls: 'menuT', body: (o.testa || '') + '<p class="fine">' + o.riga + '</p><div class="tassi">' + voce('guida', 'graduation-cap', 'Impara') + voce('regole', 'book-open', 'Regole') + voce('culo', 'trifoglio', 'Culometro') + voce('stesse', 'rotate-ccw', 'Ricomincia') + '</div>' + (o.scelte || '') + ritmoMenu() + suoniMenu() +
+        '<div class="esci"><button type="button" class="btn gold" data-close>Continua a giocare</button><button type="button" class="btn" data-a="home">' + ic('pause') + (o.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button type="button" class="quiet via" data-a="via">' + ic('flag', 19) + 'Abbandona la partita</button></div>' + (o.nota ? '<p class="fine">' + o.nota + '</p>' : ''),
+      onClick: function (e, d, close) {
+        if (ritmoTocca(e)) return; if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; }
+        var a = e.target.closest('[data-a]'), k = a && a.dataset.a, p; if (!a) return; if (k !== 'via' || a.dataset.sure) { close(); o.fai[k](); return; }
+        p = o.perdi(); a.dataset.sure = 1; a.innerHTML = ic('flag', 19) + 'Conferma: ' + (p ? 'perdi ' + monTesto(p) : 'la partita si chiude'); a.classList.add('sicuro');
+      }
+    });
+  }
   function tvMenu() {
-    var V = TV.V, D = TV.D; dialog({
-      title: esc(D.nome), body: '<p class="fine">' + (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' ' + coppieTesto(V.n) : '') + (D.solo ? '' : TV.umani ? ', online' : V.clienti ? (CARTA ? ', coi vicini di casa' : ', coi clienti del Bar') : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + monInGioco(monPosto(TV.id, V), V.mon) + '</p>' + (D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : '') + ritmoMenu() + suoniMenu() +
-        '<div class="list"><button data-a="guida">' + ic('graduation-cap') + 'Impara a giocare</button><button data-a="regole">' + ic('book-open') + 'Regole</button>' + (D.solo ? '<button data-a="stesse">' + ic('rotate-ccw') + 'Ricomincia con le stesse carte</button>' : '<button data-a="culo">' + ic('clover') + 'Culometro</button>') + '<button data-a="home">' + ic('pause') + (TV.rete ? 'Metti in pausa' : 'Salva ed esci') + '</button><button data-a="via">' + ic('flag') + 'Abbandona la partita</button></div>' + (TV.rete ? '' : '<p class="fine">La partita resta salvata: la riprendi dalla pagina del gioco.</p>'),
-      onClick: function (e, d, close) { if (ritmoTocca(e)) return; if (e.target.id === 'unTocco') { P.unTocco = e.target.checked; store('sbz-prefs', P); return; } if (e.target.id === 'suoni') { setSound(e.target.checked); return; } var a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'guida') { close(); guida(TV.id); } else if (a.dataset.a === 'regole') { close(); regole(TV.id); } else if (a.dataset.a === 'culo') { close(); culoApri(); } else if (a.dataset.a === 'stesse') { close(); tvStesse(); } else if (a.dataset.a === 'home') { close(); tvEsci(false); } else if (a.dataset.sure) { close(); tvEsci(true); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: ' + (monAperta(monPosto(TV.id, V), V.mon) ? 'perdi ' + monTesto(monAperta(monPosto(TV.id, V), V.mon)) : 'la partita si chiude'); a.classList.add('red'); } }
+    var V = TV.V, D = TV.D, id = TV.id, fai = { guida: function () { guida(id); }, regole: function () { regole(id); }, home: function () { tvEsci(false); }, via: function () { tvEsci(true); } }; if (D.solo) fai.stesse = tvStesse; else fai.culo = function () { culoApri(); };
+    menuTavolo({
+      titolo: esc(D.nome), fai: fai, rete: !!TV.rete, perdi: function () { return monAperta(monPosto(id, V), V.mon); }, 
+      riga: (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' ' + coppieTesto(V.n) : '') + (D.solo ? '' : TV.umani ? ', online' : V.clienti ? (CARTA ? ', coi vicini di casa' : ', coi clienti del Bar') : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + monInGioco(monPosto(id, V), V.mon),
+      scelte: D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : ''
     });
   }
   function tvOpzTesto(D, z) { var t = []; D.opzioni.forEach(function (q) { if (q.tipo === 'si') { if (z[q.k]) t.push(q.nome.toLowerCase()); } else if (q.k !== 'mani' || z[q.k] > 1) t.push(q.nome.toLowerCase() + ': ' + (z[q.k] === 0 || q.k === 'giri' ? q.val.filter(function (v) { return v[0] === z[q.k]; })[0][1].toLowerCase() : z[q.k])); }); return t.length ? t.join(', ').replace(/^./, function (c) { return c.toUpperCase(); }) + '.' : ''; }
@@ -8972,7 +9031,7 @@ return schemi;
         '<h3>I punti di fine mano</h3><ol><li><b>Carte</b>: 1 punto a chi ne ha almeno 21, o a chi ne ha di pi\u00f9 se si gioca in tre.</li><li><b>Denari</b>: 1 punto a chi ne ha almeno 6, o a chi ne ha di pi\u00f9 se si gioca in tre.</li><li><b>Settebello</b> (7 di denari) e <b>Re bello</b> (Re di denari): 1 punto ciascuno.</li>' +
         '<li><b>Primiera</b>: la carta migliore per ogni seme (7 = 21, 6 = 18, asso = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, figure = 10). 1 punto a chi somma di pi\u00f9.</li><li><b>Scope</b> e <b>accuse</b> si aggiungono.</li></ol>' +
         '<p>Le carte rimaste in tavola alla fine vanno a chi ha fatto l\u2019ultima presa. Vince chi arriva per primo ai punti scelti (in due 41 di solito); in parit\u00e0 si gioca un\u2019altra mano.</p>' +
-        '<h3>In quanti</h3><p>In due o in tre ognuno gioca per s\u00e9. In <b>quattro</b> si gioca a coppie, col compagno di fronte. In <b>sei</b> si fanno due squadre da tre, alternate intorno al tavolo. Prese, scope e accuse della squadra si sommano. In cinque le carte non si dividono giuste.</p>'
+        '<h3>In quanti</h3><p>In due o in tre ognuno gioca per s\u00e9. In <b>quattro</b> si gioca a coppie, col compagno di fronte. In <b>sei</b> si fanno due squadre da tre, alternate intorno al tavolo. Prese, scope e accuse della squadra si sommano. In cinque le carte non si dividono giuste.</p>' + versoGuida(), onClick: guidaDalle('sbarazzino')
     });
   }
   function choice(label, key, items, cur, text) {
@@ -9010,23 +9069,15 @@ return schemi;
     });
   }
   function menuDialog() {
-    var a = G.mode === 'local' ? 0 : S.viewer, b = 1 - a;
-    dialog({
-      title: 'Il tavolo',
-      body: '<div class="score paper"><div>' + esc(names()[a]) + '</div><strong>' + G.score[a] + ' \u2013 ' + G.score[b] + '</strong><div>' + esc(names()[b]) + '</div></div>' +
-        '<p class="fine">Mano ' + G.round + ', si vince ai ' + G.target + ' punti. ' + (G.mode === 'ai' ? (G.cliente ? esc(names()[1]) : 'Dante') + ' gioca a livello ' + LEVELS[G.level].toLowerCase() + '.' : G.mode === 'online' ? 'Partita online' + (N ? ', tavolo <b>' + esc(N.code) + '</b>.' : '.') : 'In due sullo stesso telefono.') + ' ' + (G.aceOnAce === 'take' ? 'L\u2019asso prende l\u2019asso.' : 'Con un asso in tavola il tuo asso non si cala.') + monInGioco(monPostoSb(), G.mon) + '</p>' + ritmoMenu() + suoniMenu() +
-        '<div class="list"><button data-a="guida">' + ic('graduation-cap') + 'Impara a giocare</button><button data-a="rules">' + ic('book-open') + 'Regole</button><button data-a="culo">' + ic('clover') + 'Culometro</button><button data-a="home">' + ic('pause') + (G.mode === 'online' ? 'Metti in pausa e torna alla home' : 'Salva e torna alla home') + '</button><button data-a="quit">' + ic('flag') + 'Abbandona la partita</button></div>' +
-        '<p class="fine">' + (G.mode === 'online' ? 'In pausa l\u2019altro giocatore ti aspetta: riprendi dalla home. Se abbandoni, il tavolo si chiude per tutti e due.' : 'La partita resta salvata su questo dispositivo.') + '</p>',
-      onClick: function (e, d, close) {
-        if (ritmoTocca(e)) return; var a = e.target.closest('[data-a]'); if (e.target.id === 'suoni') setSound(e.target.checked); if (!a) return;
-        if (a.dataset.a === 'guida') { close(); guida('sbarazzino'); }
-        else if (a.dataset.a === 'rules') { close(); rulesDialog(); }
-        else if (a.dataset.a === 'culo') { close(); culometro(); }
-        else if (a.dataset.a === 'home') { close(); goHome(); }
-        else if (a.dataset.a === 'quit') {
-          if (a.dataset.sure) { close(); if (G.mode === 'online') netLeave(); else monLascia('sbz', G.mon, false); store('sbz-game', null); G = null; S.gioco = 'sbarazzino'; S.view = 'scheda'; render(); }
-          else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: ' + (monAperta(monPostoSb(), G.mon) ? 'perdi ' + monTesto(monAperta(monPostoSb(), G.mon)) : 'la partita verr\u00e0 cancellata'); a.classList.add('red'); }
-        }
+    var a = G.mode === 'local' ? 0 : S.viewer, b = 1 - a, rete = G.mode === 'online';
+    menuTavolo({
+      titolo: 'Sbarazzino', rete: rete, perdi: function () { return monAperta(monPostoSb(), G.mon); },
+      testa: '<div class="score paper"><div>' + esc(names()[a]) + '</div><strong>' + G.score[a] + ' \u2013 ' + G.score[b] + '</strong><div>' + esc(names()[b]) + '</div></div>',
+      riga: 'Mano ' + G.round + ', si vince ai ' + G.target + ' punti. ' + (G.mode === 'ai' ? (G.cliente ? esc(names()[1]) : 'Dante') + ' gioca a livello ' + LEVELS[G.level].toLowerCase() + '.' : rete ? 'Partita online' + (N ? ', tavolo <b>' + esc(N.code) + '</b>.' : '.') : 'In due sullo stesso telefono.') + ' ' + (G.aceOnAce === 'take' ? 'L\u2019asso prende l\u2019asso.' : 'Con un asso in tavola il tuo asso non si cala.') + monInGioco(monPostoSb(), G.mon),
+      nota: rete ? 'In pausa l\u2019altro giocatore ti aspetta. Se abbandoni, il tavolo si chiude per tutti e due.' : '',
+      fai: {
+        guida: function () { guida('sbarazzino'); }, regole: rulesDialog, culo: culometro, home: goHome,
+        via: function () { if (rete) netLeave(); else monLascia('sbz', G.mon, false); store('sbz-game', null); G = null; S.gioco = 'sbarazzino'; S.view = 'scheda'; render(); }
       }
     });
   }
@@ -9319,41 +9370,9 @@ return schemi;
     if (S.shown === 'lobby' && S.lobbyH === h && $('.lobby')) return;      /* niente di nuovo: non ridisegno, così l'attesa non sfarfalla */
     S.lobbyH = h; root.innerHTML = shell(false, h); if (CARTA) { paeVista(.12, .16); }
   }
-  function onlineDialog(kind) {
-    var st = { target: P.target, kind: kind };
-    var body = '<form>' + choice('Due telefoni, uno a testa', 'kind', [['create', 'Crea tavolo'], ['join', 'Entra con codice']], kind,
-      kind === 'create' ? 'Crei il tavolo e passi il codice all\u2019altro giocatore.' : 'Scrivi il codice che ti ha passato chi ha creato il tavolo.') +
-      '<label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Giocatore" value="' + esc(P.name) + '"></label>' +
-      (kind === 'create'
-        ? choice('Punti per vincere', 'target', [[21, '21 punti'], [31, '31 punti'], [41, '41 punti']], st.target) + '<label class="toggle"><div><b>Asso prende asso</b><span>Se in tavola c\u2019\u00e8 un asso, il tuo asso prende solo quello. Spento: non si pu\u00f2 calare.</span></div><input type="checkbox" name="ace"' + (P.aceOnAce === 'take' ? ' checked' : '') + '><i></i></label>'
-        : '<label>Codice del tavolo<input name="code" class="codeIn" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" placeholder="6 caratteri"></label>') +
-      '<p class="fine">Serve Internet su tutti e due i telefoni. Nessun account: la partita passa da un servizio pubblico gratuito.</p>' +
-      '<button class="btn gold" type="submit">' + ic(kind === 'create' ? 'circle-plus' : 'log-in') + (kind === 'create' ? 'Crea il tavolo' : 'Entra') + '</button></form>';
-    var d = dialog({
-      title: 'Gioca online', body: body,
-      onClick: function (e) {
-        var b = e.target.closest('.levelChoice button'); if (!b) return;
-        var box = b.closest('.levelChoice'), key = box.dataset.key;
-        if (key === 'kind') { if (b.dataset.val !== kind) { P.name = cleanName($('[name=n1]', d).value, ''); P.onlineKind = b.dataset.val; store('sbz-prefs', P); d.close2(); onlineDialog(b.dataset.val); } return; }
-        st[key] = +b.dataset.val;
-        $$('button', box).forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-      }
-    });
-    $('form', d).addEventListener('submit', function (e) {
-      e.preventDefault();
-      var f = e.target, code = '';
-      P.name = cleanName(f.n1.value, ''); P.onlineKind = kind;
-      if (kind === 'create') { P.target = st.target; P.aceOnAce = f.ace.checked ? 'take' : 'block'; }
-      store('sbz-prefs', P);
-      if (kind === 'join') {
-        code = String(f.code.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (code.length !== 6 || code.split('').some(function (c) { return ALPHA.indexOf(c) < 0; })) { toast('Il codice ha 6 caratteri: controlla di averlo scritto giusto'); return; }
-      }
-      d.close2(); G = null; if (N) netStop();
-      if (kind === 'create') netSession({ role: 'host', code: newCode(0), b: 0, name: P.name || 'Giocatore 1', opts: { target: st.target, aceOnAce: P.aceOnAce, mon: monPosta() } });
-      else netSession({ role: 'guest', code: code, b: brokerOf(code), name: P.name || 'Giocatore 2' });
-      S.view = 'lobby'; S.sel = null; S.viewer = kind === 'create' ? 0 : 1; netConnect(); render();
-    });
+  function sbCrea() {                         /* Sbarazzino in due: apre il tavolo e aspetta l'altro */
+    G = null; if (N) netStop(); netSession({ role: 'host', code: newCode(0), b: 0, name: P.name || 'Giocatore 1', opts: { target: P.target, aceOnAce: P.aceOnAce, mon: monPosta() } });
+    S.view = 'lobby'; S.sel = null; S.viewer = 0; netConnect(); render();
   }
   function copyCode() { manda('Giochiamo a Sbarazzino? Apri ' + (NEGOZIO ? NOME_APP : 'l\u2019app') + ', tocca \u201cOnline\u201d, poi \u201cEntra con un codice\u201d e scrivi ' + N.code); }
 
@@ -9492,23 +9511,32 @@ return schemi;
 
   /* --- la finestra "gioca online": a cosa, con chi --- */
   function onlineApri(id) {
-    var scelto = id || (P.ultimo && SCAFFALE[P.ultimo] && !daSoli(P.ultimo) ? P.ultimo : 'sbarazzino'); if (id === 'sbarazzino') { playersDialog(); return; }
-    function gioco() { return S.onG; } S.onG = scelto; function riga() { var g = S.onG, po = monPosta() ? ' Posta: ' + monTesto(monPosta()) + ' a testa.' : ''; if (g === 'sbarazzino') return 'In due, ai ' + P.target + ' punti.' + po; var o = scelte(g); return 'In ' + o.n + (CT.giochi[g].coppie(o.n) ? ', ' + coppieTesto(o.n) : '') + '. ' + tvOpzTesto(CT.giochi[g], o.opz) + po; }
-    function quanti() { var g = S.onG; return giocoPosti(g).length < 2 ? '' : '<div class="inQuanti piccoli"><b>In</b>' + tastiQuanti(g, quantiDi(g)) + '</div>'; }
+    var scelto = id || (P.ultimo && SCAFFALE[P.ultimo] && !daSoli(P.ultimo) ? P.ultimo : 'sbarazzino'); 
+    function gioco() { return S.onG; } S.onG = scelto; function riga() { var g = S.onG, po = monPosta() ? ' Posta: ' + monTesto(monPosta()) + ' a testa.' : ''; if (g === 'sbarazzino') return 'Vi sedete in due.' + po; var o = scelte(g); return 'In ' + o.n + (CT.giochi[g].coppie(o.n) ? ', ' + coppieTesto(o.n) : '') + '. ' + tvOpzTesto(CT.giochi[g], o.opz) + po + ' Le varianti si cambiano dalla pagina del gioco.'; }
+    function quanti() {
+      var g = S.onG, h = giocoPosti(g).length < 2 ? '' : '<div class="inQuanti piccoli"><b>In</b>' + tastiQuanti(g, quantiDi(g)) + '</div>'; if (g !== 'sbarazzino') return h;
+      return h + choice('Punti per vincere', 'target', [[21, '21'], [31, '31'], [41, '41']], P.target) + '<label class="toggle"><div><b>Asso prende asso</b><span>Se in tavola c\u2019\u00e8 un asso, il tuo asso prende solo quello. Spento: non si pu\u00f2 calare.</span></div><input type="checkbox" name="ace"' + (P.aceOnAce === 'take' ? ' checked' : '') + '><i></i></label>';
+    }
+    function aCosa() { var g = padre(S.onG); return inTessera(g) + '<span><small>A cosa giocate</small><b>' + giocoNome(g) + '</b></span><em>Cambia</em>'; }
+    var campo = '<label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>';
     var d = dialog({
-      title: id ? giocoNome(id) + ' online' : 'Gioca online',
-      body: '<div class="players"><label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>' + (id ? '' : '<div class="scegliG" role="group" aria-label="A cosa giocate">' + perCategoria(scelto) + '</div>') + '<div id="onQ">' + quanti() + '</div><p class="fine" id="onR">' + riga() + ' Le varianti si cambiano dalla pagina del gioco.</p>' +
-        '<h3>' + (soloAmici() ? 'I tuoi amici' : 'Chi c\u2019\u00e8 adesso') + '</h3><div class="lbList" id="lbList">' + lobbyRows() + '</div><div class="due"><button type="button" class="btn" data-a="crea">' + ic('circle-plus') + 'Crea un tavolo</button><button type="button" class="btn" data-a="entra">' + ic('log-in') + 'Entra con un codice</button></div>' +
-        '<label class="toggle"><div><b>Fatti trovare</b><span>' + testoTrovare() + '</span></div><input type="checkbox" name="vis"' + (P.visible !== false ? ' checked' : '') + '><i></i></label></div>',
+      title: id ? giocoNome(id) + ' online' : 'Gioca online', cls: 'onl',
+      body: '<div class="players">' + (P.name ? '' : campo) + (id ? '' : '<button type="button" class="aCosa" data-a="cambia" aria-expanded="false">' + aCosa() + '</button><div class="scegliG" role="group" aria-label="A cosa giocate" hidden>' + perCategoria(scelto) + '</div>') + '<div id="onQ">' + quanti() + '</div><p class="fine" id="onR">' + riga() + '</p>' +
+        '<div class="due"><button type="button" class="btn gold" data-a="crea">' + ic('circle-plus') + 'Crea un tavolo</button><button type="button" class="btn" data-a="entra">' + ic('log-in') + 'Entra con un codice</button></div>' +
+        '<h3>' + (soloAmici() ? 'I tuoi amici' : 'Chi c\u2019\u00e8 adesso') + '</h3><div class="lbList" id="lbList">' + lobbyRows() + '</div>' + (P.name ? campo : '') +
+        '<label class="toggle"><div><b>Fatti trovare</b><span>' + testoTrovare() + '</span></div><input type="checkbox" name="vis"' + (P.visible !== false ? ' checked' : '') + '><i></i></label><p class="fine">Serve Internet su tutti i telefoni. Nessun account.</p></div>',
       onClose: function () { tieniNome(); },
       onClick: function (e) {
-        var t = e.target, inv = t.closest('[data-inv]'), g = t.closest('[data-g]'), q = t.closest('[data-q]'), a = t.closest('[data-a]'); if (g) { S.onG = g.dataset.g; beep('tick'); $$('.scegliG button', d).forEach(function (x) { x.setAttribute('aria-pressed', x === g); }); aggiorna(); return; } if (q) { S.onG = inTanti(S.onG, +q.dataset.q); beep('tick'); aggiorna(); return; }
+        var t = e.target, inv = t.closest('[data-inv]'), g = t.closest('[data-g]'), q = t.closest('[data-q]'), a = t.closest('[data-a]'); if (g) { S.onG = g.dataset.g; beep('tick'); $$('.scegliG button', d).forEach(function (x) { x.setAttribute('aria-pressed', x === g); }); apriScelta(false); $('.aCosa', d).innerHTML = aCosa(); francesiPronte(); aggiorna(); return; } if (a && a.dataset.a === 'cambia') { beep('tick'); apriScelta($('.scegliG', d).hidden); return; }
+        var pt = t.closest('[data-key="target"] button'); if (pt) { P.target = +pt.dataset.val; store('sbz-prefs', P); beep('tick'); aggiorna(); return; } if (t.name === 'ace') { P.aceOnAce = t.checked ? 'take' : 'block'; store('sbz-prefs', P); return; } if (q) { S.onG = inTanti(S.onG, +q.dataset.q); beep('tick'); aggiorna(); return; }
         if (inv) { tieniNome(); if (S.onG === 'sbarazzino') { lobbyInvite(inv.dataset.inv); return; } var id2 = inv.dataset.inv, w = LB.list[id2]; if (w && w.v < versioneDi(S.onG)) { toast('<b>' + esc(w.n) + '</b> ha una versione vecchia dell\u2019app: con quella a ' + giocoNome(S.onG) + ' non si gioca', 4200); return; } d.close2(); rtCrea(S.onG, scelte(S.onG)); rtInvita(id2); return; }
-        if (a && a.dataset.a === 'crea') { tieniNome(); if (!P.name) { $('[name=n1]', d).focus(); toast('Scrivi il tuo nome: \u00e8 quello che vedono gli altri'); return; } d.close2(); if (S.onG === 'sbarazzino') onlineDialog('create'); else rtCrea(S.onG, scelte(S.onG)); } else if (a && a.dataset.a === 'entra') { tieniNome(); d.close2(); codiceDialog(); }
+        if (a && a.dataset.a === 'crea') { tieniNome(); if (!P.name) { $('[name=n1]', d).focus(); toast('Scrivi il tuo nome: \u00e8 quello che vedono gli altri'); return; } d.close2(); if (S.onG === 'sbarazzino') sbCrea(); else rtCrea(S.onG, scelte(S.onG)); } else if (a && a.dataset.a === 'entra') { tieniNome(); d.close2(); codiceDialog(); }
       }
     });
-    function aggiorna() { $('#onQ', d).innerHTML = quanti(); $('#onR', d).innerHTML = riga() + ' Le varianti si cambiano dalla pagina del gioco.'; }
-    function tieniNome() { var i = $('[name=n1]', d), v = $('[name=vis]', d); if (!i) return; P.name = cleanName(i.value, ''); P.visible = v.checked; store('sbz-prefs', P); lobbySync(); }
+    function aggiorna() { $('#onQ', d).innerHTML = quanti(); $('#onR', d).innerHTML = riga(); }
+    function apriScelta(si) { $('.scegliG', d).hidden = !si; $('.aCosa', d).setAttribute('aria-expanded', si); $('.aCosa em', d).textContent = si ? 'Chiudi' : 'Cambia'; if (!si) $('.body', d).scrollTop = 0; }
+    francesiPronte();
+    function tieniNome() { var i = $('[name=n1]', d), v = $('[name=vis]', d); if (!i) return; var nm = cleanName(i.value, ''), cam = nm !== P.name; P.name = nm; P.visible = v.checked; store('sbz-prefs', P); lobbySync(); if (cam) lobbySay('here'); }
     $('[name=n1]', d).addEventListener('change', function () { tieniNome(); lobbyPaint(); }); $('[name=vis]', d).addEventListener('change', function () { tieniNome(); lobbyPaint(); }); return gioco;
   }
   function codiceDialog() {
@@ -10038,32 +10066,7 @@ return schemi;
     var l = $('dialog[open] #lbList'); if (l) l.innerHTML = lobbyRows();
     $$('.lbBadge').forEach(function (b) { var n = lobbyFree(); b.textContent = n ? String(n) : ''; b.hidden = !n; });
   }
-  function playersDialog() {
-    var d = dialog({
-      title: 'Gioca online',
-      body: '<div class="players"><label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>' +
-        '<h3>' + (soloAmici() ? 'I tuoi amici' : 'Chi c\u2019\u00e8 adesso') + '</h3><div class="lbList" id="lbList">' + lobbyRows() + '</div>' +
-        choice('La partita che proponi', 'target', [[21, '21 punti'], [31, '31 punti'], [41, '41 punti']], P.target) +
-        '<label class="toggle"><div><b>Asso prende asso</b><span>Se in tavola c\u2019\u00e8 un asso, il tuo asso prende solo quello.</span></div><input type="checkbox" name="ace"' + (P.aceOnAce === 'take' ? ' checked' : '') + '><i></i></label>' +
-        '<label class="toggle"><div><b>Fatti trovare</b><span>' + testoTrovare() + '</span></div><input type="checkbox" name="vis"' + (P.visible !== false ? ' checked' : '') + '><i></i></label>' +
-        '<button type="button" class="quiet" data-a="code">' + ic('key-round', 18) + 'Gioca con un codice</button></div>',
-      onClick: function (e) {
-        var inv = e.target.closest('[data-inv]'), b = e.target.closest('.levelChoice button');
-        if (inv) { keep(); lobbyInvite(inv.dataset.inv); return; }
-        if (b) { P.target = +b.dataset.val; store('sbz-prefs', P); $$('button', b.closest('.levelChoice')).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); return; }
-        if (e.target.closest('[data-a="code"]')) { keep(); d.close2(); onlineDialog(P.onlineKind === 'join' ? 'join' : 'create'); }
-      }
-    });
-    function keep() {
-      var nm = cleanName($('[name=n1]', d).value, ''), ch = nm !== P.name;
-      P.name = nm; P.aceOnAce = $('[name=ace]', d).checked ? 'take' : 'block'; P.visible = $('[name=vis]', d).checked; store('sbz-prefs', P);
-      lobbySync(); if (ch) lobbySay('here'); lobbyPaint();
-    }
-    $('[name=n1]', d).addEventListener('change', keep);
-    $('[name=ace]', d).addEventListener('change', keep);
-    $('[name=vis]', d).addEventListener('change', keep);
-    if (!P.name) setTimeout(function () { try { $('[name=n1]', d).focus(); } catch (e) { } }, 60);
-  }
+
 
 
   /* ---------- chat fra chi ha già giocato insieme, e il tasto dello sfogo ----------
@@ -11113,7 +11116,9 @@ return schemi;
       else if (act === 'sound') setSound(!P.sound);
       else if (act === 'casa') { if (TV && S.view === 'tvfine') { tvAct('tv-esci'); return; } S.gioco = null; S.view = 'home'; beep('card'); render(); updEvent(); }
       else if (act === 'filtra') { beep('tick'); filtraGiochi(+a.dataset.n); }
-      else if (act === 'gioco') { S.gioco = a.dataset.g; if (S.gioco === 'sbarazzino') S.gioco = S.quanti ? inTanti(S.gioco, S.quanti) : qualeSb(); else if (S.quanti) { P.giochi = P.giochi || {}; P.giochi[S.gioco] = Object.assign({}, P.giochi[S.gioco], { n: S.quanti }); store('sbz-prefs', P); } S.view = 'scheda'; beep('card'); render(); }
+      else if (act === 'gioco') apriGioco(a.dataset.g);
+      else if (act === 'cerca') cercaDialog(); else if (act === 'cate') cateVai(a.dataset.n); else if (act === 'pref') prefTocca(a);
+      else if (act === 'nuova') { S.nuova = a.dataset.n; beep('card'); render(); }
       else if (act === 'monete') monDialogo();
       else if (act === 'posta') { P.posta = +a.dataset.n; store('sbz-prefs', P); beep('coin'); render(); }
       else if (act === 'mini') salaMini(a.dataset.m);
