@@ -43,6 +43,8 @@ Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
 - Culo e bravura: `asta`, `astaRiga`, `cartaMis`. Verde e azzurro io, arancio gli altri.
 - Classica: nella casa ogni gioco ha il suo riquadro sulla tovaglia; le finestre sono di stoffa col titolo su un cartellino; quando tocca a me il cartellino ha il bordo oro.
 
+- Menù (27/12/2026): un solo tasto oro per finestra, ed è quello che si usa di più; ciò che cancella è rosso, in fondo, e chiede conferma. Le finestre lunghe sono divise da titoletti; nei moduli in verticale il tasto che conferma resta in vista.
+
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
 - app.js più app.css sotto 3,5 milioni di caratteri. Ora 3,35 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
