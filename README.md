@@ -1,11 +1,11 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono nove giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, **Terre di Ventura**, un'avventura con terre da comprare, mostri e un drago da battere, il **Palazzinaro** classico, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
+App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono nove giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, **Palazzinaro Euro** con le capitali d'Europa, dove si comprano le città, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **4.6.0**.
+Versione attuale: **4.7.0**.
 
 Le grafiche sono due, **Classica** (quella di partenza) e **Carta intagliata**: si scelgono dalle Impostazioni, nella schermata iniziale. Come è fatta la seconda sta in `NOTE-GRAFICA.md`.
 
@@ -56,10 +56,16 @@ Con meno di 100 monete si può fare una ricarica gratuita al giorno, che le ripo
 Le monete sono finte: non si comprano, non diventano soldi o premi e non si regalano. Anche online ogni telefono fa i conti da solo (funzioni `mon…` in `app.js`).
 Un gioco nuovo le ha senza fare niente, se finisce con fase `partita` e `vince`; se usa i gettoni va aggiunto a `MONGETT`.
 
+## Palazzinaro Euro
+
+Il gioco dei terreni (`id: 'palazzi'`, schermate in `FAM.palazzi`), con le caselle dell'edizione in euro del 1999: ventidue capitali, quattro aeroporti, Parlamento europeo e Corte di giustizia. I nomi sono in `NOMI_CASELLE`.
+Prezzi, affitti e tasse sono quelli classici: di quell'edizione non si è trovata una tabella. Si parte con 1.500 euro, 200 al Via, 50 per uscire di prigione.
+Nome, pedine, disegni e testi delle carte sono nostri. La mappa in mezzo (`EUROPA`) viene da Natural Earth, di pubblico dominio.
+
 ## Terre di Ventura
 
-L'avventura a tabellone (`id: 'ventura'`, motore vicino a `MIS.ventura`, schermate in `FAM.ventura`) che sullo scaffale ha preso il posto del Palazzinaro.
-Il Palazzinaro classico (`palazzi`) c'è ancora: si apre dalla pagina di Terre di Ventura e dalle partite lasciate a metà.
+L'avventura a tabellone (`id: 'ventura'`, motore vicino a `MIS.ventura`, schermate in `FAM.ventura`).
+Non sta sullo scaffale: si apre dalla pagina di Palazzinaro Euro e dalle partite lasciate a metà.
 Trentadue caselle in `CASELLE_TERRE`, sei regioni in `REGIONI`, incontri in `INCONTRI`, imprese in `IMPRESE`. La mappa si disegna una volta per capitolo (`regno`), sopra ci sono figure SVG (`EROI`, `BESTIARIO`, `DRAGO`, `FIGV`).
 Online chiede almeno la versione scritta in `MINIMA`.
 
