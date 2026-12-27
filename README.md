@@ -1,6 +1,6 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono otto giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
+App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono nove giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, **Terre di Ventura**, un'avventura con terre da comprare, mostri e un drago da battere, il **Palazzinaro** classico, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
@@ -55,6 +55,13 @@ Con meno di 100 monete si può fare una ricarica gratuita al giorno, che le ripo
 
 Le monete sono finte: non si comprano, non diventano soldi o premi e non si regalano. Anche online ogni telefono fa i conti da solo (funzioni `mon…` in `app.js`).
 Un gioco nuovo le ha senza fare niente, se finisce con fase `partita` e `vince`; se usa i gettoni va aggiunto a `MONGETT`.
+
+## Terre di Ventura
+
+L'avventura a tabellone (`id: 'ventura'`, motore vicino a `MIS.ventura`, schermate in `FAM.ventura`) che sullo scaffale ha preso il posto del Palazzinaro.
+Il Palazzinaro classico (`palazzi`) c'è ancora: si apre dalla pagina di Terre di Ventura e dalle partite lasciate a metà.
+Trentadue caselle in `CASELLE_TERRE`, sei regioni in `REGIONI`, incontri in `INCONTRI`, imprese in `IMPRESE`. La mappa si disegna una volta per capitolo (`regno`), sopra ci sono figure SVG (`EROI`, `BESTIARIO`, `DRAGO`, `FIGV`).
+Online chiede almeno la versione scritta in `MINIMA`.
 
 ## Palazzinaro Festa
 
