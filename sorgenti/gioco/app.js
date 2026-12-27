@@ -8152,11 +8152,11 @@ return schemi;
     gruppetti: function (p) { var V = TV.V, D = TV.D; return D.gruppi.map(function (L, g) { return L.some(function (c) { return V.pr[c] === p; }) ? '<i>' + L.map(function (c) { return '<u style="' + (V.pr[c] === p ? 'background:' + COL_GRUPPO[g] : '') + '"></u>'; }).join('') + '</i>' : ''; }).join('') || '<small>Ancora nessun terreno</small>'; },
     /* ciò che si legge in mezzo al tabellone */
     mezzo: function () {
-      var V = TV.V, D = TV.D, A = V.asta, x; if (TV.daDare) return insegnaEuro();
+      var V = TV.V, D = TV.D, A = V.asta, x; if (TV.daDare || !V.prop && !TV.cambio && !A && !TV.carta && V.compra < 0 && TV.fuoco == null) return insegnaEuro();
       if (V.prop || TV.cambio) return '<h3>' + ic('stretta', 18) + 'Scambio</h3>' + scambioHtml(V.prop || TV.cambio.S, V.prop ? 0 : TV.cambio.si ? 1 : -1);
       if (A) return '<h3>All\u2019asta</h3>' + attoHtml(A.c) + '<div class="astaP"><b>' + (A.pt ? eu(A.pt) : 'Si parte da ' + eu(10)) + '</b>' + (A.chi >= 0 ? '<span>' + (A.chi === TV.io ? 'Sei in testa tu' : 'In testa ' + esc(tvNome(A.chi))) + '</span>' : '') + '</div><div class="astaG">' + V.nomi.map(function (_, p) { return V.fuori[p] ? '' : '<span class="' + (A.d[p] ? '' : 'no') + (A.chi === p ? ' su' : '') + '">' + pedina(p) + '</span>'; }).join('') + '</div>';
       if (TV.carta) { x = D.mazzi[TV.carta.m][TV.carta.i]; return '<div class="pesca m' + TV.carta.m + '"><h4>' + (TV.carta.m ? 'Probabilit\u00e0' : 'Imprevisti') + '</h4><p>' + x.d + (x.piu ? ' <b>' + eu(Math.abs(x.piu)) + '</b>' : '') + '.</p></div>'; }
-      x = V.compra >= 0 ? V.compra : TV.fuoco; return x == null ? insegnaEuro() : attoHtml(x, D.caselle[x].g >= 0 && (V.compra >= 0 || ST.L.S > 330));
+      x = V.compra >= 0 ? V.compra : TV.fuoco; return x == null ? '<div class="insegna"><b>' + D.nome + '</b></div>' : attoHtml(x, D.caselle[x].g >= 0 && (V.compra >= 0 || ST.L.S > 330));
     },
     nota: function (p) { var V = TV.V; return pedina(p) + (V.fuori[p] ? '<small>fallito</small>' : '<i>' + eu(V.fase === 'partita' && V.ris ? V.ris.soldi[p] : V.punti[p]) + '</i>' + (V.prig[p] ? '<u>in prigione</u>' : '')); },
     stato: function (mio) {
