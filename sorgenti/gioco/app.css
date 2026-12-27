@@ -156,6 +156,9 @@ svg{flex:none}
 .k.sel .ff{box-shadow:0 0 0 3px var(--ochre),0 0 0 4.5px #7a4d16,0 0 26px 4px #f0b84a8c}
 .k.target .ff{box-shadow:0 0 0 4px var(--ochre),0 0 0 6px #7a4d16,0 0 24px 6px #f0b84aa6}
 .k.maybe .ff{outline:3px dashed #f0b84ab3;outline-offset:3px}
+/* cirulla: il valore dichiarato della matta, sopra la carta */
+.mattaV{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;background:#17202f;color:#fff;font-weight:800;font-size:calc(var(--w0)*.3);line-height:1;box-shadow:0 0 0 2px #fff}.sample .mattaV{font-size:12px}
+.mattaMano{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}.mattaMano p{display:grid;gap:5px;margin:0;font-size:14px}.mattaMano .sample .card{width:40px}.mattaS{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px}.mattaS .btn{display:grid;gap:3px;margin:0;width:auto;padding:9px 6px}.mattaS small{font-size:13px;font-weight:600;opacity:.85}
 .k.blocked .ff{filter:saturate(.45) brightness(.72)}
 .stage.choose .tcard:not(.target):not(.maybe) .ff{filter:brightness(.84) saturate(.9)}
 .k.shine .ff::after{content:"";position:absolute;inset:-10%;background:linear-gradient(108deg,transparent 38%,#fffbe6d9 50%,transparent 62%);animation:shine .75s ease-in-out both}
