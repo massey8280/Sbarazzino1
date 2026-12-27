@@ -1,7 +1,7 @@
 {
- "v": 480,
- "nome": "4.8.0",
- "file": "sbarazzino-480.json",
+ "v": 481,
+ "nome": "4.8.1",
+ "file": "sbarazzino-481.json",
  "shell": 2,
- "note": "Palazzinaro Euro: grafica nuova e dadi rifatti"
+ "note": "Cirulla: si bussa col tasto e si sceglie quanto vale il 7 di coppe"
 }
