@@ -4112,7 +4112,7 @@ var CT = CT_F();
     var d = dialog({
       title: 'Impostazioni', cls: 'impo', onClose: function () { var n = cleanName(nome.value, ''); if (n !== P.name) { P.name = n; store('sbz-prefs', P); lobbySync(); lobbySay('here'); } },
       body: '<h3>Al tavolo</h3>' + ritmoMenu() + '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Nei giochi di prese. Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' +
-        '<label class="toggle"><div><b>Suoni</b></div><input type="checkbox" id="suoni"' + (P.sound ? ' checked' : '') + '><i></i></label><label class="toggle"><div><b>Monete</b><span>Finte e gratis, si vincono e si perdono giocando.</span></div><input type="checkbox" id="monete"' + (monSi() ? ' checked' : '') + '><i></i></label>' +
+        '<label class="toggle"><div><b>Suoni</b></div><input type="checkbox" id="suoni"' + (P.sound ? ' checked' : '') + '><i></i></label>' + (NEGOZIO && NEGOZIO.monete === false ? '' : '<label class="toggle"><div><b>Monete</b><span>Finte e gratis, si vincono e si perdono giocando.</span></div><input type="checkbox" id="monete"' + (monSi() ? ' checked' : '') + '><i></i></label>') +
         '<h3>Aspetto</h3>' + choice('Grafica', 'grafica', GRAFICHE, CARTA ? 'carta' : '') + effettiMenu() +
         '<h3>Tu e l\u2019app</h3><label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri" value="' + esc(P.name) + '"></label>' + (UPD || NEGOZIO ? '<div class="list"><button type="button" data-a="app">' + ic(UPD ? 'refresh-cw' : 'smartphone') + '<span>' + (UPD ? 'Aggiornamenti' : 'Informazioni') + '<small>Versione ' + esc((UPD || NEGOZIO).nome) + '</small></span></button></div>' : ''),
       onClick: function (e, d, close) {
@@ -7890,7 +7890,7 @@ return schemi;
       var V = TV.V, D = TV.D, A = V.asta, x; if (TV.daDare) return '<div class="insegna"><b>' + D.nome + '</b></div>';
       if (V.prop || TV.cambio) return '<h3>' + ic('stretta', 18) + 'Scambio</h3>' + scambioHtml(V.prop || TV.cambio.S, V.prop ? 0 : TV.cambio.si ? 1 : -1);
       if (A) return '<h3>All\u2019asta</h3>' + attoHtml(A.c) + '<div class="astaP"><b>' + (A.pt ? eu(A.pt) : 'Si parte da ' + eu(10)) + '</b>' + (A.chi >= 0 ? '<span>' + (A.chi === TV.io ? 'Sei in testa tu' : 'In testa ' + esc(tvNome(A.chi))) + '</span>' : '') + '</div><div class="astaG">' + V.nomi.map(function (_, p) { return V.fuori[p] ? '' : '<span class="' + (A.d[p] ? '' : 'no') + (A.chi === p ? ' su' : '') + '">' + pedina(p) + '</span>'; }).join('') + '</div>';
-      if (TV.carta) { x = D.mazzi[TV.carta.m][TV.carta.i]; return '<div class="pesca m' + TV.carta.m + '"><h4>' + (TV.carta.m ? 'Probabilit\u00e0' : 'Imprevisti') + '</h4><p>' + x.d + (x.piu ? ' <b>' + eu(Math.abs(x.piu)) + '</b>' : '') + '.</p></div>'; }
+      if (TV.carta) { x = D.mazzi[TV.carta.m][TV.carta.i]; return '<div class="pesca m' + TV.carta.m + '"><h4>' + D.nomi[TV.carta.m ? 2 : 7] + '</h4><p>' + x.d + (x.piu ? ' <b>' + eu(Math.abs(x.piu)) + '</b>' : '') + '.</p></div>'; }
       x = V.compra >= 0 ? V.compra : TV.fuoco; return x == null ? '<div class="insegna"><b>' + D.nome + '</b></div>' : attoHtml(x, D.caselle[x].g >= 0 && (V.compra >= 0 || ST.L.S > 330));
     },
     nota: function (p) { var V = TV.V; return pedina(p) + (V.fuori[p] ? '<small>fallito</small>' : '<i>' + eu(V.fase === 'partita' && V.ris ? V.ris.soldi[p] : V.punti[p]) + '</i>' + (V.prig[p] ? '<u>in prigione</u>' : '')); },
@@ -9400,6 +9400,7 @@ return schemi;
   function rtOste(m) {
     var id = pidOk(m.id); if (!id) return; var s = rtSedia(id);
     if (m.t === 'join') {
+      if (s < 0 && pidOk(m.pid) && !chPid(m.pid)) { rtManda('v/' + id, { no: 'pieno' }); return; }
       if (s < 0 && (m.v | 0) && (m.v | 0) < versioneDi(RT.g)) {      /* un'app vecchia questo gioco non lo ha, o ne ha uno diverso: "pieno" è l'unico no che capisce */
         rtManda('v/' + id, { no: 'pieno' }); if (RT.vecchi !== id) { RT.vecchi = id; toast('<b>' + esc(cleanName(pulisci(String(m.nome || '')), 'Ospite')) + '</b> non pu\u00f2 sedersi: ha una versione vecchia dell\u2019app, ' + (NEGOZIO ? 'deve aggiornarla dal Play Store' : 'appena la apre con Internet si aggiorna da sola'), 5200); } return;
       }
@@ -9434,12 +9435,12 @@ return schemi;
   function rtSiede(code, da) { if (N) netStop(); G = null; rtApri({ ruolo: 'ospite', code: code, b: brokerOf(code), da: da || null }); S.view = 'saletta'; render(); }
   function rtOspite(k, m) {
     RT.visto.oste = Date.now(); if (k === 'h') { if (m.t === 'bye') { toast('Chi ha creato il tavolo lo ha chiuso', 3500); if (TV && TV.rete) monLascia('rete', TV.V.mon, true); rtVia(); } return; }
-    if (k === 't') { var g = String(m.g || ''); if (!CT.giochi[g]) return; RT.g = g; RT.n = m.n | 0; RT.oste = cleanName(pulisci(String(m.oste || '')), 'Chi ospita'); RT.opz = pulisci(m.opz) || {}; RT.mon = POSTE.indexOf(m.mon) > 0 ? m.mon : 0; RT.sedie = Array.isArray(m.sedie) ? m.sedie.slice(0, 6).map(function (s) { return s ? { id: pidOk(s.id), nome: cleanName(pulisci(String(s.nome || '')), 'Ospite'), pid: pidOk(s.pid) } : s === false ? false : null; }) : []; RT.info = true; if (rtSedia(RT.id) >= 0) RT.sedie.forEach(function (s) { if (s && s.pid && s.id !== RT.id) friendAdd(s.pid, s.nome); }); if (rtSedia(RT.id) < 0) { if (m.stato === 'attesa' && RT.sedie.indexOf(null) >= 0) rtEntro(); else if (RT.stato !== 'gioco') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } } if (S.view === 'saletta') render(); return; }
+    if (k === 't') { var g = String(m.g || ''); if (!CT.giochi[g]) { if (NEGOZIO && g) { toast('A questo tavolo si fa un gioco che la tua app non ha', 4200); rtVia(); } return; } RT.g = g; RT.n = m.n | 0; RT.oste = cleanName(pulisci(String(m.oste || '')), 'Chi ospita'); RT.opz = pulisci(m.opz) || {}; RT.mon = POSTE.indexOf(m.mon) > 0 ? m.mon : 0; RT.sedie = Array.isArray(m.sedie) ? m.sedie.slice(0, 6).map(function (s) { return s ? { id: pidOk(s.id), nome: cleanName(pulisci(String(s.nome || '')), 'Ospite'), pid: pidOk(s.pid) } : s === false ? false : null; }) : []; RT.info = true; if (rtSedia(RT.id) >= 0) RT.sedie.forEach(function (s) { if (s && s.pid && s.id !== RT.id) friendAdd(s.pid, s.nome); }); if (rtSedia(RT.id) < 0) { if (m.stato === 'attesa' && RT.sedie.indexOf(null) >= 0) rtEntro(); else if (RT.stato !== 'gioco') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } } if (S.view === 'saletta') render(); return; }
     if (m.no === 'pieno') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } if (m.mis) { misRicevi(pulisci(m.mis)); return; } if (typeof m.q !== 'number' || !m.V) return; if (RT.stato === 'gioco' && TV && TV.rete && m.q < RT.q) return; RT.posta.push({ q: m.q, io: m.io | 0, V: pulisci(m.V), ev: Array.isArray(m.ev) ? pulisci(m.ev) : null, u: Array.isArray(m.u) ? m.u.slice(0, 6).map(Boolean) : null }); rtPosta();
   }
   function rtPosta() {
     if (!RT || rtHost() || S.busy) return; var m = RT.posta.shift(); if (!m) return; var V = m.V, D = CT.giochi[RT.g] || CT.giochi[V.g]; if (!D || V.g !== D.id || D.posti.indexOf(V.n) < 0 || !Array.isArray(V.mani) || V.mani.length !== V.n || !(m.io >= 0 && m.io < V.n) || !Array.isArray(V.nomi)) return; V.nomi = V.nomi.map(function (x) { return cleanName(String(x), 'Ospite'); });
-    if (D.festa && V.mappa !== 2) { toast('Chi ha creato il tavolo ha una versione vecchia dell\u2019app: appena la apre con Internet si aggiorna da sola', 5200); rtVia(); return; }      /* fino alla 3.8.0 la mappa era un'altra */
+    if (D.festa && V.mappa !== 2) { toast('Chi ha creato il tavolo ha una versione vecchia dell\u2019app: ' + (NEGOZIO ? 'deve aggiornarla dal Play Store' : 'appena la apre con Internet si aggiorna da sola'), 5200); rtVia(); return; }      /* fino alla 3.8.0 la mappa era un'altra */
     var pr = RT.q; if (TV && TV.rete && S.view === 'tvfine' && RT.stato === 'gioco' && m.q === pr) { TV.umani = m.u; rtPosta(); return; }      /* ricollegato a partita finita: resto dove sono */
     var dentro = TV && TV.rete && S.view === 'tavolo' && RT.stato === 'gioco', nuovo = !dentro || m.q !== pr; if (RT.pend && (RT.pend.t === 'pronto' ? m.q > RT.pend.q : m.q >= RT.pend.q)) RT.pend = null; RT.q = m.q; RT.stato = 'gioco'; if (nuovo) RT.prontoMio = false;
     var dai = m.ev && m.ev.length && m.ev[0].k === 'dai'; if (dentro) { TV.attesa = false; TV.umani = m.u; }
@@ -9492,6 +9493,7 @@ return schemi;
 
   /* --- la finestra "gioca online": a cosa, con chi --- */
   function onlineApri(id) {
+    if (NEGOZIO && !P.patti) { patti(function () { onlineApri(id); }); return; }
     var scelto = id || (P.ultimo && SCAFFALE[P.ultimo] && !daSoli(P.ultimo) ? P.ultimo : 'sbarazzino'); 
     function gioco() { return S.onG; } S.onG = scelto; function riga() { var g = S.onG, po = monPosta() ? ' Posta: ' + monTesto(monPosta()) + ' a testa.' : ''; if (g === 'sbarazzino') return 'Vi sedete in due.' + po; var o = scelte(g); return 'In ' + o.n + (CT.giochi[g].coppie(o.n) ? ', ' + coppieTesto(o.n) : '') + '. ' + tvOpzTesto(CT.giochi[g], o.opz) + po + ' Le varianti si cambiano dalla pagina del gioco.'; }
     function quanti() {
@@ -9849,11 +9851,63 @@ return schemi;
   /* versione del Play Store: si aggiorna dal negozio, manda gli inviti con il menu di Android e ha la pagina "Informazioni" */
   var NEGOZIO = window.__CIT || null;
   function nomeQui() { return NEGOZIO ? NOME_APP : 'Sbarazzino'; }      /* il nome sotto l'icona del telefono */
+  /* ciò che nel negozio è diverso lo dice strumenti/negozio.sh: window.__CIT = { v, nome, nomi: quali nomi hanno le caselle di Palazzinaro, senza: i giochi da togliere,
+     monete: false se non ci sono, posta: a chi si segnala, privacy e regole: gli indirizzi delle due pagine } */
+  var TERRENI = {
+    romagna: { n: 'Premilcuore,Tredozio,Modigliana,Brisighella,Bertinoro,Lugo,Bagnacavallo,Faenza,Forlimpopoli,Cesena,Forl\u00ec,Verucchio,San Leo,Santarcangelo,Bellaria,Cesenatico,Cervia,Cattolica,Riccione,Rimini,Ravenna,Milano Marittima', a: ['a Lugo', 'a Santarcangelo', 'a Milano Marittima'] },
+    citta: { n: 'Campobasso,Potenza,Ancona,Perugia,L\u2019Aquila,Cagliari,Bari,Palermo,Trieste,Genova,Trento,Padova,Verona,Parma,Bologna,Torino,Napoli,Siena,Firenze,Venezia,Roma,Milano', a: ['a Cagliari', 'a Parma', 'a Milano'] },
+    vie: { n: 'Vicolo Storto,Vicolo Cieco,Via del Pozzo,Via dei Gelsi,Via dei Fornai,Via dei Sarti,Via del Mulino,Piazza Vecchia,Via Lunga,Corso del Ponte,Largo Fontana,Via dei Pittori,Corso Musica,Piazza Teatro,Viale dei Platani,Viale del Lago,Piazza Bella,Viale Tramonto,Lungomare,Corso Grande,Viale delle Ville,Colle del Sole', a: ['in Via dei Sarti', 'in Piazza Teatro', 'al Colle del Sole'] }
+  };
+  function negozioPrepara() {
+    if (!NEGOZIO) return; var D = CT.giochi.palazzi, q = TERRENI[NEGOZIO.nomi] || TERRENI.romagna, l = q.n.split(','), k = 0, altri = { 2: 'Fortuna', 17: 'Fortuna', 33: 'Fortuna', 7: 'Sorpresa', 22: 'Sorpresa', 36: 'Sorpresa', 4: 'Tasse', 5: 'Stazione dei Colli', 12: 'Centrale elettrica', 15: 'Stazione della Piana', 20: 'Sosta libera', 25: 'Stazione del Porto', 28: 'Acquedotto', 35: 'Stazione del Mare', 38: 'Tassa sul lusso' }, vai = { 5: 'alla Stazione dei Colli', 11: q.a[0], 24: q.a[1], 39: q.a[2] };
+    D.caselle.forEach(function (c, i) { if (c.t === 't') D.nomi[i] = l[k++]; else if (altri[i]) D.nomi[i] = altri[i]; });
+    D.mazzi.forEach(function (m) { m.forEach(function (x) { if (vai[x.vai]) x.d = x.d.replace(/: vai .*$/, ': vai ' + vai[x.vai]); }); });
+    ['#6d7a34', '#dd9a35', '#1f8a86', '#8349a0', '#3a70b8', '#c4532f', '#d9809f', '#74202e'].forEach(function (c, i) { COL_GRUPPO[i] = c; });      /* anche i colori dei gruppi sono altri */
+    delete ALTRINOMI.palazzi; delete ALTRINOMI.festa;
+    (NEGOZIO.senza || []).forEach(function (id) { delete CT.giochi[id]; delete SCAFFALE[id]; if (FILA.indexOf(id) >= 0) FILA.splice(FILA.indexOf(id), 1); if (P.ultimo === id) delete P.ultimo; });
+  }
+
+  /* ---------- le regole per giocare con gli altri, bloccare e segnalare (solo nel negozio, che lo chiede a chi ha una chat) ---------- */
+  function bloccati() { return P.bloccati && typeof P.bloccati === 'object' ? P.bloccati : {}; }
+  function chPid(x) { x = pidOk(x); return x && bloccati()[x] ? '' : x; }      /* chi è bloccato può sedere allo stesso tavolo, ma non si legge e non si sente */
+  function patti(poi) {
+    if (!NEGOZIO || P.patti) { poi(); return; }
+    dialog({
+      title: 'Prima di giocare online', body: '<p>Con gli altri si gioca, si scrive e si parla. Valgono poche regole:</p><ul class="patti"><li><b>Niente</b> insulti, minacce, odio, contenuti sessuali o violenti.</li><li><b>Non dare</b> indirizzo, telefono, scuola o foto a chi non conosci.</li><li>Gioca con persone che conosci. Se hai <b>meno di 14 anni</b> chiedi prima a un genitore.</li><li>Se qualcuno d\u00e0 fastidio, dalla chat puoi <b>bloccarlo e segnalarlo</b>. Chi non rispetta le regole pu\u00f2 essere escluso dal gioco online.</li></ul>' + paginePatti() + '<button type="button" class="btn gold" data-a="si">' + ic('check') + 'Accetto</button>',
+      onClick: function (e, d, close) { if (!e.target.closest('[data-a="si"]')) return; P.patti = 1; store('sbz-prefs', P); beep('tick'); close(); poi(); }
+    });
+  }
+  function paginePatti() { var h = []; if (NEGOZIO.regole) h.push('<a href="' + esc(NEGOZIO.regole) + '">Regole complete</a>'); if (NEGOZIO.privacy) h.push('<a href="' + esc(NEGOZIO.privacy) + '">Informativa sulla privacy</a>'); return h.length ? '<p class="fine">' + h.join(' \u00b7 ') + '</p>' : ''; }
+  var MOTIVI = ['Insulti o minacce', 'Odio o discriminazione', 'Contenuti sessuali', 'Disturba un minore', 'Altro'];
+  function blocca(p, n) {
+    var b = Object.assign({}, bloccati()), f = Object.assign({}, amici()); b[p] = n; delete f[p]; P.bloccati = b; P.friends = f; store('sbz-prefs', P);
+    if (VO.su[p]) voceZitto(p, VO.su[p]); delete LB.list[p]; delete chTutte()[p]; delete CH.k[p]; chSalva(); vmSpazza(); chatChiudi(); lobbyPaint(); chDipingi(); chatSync();
+    toast('<b>' + esc(n) + '</b> \u00e8 bloccato: non pu\u00f2 pi\u00f9 scriverti, parlarti o invitarti', 4200);
+  }
+  function sblocca(p) { var b = Object.assign({}, bloccati()); delete b[p]; P.bloccati = b; store('sbz-prefs', P); }
+  function segnala(p, n, motivo) {               /* parte una e-mail che chi segnala vede e può cambiare: niente esce dal telefono da solo */
+    var l = [], t = chTutte(); Object.keys(t).forEach(function (k) { t[k].l.forEach(function (m) { if (!m.d && (m.p || k) === p) l.push(m); }); }); l.sort(function (a, b) { return a.q - b.q; });
+    var testo = 'Motivo: ' + motivo + '\nNome: ' + n + '\nCodice: ' + p + '\nVersione: ' + NEGOZIO.nome + '\n\nUltimi messaggi ricevuti (cancella quelli che non vuoi mandare):\n' + (l.slice(-10).map(function (m) { return '- ' + m.t; }).join('\n') || '- nessuno') + '\n\nScrivi qui cosa \u00e8 successo:\n';
+    location.href = 'mailto:' + NEGOZIO.posta + '?subject=' + encodeURIComponent('Segnalazione da ' + NOME_APP) + '&body=' + encodeURIComponent(testo);
+  }
+  function segnalaDialog(k) {
+    var l = chGruppo(k) ? chTavolo().filter(function (x) { return x.pid; }).map(function (x) { return [x.pid, x.n]; }) : [[k, chNome(k)]], chi = l.length === 1 ? l[0] : null; if (!l.length) return;
+    function corpo() {
+      if (!chi) return '<p>Chi ti d\u00e0 fastidio?</p><div class="list">' + l.map(function (x, i) { return '<button type="button" data-chi="' + i + '"><span>' + esc(x[1]) + '</span></button>'; }).join('') + '</div>';
+      return '<p>Se lo <b>blocchi</b>, ' + esc(chi[1]) + ' non pu\u00f2 pi\u00f9 scriverti, parlarti o invitarti. Non lo viene a sapere.</p><button type="button" class="btn gold" data-a="blocca">Blocca ' + esc(chi[1]) + '</button>' + (NEGOZIO.posta ? '<h3>Segnala</h3><p class="fine">Si apre un\u2019e-mail gi\u00e0 scritta, con gli ultimi messaggi: la controlli e la mandi tu.</p><div class="list">' + MOTIVI.map(function (m, i) { return '<button type="button" data-mot="' + i + '"><span>' + m + '</span></button>'; }).join('') + '</div>' : '');
+    }
+    dialog({ title: 'Blocca o segnala', body: corpo(), onClick: function (e, d, close) { var c = e.target.closest('[data-chi]'), m = e.target.closest('[data-mot]'); if (c) { chi = l[+c.dataset.chi]; $('.body', d).innerHTML = corpo(); } else if (m) segnala(chi[0], chi[1], MOTIVI[+m.dataset.mot]); else if (e.target.closest('[data-a="blocca"]')) { close(); blocca(chi[0], chi[1]); } } });
+  }
+  function bloccatiHtml() { var b = bloccati(), k = Object.keys(b); return k.length ? '<h3>Persone bloccate</h3><div class="list">' + k.map(function (p) { return '<button type="button" data-sbl="' + p + '"><span>' + esc(cleanName(b[p], 'Giocatore')) + '<small>Tocca per sbloccare</small></span></button>'; }).join('') + '</div>' : ''; }
   function puoiMandare() { return !!(window.CIT_APP && window.CIT_APP.condividi); }
   function manda(testo) { if (puoiMandare()) window.CIT_APP.condividi(testo); else copyText(testo, 'Invito copiato: incollalo in un messaggio'); }
   function tastoInvito() { return puoiMandare() ? ic('share', 18) + 'Manda l\u2019invito' : ic('copy', 18) + 'Copia l\u2019invito'; }
   function infoDialog() {
-    dialog({ title: NOME_APP, body: '<p>Versione <b>' + esc(NEGOZIO.nome) + '</b></p><h3>Privacy</h3><p>Punteggi, preferenze e partite in corso restano su questo telefono. Quando giochi online passano dal nostro server solo il nome che hai scelto e le mosse, il tempo di consegnarli a chi \u00e8 al tavolo: non vengono registrati.</p><p>Niente pubblicit\u00e0, niente statistiche, niente account.</p>' + (NEGOZIO.privacy ? '<p class="fine"><a href="' + esc(NEGOZIO.privacy) + '">Informativa completa</a></p>' : '') + '<h3>Disegni e caratteri</h3><p class="fine">Carte, tavolo e ritratti sono disegni originali. Caratteri Sansita, Sansita Swashed e DM Sans con licenza SIL Open Font; icone Lucide con licenza ISC.</p>' });
+    function corpo() {
+      return '<p>Versione <b>' + esc(NEGOZIO.nome) + '</b></p><h3>Privacy</h3><p>Punteggi, preferenze, messaggi e partite in corso restano su questo telefono. Quando giochi online passano dal server il nome che hai scelto, un codice casuale e le mosse, il tempo di consegnarli a chi \u00e8 al tavolo. Messaggi e voce partono gi\u00e0 cifrati: li leggono e li sentono solo le persone a cui li mandi.</p><p>Niente pubblicit\u00e0, niente statistiche, niente account.</p>' + paginePatti() + bloccatiHtml() +
+        '<h3>Disegni e caratteri</h3><p class="fine">Carte, tavolo e ritratti sono disegni originali. Caratteri Sansita, Sansita Swashed e DM Sans con licenza SIL Open Font; icone Lucide con licenza ISC.</p>';
+    }
+    dialog({ title: NOME_APP, body: corpo(), onClick: function (e, d) { var b = e.target.closest('[data-sbl]'); if (!b) return; sblocca(b.dataset.sbl); beep('tick'); $('.body', d).innerHTML = corpo(); } });
   }
   function copyText(text, okMsg) {
     function done() { toast(okMsg); }
@@ -9973,7 +10027,7 @@ return schemi;
       }
       lobbyPaint(); return;
     }
-    var from = pidOk(m.from); if (!from) return; if (soloAmici()) { if (!am[from]) return; if (m.t === 'ciao') { if (!LB.rt) LB.rt = setTimeout(function () { LB.rt = 0; LB.said = Date.now(); lobbySay('here'); }, Math.max(0, 1500 - (Date.now() - LB.said)) + 50); return; } }
+    var from = chPid(m.from); if (!from) return; if (soloAmici()) { if (!am[from]) return; if (m.t === 'ciao') { if (!LB.rt) LB.rt = setTimeout(function () { LB.rt = 0; LB.said = Date.now(); lobbySay('here'); }, Math.max(0, 1500 - (Date.now() - LB.said)) + 50); return; } }
     if (m.t === 'inv') lobbyInvited(m, from);
     else if (m.t === 'no' && RT && RT.inviti && RT.inviti.some(function (v) { return v.id === from; })) { toast('<b>' + esc((LB.list[from] || { n: 'Chi hai invitato' }).n) + '</b> non pu\u00f2 giocare adesso', 3500); }
     else if (m.t === 'no' && LB.out && LB.out.id === from) { var nm = LB.out.n; goHome(); toast('<b>' + esc(nm) + '</b> non pu\u00f2 giocare adesso', 3500); }
@@ -9996,7 +10050,7 @@ return schemi;
     else if (cancel && N && N.invFrom && !G) lobbyTo(N.invFrom, { t: 'no' });      /* avevo accettato ma ci ripenso prima che arrivino le carte */
   }
   function friendAdd(id, n) {
-    id = pidOk(id); if (!id || id === P.pid) return; n = cleanName(n, 'Giocatore').replace(/ 2$/, '');
+    id = chPid(id); if (!id || id === P.pid) return; n = cleanName(n, 'Giocatore').replace(/ 2$/, '');
     var f = amici(), nuovo = !f[id]; f[id] = { n: n, t: Date.now() }; if (nuovo && soloAmici() && LB.cli) LB.cli.subscribe(LT + 'u/' + id);
     var ks = Object.keys(f).sort(function (a, b) { return f[b].t - f[a].t; }).slice(0, soloAmici() ? 40 : 12), o = {}; ks.forEach(function (k) { o[k] = f[k]; });
     P.friends = o; store('sbz-prefs', P);
@@ -10068,9 +10122,10 @@ return schemi;
   }
   /* le altre persone al tavolo online di adesso */
   function chTavolo() {
-    if (RT && RT.sedie) return RT.sedie.map(function (s, i) { return s && s.id !== RT.id ? { p: i, n: s.nome, pid: pidOk(s.pid) } : null; }).filter(Boolean);
-    if (N && G && G.mode === 'online') return [{ p: 1 - S.viewer, n: names()[1 - S.viewer], pid: N.pid || '' }]; return [];
+    if (RT && RT.sedie) return RT.sedie.map(function (s, i) { return s && s.id !== RT.id ? { p: i, n: s.nome, pid: chPid(s.pid) } : null; }).filter(Boolean);
+    if (N && G && G.mode === 'online') return [{ p: 1 - S.viewer, n: names()[1 - S.viewer], pid: chPid(N.pid) }]; return [];
   }
+  function chSoloBloccati() { var a = chTavolo(); return !!a.length && RT && RT.sedie && a.every(function (x) { return RT.sedie[x.p] && bloccati()[pidOk(RT.sedie[x.p].pid)]; }); }
   function chCodice() { var r = RT || load('cit-rete', null); return r && r.code || ''; }
   function chConv() { var a = chTavolo().filter(function (x) { return x.pid; }); return !a.length ? null : a.length === 1 ? a[0].pid : 'g:' + RT.code; }
   function chGente() { var o = {}; Object.keys(amici()).concat(chTavolo().map(function (x) { return x.pid; })).forEach(function (p) { if (p && p !== myPid()) o[p] = 1; }); return Object.keys(o).slice(0, 20); }
@@ -10188,9 +10243,9 @@ return schemi;
   };
   function sfogo() {
     var ora = performance.now(), a = chTavolo(), k = chConv(); if (ora - CH.urlo < 2300) return; CH.urlo = ora; $$('.sfogo').forEach(function (b) { b.classList.add('giu'); setTimeout(function () { b.classList.remove('giu'); }, 2300); });
-    parla(S.view === 'tavolo' && TV ? TV.io : S.viewer, SFOGO, true, 1900); pugno(true); if (!a.length) { ribatte(); return; }
+    parla(S.view === 'tavolo' && TV ? TV.io : S.viewer, SFOGO, true, 1900); pugno(true); if (!a.length) { ribatte(); return; } if (chSoloBloccati()) return;
     function sente() { return k && a.some(function (x) { return x.pid && chC(x.pid).k; }); } if (sente()) { chManda(k, SFOGO, true); return; }
-    setTimeout(function () { if (sente()) chManda(k, SFOGO, true); else toast('<b>' + esc(a[0].n) + '</b> non ti ha sentito: ha ancora la versione di prima. Appena apre l\u2019app con Internet si aggiorna da sola.', 5200); }, 2200);      /* appena seduti la sua chiave può non essere ancora arrivata */
+    setTimeout(function () { if (sente()) chManda(k, SFOGO, true); else toast('<b>' + esc(a[0].n) + '</b> non ti ha sentito: ha ancora la versione di prima. ' + (NEGOZIO ? 'Deve aggiornarla dal Play Store.' : 'Appena apre l\u2019app con Internet si aggiorna da sola.'), 5200); }, 2200);      /* appena seduti la sua chiave può non essere ancora arrivata */
   }
   function ribatte() {
     var t = TV, g = G, p, nm = 'Dante', v, l;
@@ -10232,7 +10287,7 @@ return schemi;
   function chFogli(giu) { var d = CH.d, l = d && $('.fogli', d); if (!l) return; var h = chFogliHtml(d._conv), sotto = l.scrollHeight - l.scrollTop - l.clientHeight < 60, c = chC(d._conv); if (l._h !== h) { l._h = h; l.innerHTML = h; } if (giu || sotto) l.scrollTop = l.scrollHeight; if (c.x) { c.x = 0; chSalva(); } }
   function chCampana(k) { var z = chC(k).z; return '<button type="button" class="icon" data-zitto aria-pressed="' + !!z + '" aria-label="' + (z ? 'Fai sentire i messaggi' : 'Silenzia') + '">' + ic(z ? 'campana-no' : 'campana') + '</button>'; }
   function chatApri(k) {
-    if (!chatPuo()) return; if (k === '*') { chatLista(); return; } if (!k) k = chConv(); if (!k) { toast(chTavolo().length ? '<b>' + esc(chTavolo()[0].n) + '</b> ha ancora la versione di prima: appena l\u2019app si aggiorna potete scrivervi.' : 'Puoi scrivere quando al tavolo c\u2019\u00e8 qualcun altro.', 4200); return; }
+    if (!chatPuo()) return; if (k === '*') { chatLista(); return; } if (!k) k = chConv(); if (!k) { toast(chSoloBloccati() ? 'Hai bloccato questa persona. Per tornare a scriverle: Impostazioni, poi Informazioni.' : chTavolo().length ? '<b>' + esc(chTavolo()[0].n) + '</b> ha ancora la versione di prima: appena l\u2019app si aggiorna potete scrivervi.' : 'Puoi scrivere quando al tavolo c\u2019\u00e8 qualcun altro.', 4200); return; }
     if (CH.d) { if (CH.d._conv === k) return; CH.cambio = true; CH.d.close2(); CH.cambio = false; } var gr = chGruppo(k), nm = gr ? 'Chat del tavolo' : chNome(k), v = $('.toast'), i, d; if (v && v.dataset.chat) v.remove();
     d = CH.d = dialog({
       title: esc(nm), cls: 'chat' + (vmPuo() ? ' vocali' : ''), body: '<div class="fogli" role="log" aria-live="polite"></div><div class="pronte" role="group" aria-label="Frasi pronte">' + PRONTE.map(function (t, j) { return '<button type="button" data-p="' + j + '">' + esc(t) + '</button>'; }).join('') + '</div><form class="scrivi"><input name="t" maxlength="240" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Messaggio" placeholder="' + esc(gr ? 'Scrivi a tutti' : 'Scrivi a ' + nm) + '"><button class="invia" type="submit" aria-label="Manda">' + ic('invia', 22) + '</button>' + (vmPuo() ? '<button class="invia vocaleB" type="button" data-vocale aria-label="Tieni premuto per registrare un messaggio vocale">' + ic('mic', 24) + '</button><div class="reg" role="status"></div>' : '') + '</form>',
@@ -10240,6 +10295,7 @@ return schemi;
         var b = e.target.closest('[data-p]'), z = e.target.closest('[data-zitto]'), s = e.target.closest('[data-svuota]'), c = chC(k); if (b) { if (performance.now() - (d._t || -999) < 500) return; d._t = performance.now(); chManda(k, PRONTE[+b.dataset.p], b.dataset.p === '0'); chFogli(true); beep('slide'); }
         else if (z) { c.z = c.z ? 0 : 1; chSalva(); z.outerHTML = chCampana(k); toast(c.z ? 'Silenziato: i messaggi arrivano ma non ti avvisano' : 'I messaggi ti avvisano di nuovo'); }
         else if (s) { if (s.dataset.sure) { var a = {}; c.l.forEach(function (m) { (m.a || []).forEach(function (p) { a[p] = 1; }); }); vmFerma(); c.l = []; chSalva(); vmSpazza(); Object.keys(a).forEach(chSpedisci); chDipingi(); } else { s.dataset.sure = 1; s.textContent = 'Tocca ancora per cancellare tutto da questo telefono'; s.classList.add('rosso'); } }
+        else if (e.target.closest('[data-segnala]')) segnalaDialog(k);
         else if (e.target.closest('[data-nuova]')) chAccetta(k);
       },
       onClose: function () {
@@ -10247,7 +10303,7 @@ return schemi;
         if (TV && S.view === 'tavolo' && !S.busy && (TV.V.fase === 'fine' || TV.V.fase === 'partita') && !topDialog()) tvRisultato(); else if (inCasa()) updEvent();
       }
     });
-    d._conv = k; $('.bar .icon', d).insertAdjacentHTML('beforebegin', chCampana(k)); i = $('[name=t]', d); i.value = CH.bozza[k] || ''; function pieno() { i.form.classList.toggle('pieno', !!i.value.trim()); } pieno(); i.addEventListener('input', function () { CH.bozza[k] = i.value; pieno(); });
+    d._conv = k; $('.bar .icon', d).insertAdjacentHTML('beforebegin', (NEGOZIO ? '<button type="button" class="icon" data-segnala aria-label="Blocca o segnala">' + ic('bandiera') + '</button>' : '') + chCampana(k)); i = $('[name=t]', d); i.value = CH.bozza[k] || ''; function pieno() { i.form.classList.toggle('pieno', !!i.value.trim()); } pieno(); i.addEventListener('input', function () { CH.bozza[k] = i.value; pieno(); });
     $$('.pronte button,.invia', d).forEach(function (b) { b.addEventListener('mousedown', function (e) { e.preventDefault(); }); });      /* la tastiera resta aperta fra un messaggio e l'altro */
     $('form', d).addEventListener('submit', function (e) { e.preventDefault(); if (!chManda(k, i.value)) return; i.value = ''; pieno(); delete CH.bozza[k]; chFogli(true); beep('slide'); });
     d._giu = function () { chFogli(true); }; window.addEventListener('resize', d._giu); chFogli(true); chDipingi(); chatSync();
@@ -10277,6 +10333,7 @@ return schemi;
      16 kHz, compressa a 4 bit per campione, cifrata sul telefono con una chiave nuova a ogni pressione, che gli altri ricevono in busta (la stessa della chat).
      Niente viene registrato. Chi parla scrive su 'voce/<tavolo>/<chi>'; i doppioni dei due server si riconoscono dal numero del pezzo. */
   var VOHZ = 16000, VOPEZZO = 3200, VOMAX = 30, VOGUSCIO = 3;
+  Object.assign(IC, { bandiera: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>' });
   var VO = { io: null, su: {}, visti: [], ac: null, mod: null, dito: null, giu: -9999, chiuso: null };
   Object.assign(IC, { mic: '<path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>' });
   Object.assign(SND, {
@@ -10602,7 +10659,7 @@ return schemi;
      a le poste aperte (una per posto: 'cit-<gioco>', 'rete', 'sbz', 'sbzr'), c le partite già pagate, l gli ultimi movimenti. */
   var MON = { d: null, ult: null }, POSTE = [0, 10, 50, 100, 500], MONPRIMA = 1000, MONPOCHE = 100, MONPIENE = 500, MONSOLO = 20;
   var MONGETT = { bestia: 30, settemezzo: 30, mercante: 50, tombola: 50, poker: 100, texas: 100, blackjack: 100, fronte: 100 };      /* con quanti gettoni si parte: alla fine ognuno riprende la posta in proporzione */
-  function monSi() { return P.monete !== false; }
+  function monSi() { return P.monete !== false && !(NEGOZIO && NEGOZIO.monete === false); }
   function monD() {
     if (MON.d) return MON.d; var B = load('sbz-monete', null); if (!B || typeof B !== 'object' || !isFinite(B.m) || B.m == null) B = { m: MONPRIMA };
     B.m = Math.max(0, Math.floor(+B.m)); if (!B.a || typeof B.a !== 'object') B.a = {}; if (!Array.isArray(B.c)) B.c = []; if (!Array.isArray(B.l)) B.l = []; return MON.d = B;
@@ -10798,7 +10855,7 @@ return schemi;
     rsT = setTimeout(function () { if (S.view === 'game' && ST.el && !S.busy) { measure(); settle({ now: true }); piles(); if (CARTA) { paeGioco('nuovo'); } } }, (CARTA ? 160 : 220));
   }
   function start() {
-    root = document.getElementById('root'); effetti();
+    root = document.getElementById('root'); negozioPrepara(); effetti();
     document.title = NOME_APP;
     root.addEventListener('click', onClick);
     document.addEventListener('pointerdown', onDown, true); document.addEventListener('pointerdown', tvGiu, true); window.addEventListener('pointermove', tvMuovi, { passive: true }); window.addEventListener('pointerup', tvSu); window.addEventListener('pointercancel', tvSu);

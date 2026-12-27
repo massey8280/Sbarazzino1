@@ -1002,3 +1002,4 @@ html:not(.carta) .pref{right:40px;top:34px}.carta .pref{right:14px;top:8px;color
 .scheda:has(.ripensa) .opzOra{display:none}
 /* col numero di chi è collegato la testata non deve uscire dallo schermo */
 @media (max-width:440px){.carta .outer:has(.borsa):has(.lbBadge:not([hidden])) .quiet:not(.borsa) svg{display:none}.carta .outer:has(.borsa):has(.lbBadge:not([hidden])) .quiet{padding:6px 9px}.carta .outer:has(.borsa):has(.lbBadge:not([hidden])) .row{gap:5px}}
+.patti{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.45}

@@ -104,6 +104,12 @@ Se una versione non parte, l'app la scarta e torna a quella di prima.
 
 Nell'app: schermata iniziale, in basso, **Versione** → Aggiornamenti.
 
+## La versione per il Play Store
+
+È un'app a parte, **Carte in tavola** (`it.carteintavola.app`), fatta con lo stesso codice: non tocca `Sbarazzino.apk` né `aggiornamenti/`. La costruisce `strumenti/negozio.sh`, che scrive il pacchetto `.aab`.
+In `sorgenti/gioco/app.js` ciò che cambia dipende da `NEGOZIO` (`window.__CIT`): si aggiorna solo dal negozio, online si vedono solo gli amici, prima di giocare con gli altri si accettano le regole, dalla chat si blocca e si segnala (`patti`, `segnalaDialog`), il Palazzinaro ha altri nomi e colori (`negozioPrepara`). Restano fuori i giochi d'azzardo e le monete.
+Le parolacce le cambia `strumenti/negozio.js`: se una frase del gioco cambia si ferma e dice quale. I testi e le immagini della scheda stanno in `sorgenti/negozio/scheda`.
+
 ## Cosa c'è qui
 
 - `Sbarazzino.apk` — l'app da installare
