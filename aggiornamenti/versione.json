@@ -1,7 +1,7 @@
 {
- "v": 470,
- "nome": "4.7.0",
- "file": "sbarazzino-470.json",
+ "v": 480,
+ "nome": "4.8.0",
+ "file": "sbarazzino-480.json",
  "shell": 2,
- "note": "Palazzinaro Euro, col tabellone delle capitali d'Europa"
+ "note": "Palazzinaro Euro: grafica nuova e dadi rifatti"
 }
