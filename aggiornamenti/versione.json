@@ -1,7 +1,7 @@
 {
- "v": 440,
- "nome": "4.4.0",
- "file": "sbarazzino-440.json",
+ "v": 450,
+ "nome": "4.5.0",
+ "file": "sbarazzino-450.json",
  "shell": 2,
- "note": "Menu rifatti"
+ "note": "Tolto il Bar. I giochi sono tutti come prima."
 }
