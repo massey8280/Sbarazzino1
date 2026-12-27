@@ -10902,7 +10902,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 482 ? '<span><b>Cirulla</b>: si bussa col tasto e si sceglie quanto vale il 7 di coppe</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 491 ? '<span>A <b>cirulla</b>, <b>tressette</b> e <b>marafone</b> bussi e dichiari tu, col tasto. A poker punti quanto vuoi</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
