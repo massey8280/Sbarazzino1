@@ -4404,7 +4404,7 @@ var CT = CT_F();
   };
   function dice(k, p) {
     if (!G || G.mode !== 'ai' || !ST.el || Math.random() > (p || .6)) return;
-    var v = (G.cliente ? clienteVersi(k) : VERSI[k]).filter(function (x) { return x !== S.detto; }), m = $('#oppMedal'); if (!v.length || !m) return;
+    var v = VERSI[k].filter(function (x) { return x !== S.detto; }), m = $('#oppMedal'); if (!v.length || !m) return;
     var r = m.getBoundingClientRect(), b = ST.el.getBoundingClientRect(); S.detto = v[Math.floor(Math.random() * v.length)]; nuvola(S.detto, { p: 1 - S.viewer, x: r.left - b.left + r.width * .3 + 22, y: r.bottom - b.top + 10, ms: 2900 });
   }
   /* coriandoli coi quattro semi, per chi vince */
@@ -4856,7 +4856,7 @@ var CT = CT_F();
   function pannoDi(id) { return PANNO_SEZ[giocoSezione(id)] || 'blu'; }
   function pannoOra() {
     var v = S.view; if ((v === 'tavolo' || v === 'tvfine') && TV) return pannoDi(TV.id);
-    if (v === 'scheda' && S.gioco) return pannoDi(S.gioco); if (v === 'saletta' && RT && RT.g) return pannoDi(RT.g); if (v === 'bar') return 'verde'; return 'blu';
+    if (v === 'scheda' && S.gioco) return pannoDi(S.gioco); if (v === 'saletta' && RT && RT.g) return pannoDi(RT.g); return 'blu';
   }
   function tingiPanni() {
     var st = document.documentElement.style;
@@ -4999,30 +4999,11 @@ var CT = CT_F();
       beatrice: ['#f7cf8e', '#e79a6b', '#2f8a6a', '#237256', '#f6cda4', '#e7b184', pa('M22 84C14 50 22 14 50 14S86 50 78 84Z', '#c4722c') + pa('M58 15C78 20 84 54 78 84H66Z', '#a45a1f'), pa('M29 40C31 24 44 24 50 30 57 24 69 24 71 40 74 20 62 13 50 13S26 20 29 40Z', '#d98a3c') + linea('M29 29Q50 20 71 29', '#fffaf0', 3) + '<circle cx="50" cy="24" r="3" fill="#d8443a"/>' + ciglia() + occhi + gote + naso + bocca('M44 62Q50 67 56 62')],
       virgilio: ['#a9d8c6', '#5b9a72', '#f3ede0', '#d9cfba', '#e9b88c', '#d49c6e', '', pa('M28 40C26 22 40 14 52 15 66 15 74 26 72 40L67 32C58 28 42 28 33 32Z', '#4a332a') + foglie + ciglia('M35 42Q40 38 46 42', 'M54 42Q60 38 65 42', '#3a261f') + occhi + naso + bocca('M44 63H56') + pa('M22 92C34 80 58 84 80 78L84 88C62 92 40 90 26 100Z', '#c9392f')],
       francesca: ['#e8b6c3', '#b5708c', '#7a3f86', '#62306e', '#f7d0ab', '#e8b58b', pa('M20 78C18 44 20 12 50 12S82 44 80 78C70 84 66 70 68 60H32C34 70 30 84 20 78Z', '#2c2230') + pa('M60 14C80 22 82 50 80 78C70 84 66 70 68 60Z', '#1f1824'), pa('M29 42C28 26 40 22 58 22 48 32 38 34 29 42ZM71 42C72 30 66 22 58 22 62 32 66 36 71 42Z', '#2c2230') + pa('M68 24c5-6 12-2 9 4 6 1 5 9-2 8-1 6-9 5-8-2-6-1-5-9 1-10Z', '#f0b43a') + '<circle cx="72" cy="30" r="2.600" fill="#c9392f"/>' + ciglia() + occhi + gote + naso + bocca('M44 62Q50 68 56 62')],
-      ulisse: ['#7fc0dd', '#2f86ab', '#2b5f91', '#214b75', '#dfa273', '#c98a5a', '', pa('M28 50C28 72 38 82 50 82S72 72 72 50C68 58 62 59 50 58 38 59 32 58 28 50Z', '#6b3d22') + pa('M62 58C68 57 70 54 72 50 72 72 62 82 50 82 60 76 62 66 62 58Z', '#54301a') + pa('M27 40C24 20 40 11 52 13 70 12 77 26 73 41 68 30 60 29 50 30S32 30 27 40Z', '#7b4728') + linea('M28 33Q50 24 72 33', '#fffaf0', 4) + ciglia('M35 42L45 41', 'M55 41L65 42', '#54301a') + occhi + naso + bocca('M44 65Q50 68 56 65')],
-      gino: ['#f3d27c', '#c79a48', '#7d6b4a', '#66563a', '#f0c096', '#dea578', '', pa('M25 38C23 20 40 12 56 13 72 14 78 26 75 37 58 30 42 30 25 38Z', '#6d8256') + pa('M56 13C72 14 78 26 75 37 70 34 66 33 62 32 64 24 61 18 56 13Z', '#55683f') + pa('M21 40C38 29 62 29 80 39 80 43 77 44 74 42 58 35 42 35 26 43 22 44 20 43 21 40Z', '#43532f') + linea('M35 45L45 47', '#b9b9ac', 3.4) + linea('M65 45L55 47', '#b9b9ac', 3.4) + '<circle cx="41" cy="50" r="2.200" fill="' + N + '"/><circle cx="59" cy="50" r="2.200" fill="' + N + '"/>' + pa('M50 47C45 55 44 60 50 60S55 55 50 47Z', '#d9966c') + pa('M50 60C44 58 34 62 33 69 40 70 46 68 50 66 54 68 60 70 67 69 66 62 56 58 50 60Z', '#deded2')],
-      ricky: ['#ee8d62', '#b4483a', '#2c3142', '#1f2331', '#eebd90', '#d9a071', '', pa('M42 76L50 88 58 76 62 78 51 98 38 78Z', '#ffc62e') + pa('M27 44C22 22 34 10 52 12 72 8 80 26 73 44 70 34 66 30 58 31 46 34 38 28 27 44Z', '#2c1f1c') + pa('M34 24C44 14 62 14 70 22 60 18 46 20 34 24Z', '#5a3f37') + pa('M32 43H48.500C49 52 45 55 40 55S31 52 32 43ZM51.500 43H68C69 52 65 55 60 55S51 52 51.500 43Z', '#1b2233') + linea('M48 45H52', '#1b2233', 2.4) + pa('M35 45H40L36 51ZM55 45H60L56 51Z', '#6fb7d6') + naso.replace('48L', '52L').replace('55H', '58H') + linea('M44 65Q53 68 59 61', '#a13c35', 2.6)],
-      pina: ['#f4b9b4', '#c9798a', '#3f8d6c', '#317357', '#f8d3b4', '#eab998', '<circle cx="50" cy="13" r="11" fill="#dcdcd2"/>' + pa('M24 56C18 26 34 16 50 16S82 26 76 56C74 64 26 64 24 56Z', '#dcdcd2'), pa('M29 42C30 28 42 25 50 25S70 28 71 42C76 24 62 15 50 15S24 24 29 42Z', '#efefe6') + pa('M57 16C72 19 76 30 71 42 70 32 64 27 57 26Z', '#cfcfc4') + occhi + '<circle cx="41" cy="47" r="7.500" fill="#fff" fill-opacity=".25" stroke="#c9392f" stroke-width="2.200"/><circle cx="59" cy="47" r="7.500" fill="#fff" fill-opacity=".25" stroke="#c9392f" stroke-width="2.200"/>' + linea('M48.500 46Q50 45 51.500 46', '#c9392f', 2.2) + gote + naso + pa('M42 61Q50 65 58 61 56 70 50 70S43 69 42 61Z', '#9c2f2c') + pa('M43.500 62.500Q50 65.500 56.500 62.500L55.500 65Q50 67 44.500 65Z', '#fff')],
-      prof: ['#c6d8a4', '#7f9f5b', '#5f2741', '#4b1c33', '#f3c69d', '#e0ab7e', pa('M20 50C14 36 20 24 30 26V56C26 58 22 56 20 50ZM80 50C86 36 80 24 70 26V56C74 58 78 56 80 50Z', '#d6d6cb'), pa('M40 76L50 88 60 76 64 80 52 99H46L36 80Z', '#fffaf0') + pa('M50 86L40 81V92ZM50 86L60 81V92Z', '#f0b43a') + linea('M42 28Q50 25 58 28', '#d49c70', 1.6) + ciglia('M34 38L45 36', 'M55 34L66 38', '#bdbdb0') + occhi + '<circle cx="41" cy="47" r="8" fill="#fff" fill-opacity=".3" stroke="#2f3b52" stroke-width="1.800"/><circle cx="59" cy="47" r="8" fill="#fff" fill-opacity=".3" stroke="#2f3b52" stroke-width="1.800"/>' + linea('M49 46H51', '#2f3b52', 1.8) + naso + linea('M44 63H56', '#a13c35', 2.2) + pa('M45 69C47 67 53 67 55 69 56 76 53 81 50 82 47 81 44 76 45 69Z', '#d6d6cb')],
-      tonino: ['#93cfe4', '#4d9fbd', '#efa838', '#d98f22', '#f5c89c', '#e2ac7d', linea('M2 26H18M0 42H14M82 34H98M86 50H100', '#ffffff', 2.6), pa('M27 40C28 32 72 32 73 40L71 48 68 38H32L29 48Z', '#6d3a1e') + pa('M25 34C24 14 40 10 50 10S76 14 75 34C58 27 42 27 25 34Z', '#d8443a') + pa('M56 10.500C70 12 76 20 75 34 71 32 68 31 64 30.500 65 22 62 15 56 10.500Z', '#b2332c') + pa('M27 34C42 26 60 27 75 34 60 32 40 32 12 41 8 38 14 34 27 34Z', '#a92c30') + pa('M53 14L45 23H50L47 30 57 20H52L55 14Z', '#ffd34d') + ciglia() + occhi + gote + naso + pa('M39 60Q50 66 61 59 58 71 50 71S41 69 39 60Z', '#9c2f2c') + pa('M41 61.500Q50 66 59 61L58 64.500Q50 68 42.500 65Z', '#fff')],
-      carla: ['#ffd98a', '#e3a64a', '#fffaf0', '#e6dcc8', '#f4c89f', '#e2ad80', pa('M22 72C8 66 10 52 16 46 8 34 18 22 28 22 32 8 68 8 72 22 82 22 92 34 84 46 90 52 92 66 78 72 66 78 34 78 22 72Z', '#6b2c1a') + pa('M68 14C74 16 73 22 72 22 82 22 92 34 84 46 90 52 92 66 78 72 72 74 68 74 68 70Z', '#52200f'), pa('M36 76L40 101H64L66 76 56 84H46Z', '#2f8a4c') + pa('M29 44C28 30 38 28 50 30S71 28 71 44C76 26 64 20 50 20S24 26 29 44Z', '#6b2c1a') + pa('M26 34C40 22 60 22 74 34L74 28C60 14 40 14 26 28Z', '#d8443a') + pa('M60 18C64 8 74 10 73 16 80 16 78 24 70 23 64 26 58 24 60 18Z', '#c0372f') + ciglia('M36 41Q41 37 46 40', 'M54 40Q59 37 64 41', '#52200f') + occhi + gote + naso + pa('M43 61Q50 59 57 61 54 68 50 68S45 67 43 61Z', '#c9392f') + '<circle cx="28" cy="57" r="2.600" fill="#f0b43a"/><circle cx="72" cy="57" r="2.600" fill="#f0b43a"/>']
+      ulisse: ['#7fc0dd', '#2f86ab', '#2b5f91', '#214b75', '#dfa273', '#c98a5a', '', pa('M28 50C28 72 38 82 50 82S72 72 72 50C68 58 62 59 50 58 38 59 32 58 28 50Z', '#6b3d22') + pa('M62 58C68 57 70 54 72 50 72 72 62 82 50 82 60 76 62 66 62 58Z', '#54301a') + pa('M27 40C24 20 40 11 52 13 70 12 77 26 73 41 68 30 60 29 50 30S32 30 27 40Z', '#7b4728') + linea('M28 33Q50 24 72 33', '#fffaf0', 4) + ciglia('M35 42L45 41', 'M55 41L65 42', '#54301a') + occhi + naso + bocca('M44 65Q50 68 56 65')]
     };
     Object.keys(F).forEach(function (k) { IMG[k] = F[k] ? ritaglio.apply(null, F[k]) : DANTE; });
   }
-  function casa(k, dentro, nome, sotto, act, premio, id) {
-    var q = CASE[k], n = 0, h, i, w, t, p; if (!q) { for (i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) % 997; q = [n % 3].concat(TINTE[n % 6], TINTE[(n + 2) % 6][1]); } w = q[1]; t = q[2]; p = q[3];
-    var om = mescola(w, '#17283d', .14), to = mescola(t, '#17283d', .2);
-    h = q[0] === 0 ? '<path d="M92 34V12h11v32Z" fill="' + om + '"/><path d="M14 52H106V134H14Z" fill="' + w + '"/><path d="M80 52H106V134H80Z" fill="' + om + '"/><path d="M4 56 60 8 116 56 108 62H12Z" fill="' + t + '"/><path d="M60 8 116 56 108 62H78Z" fill="' + to + '"/>' :
-      q[0] === 1 ? '<path d="M22 34H98V134H22Z" fill="' + w + '"/><path d="M76 34H98V134H76Z" fill="' + om + '"/><path d="M14 36 28 16H92L106 36Z" fill="' + t + '"/><path d="M76 16H92L106 36H82Z" fill="' + to + '"/><path d="M98 78H116V134H98Z" fill="' + om + '"/><path d="M94 80 107 68 120 80Z" fill="' + t + '"/>' :
-      '<path d="M8 66H46V134H8Z" fill="' + om + '"/><path d="M2 68 27 48 52 68Z" fill="' + to + '"/><path d="M28 44H100V134H28Z" fill="' + w + '"/><path d="M78 44H100V134H78Z" fill="' + om + '"/><path d="M20 47 64 4 108 47Z" fill="' + t + '"/><path d="M64 4 108 47H80Z" fill="' + to + '"/>';
-    h += '<path d="M52 134V114a10 10 0 0 1 20 0v20Z" fill="' + p + '"/><circle cx="68" cy="121" r="1.600" fill="#fffaf0"/><circle cx="62" cy="77" r="27" fill="#06122a" opacity=".12" cy="79"/><circle cx="62" cy="76" r="26" fill="#fffaf0"/><path d="M30 112h14v10H30ZM80 112h13v10H80Z" fill="' + mescola(p, '#ffffff', .15) + '"/>';
-    return '<button type="button" class="casa" data-act="' + act + '" data-k="' + (id || k) + '"><span class="muri"><svg viewBox="0 0 124 134" aria-hidden="true">' + h + '</svg>' + dentro + (premio ? '<i class="fumo">' + premio + '</i>' : '') + '</span><b>' + nome + '</b><small>' + sotto + '</small></button>';
-  }
-  /* i prati su cui poggiano le case, una fascia per fila; e il paese in piccolo, per la striscia in casa */
-  function pratoCase() { return "url('data:image/svg+xml," + cifra('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="206" viewBox="0 0 400 206" preserveAspectRatio="none"><path d="M0 118C60 96 130 112 200 104S340 92 400 118V206H0Z" fill="#8fca7c"/><path d="M0 136C80 120 150 140 230 128S350 122 400 136V206H0Z" fill="#6fb564"/><path d="M0 118C60 96 130 112 200 104S340 92 400 118" stroke="#fff" stroke-opacity=".3" stroke-width="1.500" fill="none"/></svg>') + "')"; }
-  if (CARTA) { var DORSO = 'data:image/svg+xml,' + cifra('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420"><rect width="300" height="420" fill="#fffdf8"/><clipPath id="c"><rect x="17" y="17" width="266" height="386" rx="12"/></clipPath><g clip-path="url(#c)"><rect width="300" height="420" fill="#d8443a"/>' + [0, 180].map(function (a) { return '<g transform="rotate(' + a + ' 150 210)"><path d="M0 138C60 96 104 150 160 118 214 88 252 132 300 104V0H0Z" fill="#b8302f"/><path d="M0 100C50 66 100 116 150 82 206 50 250 98 300 68V0H0Z" fill="#8f2230"/><path d="M0 60C46 36 96 74 150 46 204 22 250 58 300 34V0H0Z" fill="#651a2c"/></g>'; }).join('') + '<g transform="translate(150 210)"><circle r="66" fill="#b8302f"/><path d="' + raggi(16, 40, 64) + '" fill="#ffc02e"/><circle r="38" fill="#ffd34d"/><circle r="25" fill="#fff0b8"/></g></g></svg>'); var DANTE = 'data:image/svg+xml,' + cifra('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8fcfe0"/><path d="M0 74C22 62 60 70 100 58V100H0Z" fill="#5fb0a0"/><path d="M8 100C10 76 28 66 48 68 68 68 82 80 86 100Z" fill="#8f2230"/><path d="M16 100C20 82 34 74 50 76 62 78 72 86 74 100Z" fill="#c9392f"/><path d="M40 60h20v16c-6 8-16 6-20 0Z" fill="#dba577"/><path d="M36 28C46 18 66 20 70 32l2 9 9 11c1 3-2 4-5 4l1 5-3 2 1 4c-1 6-8 7-16 5L38 66Z" fill="#f3c79c"/><path d="M62 39c3-2 7-2 9 0" stroke="#5a3326" stroke-width="2.600" fill="none"/><circle cx="67" cy="44" r="2" fill="#2a1c1c"/><path d="M68 62l7-1" stroke="#a4513f" stroke-width="2.200"/><path d="M72 30C70 12 44 6 28 18 12 30 12 58 22 78l22-4C40 62 44 50 50 44 52 36 60 30 72 30Z" fill="#d8443a"/><path d="M60 14C44 6 24 14 18 32 12 50 16 66 22 78l9-2C22 56 26 26 60 14Z" fill="#a92c30"/><path d="M50 44c-6 6-8 16-6 28 6 0 9-4 9-10-1-7 0-12-3-18Z" fill="#fffdf8"/>' + [[74, 27, 70], [66, 21, 46], [56, 18, 24], [45, 18, 2], [35, 22, -22], [27, 30, -44]].map(function (q) { return '<path transform="translate(' + q[0] + ' ' + q[1] + ') rotate(' + q[2] + ')" d="M-8 2C-5-6 5-6 8 0 4 6-4 7-8 2Z" fill="#2f8a4c" stroke="#1f5f36" stroke-width="1"/>'; }).join('') + '</svg>'); var TVR = .64; var CASE = {
-    Gino: [0, '#f3e2bd', '#7a8a52', '#5d6c3b'], Ricky: [1, '#f0b08a', '#3a4056', '#d8443a'], Pina: [0, '#f9d3cf', '#c9577a', '#3f8d6c'], Prof: [2, '#e6ecd0', '#5f2741', '#7f9f5b'], Tonino: [1, '#bfe3ee', '#e29a26', '#d8443a'], Carla: [2, '#ffe5a8', '#c0372f', '#2f8a4c']
-  }, TINTE = [['#f7dcc0', '#c9577a'], ['#d9ecd8', '#2f7d6a'], ['#fbe7ab', '#c4572b'], ['#d6e6f4', '#2f5f91'], ['#ecdcf0', '#6d4a94'], ['#f6d0c6', '#8f3a2c']]; }
+  if (CARTA) { var DORSO = 'data:image/svg+xml,' + cifra('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420"><rect width="300" height="420" fill="#fffdf8"/><clipPath id="c"><rect x="17" y="17" width="266" height="386" rx="12"/></clipPath><g clip-path="url(#c)"><rect width="300" height="420" fill="#d8443a"/>' + [0, 180].map(function (a) { return '<g transform="rotate(' + a + ' 150 210)"><path d="M0 138C60 96 104 150 160 118 214 88 252 132 300 104V0H0Z" fill="#b8302f"/><path d="M0 100C50 66 100 116 150 82 206 50 250 98 300 68V0H0Z" fill="#8f2230"/><path d="M0 60C46 36 96 74 150 46 204 22 250 58 300 34V0H0Z" fill="#651a2c"/></g>'; }).join('') + '<g transform="translate(150 210)"><circle r="66" fill="#b8302f"/><path d="' + raggi(16, 40, 64) + '" fill="#ffc02e"/><circle r="38" fill="#ffd34d"/><circle r="25" fill="#fff0b8"/></g></g></svg>'); var DANTE = 'data:image/svg+xml,' + cifra('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8fcfe0"/><path d="M0 74C22 62 60 70 100 58V100H0Z" fill="#5fb0a0"/><path d="M8 100C10 76 28 66 48 68 68 68 82 80 86 100Z" fill="#8f2230"/><path d="M16 100C20 82 34 74 50 76 62 78 72 86 74 100Z" fill="#c9392f"/><path d="M40 60h20v16c-6 8-16 6-20 0Z" fill="#dba577"/><path d="M36 28C46 18 66 20 70 32l2 9 9 11c1 3-2 4-5 4l1 5-3 2 1 4c-1 6-8 7-16 5L38 66Z" fill="#f3c79c"/><path d="M62 39c3-2 7-2 9 0" stroke="#5a3326" stroke-width="2.600" fill="none"/><circle cx="67" cy="44" r="2" fill="#2a1c1c"/><path d="M68 62l7-1" stroke="#a4513f" stroke-width="2.200"/><path d="M72 30C70 12 44 6 28 18 12 30 12 58 22 78l22-4C40 62 44 50 50 44 52 36 60 30 72 30Z" fill="#d8443a"/><path d="M60 14C44 6 24 14 18 32 12 50 16 66 22 78l9-2C22 56 26 26 60 14Z" fill="#a92c30"/><path d="M50 44c-6 6-8 16-6 28 6 0 9-4 9-10-1-7 0-12-3-18Z" fill="#fffdf8"/>' + [[74, 27, 70], [66, 21, 46], [56, 18, 24], [45, 18, 2], [35, 22, -22], [27, 30, -44]].map(function (q) { return '<path transform="translate(' + q[0] + ' ' + q[1] + ') rotate(' + q[2] + ')" d="M-8 2C-5-6 5-6 8 0 4 6-4 7-8 2Z" fill="#2f8a4c" stroke="#1f5f36" stroke-width="1"/>'; }).join('') + '</svg>'); var TVR = .64; }
 
   /* ---------- schermate ---------- */
   /* le tovaglie: ogni famiglia di giochi ha la sua, tinta con i colori delle tele stampate. La tela e il ricamo sono sempre gli stessi:
@@ -5031,8 +5012,8 @@ var CT = CT_F();
   function soundBtn() { return '<button class="icon" data-act="sound" aria-label="' + (P.sound ? 'Disattiva suoni' : 'Attiva suoni') + '" aria-pressed="' + P.sound + '">' + ic(P.sound ? 'volume2' : 'volume-x') + '</button>'; }
   function outsideHeader() { return '<header class="outer"><div class="row"><button class="quiet" data-act="rules">' + ic('book-open', 19) + 'Regole</button><button class="quiet" data-act="culo">' + ic('trifoglio', 19) + 'Culometro</button></div>' + soundBtn() + '</header>'; }
   function medal(p, id) {                                  /* ritratto di Dante, oppure l'iniziale del nome */
-    var ai = G && G.mode === 'ai' && p === 1, cl = CARTA ? undefined : ai && G.cliente && RITRATTI[names()[p]]; if (CARTA) { if (ai && !G.cliente) return '<span class="medal"' + (id ? ' id="' + id + '"' : '') + ' aria-hidden="true"><img src="' + DANTE + '" alt=""></span>'; var cl = ai && G.cliente && RITRATTI[names()[p]]; }
-    return '<span class="medal' + (cl ? ' rt' : ai ? ' dante' : '') + '"' + (cl ? ' style="background-image:url(' + IMG[cl] + ')"' : '') + (id ? ' id="' + id + '"' : '') + ' aria-hidden="true">' + (ai ? '' : esc((names()[p] || '?').charAt(0).toUpperCase())) + '</span>';
+    var ai = G && G.mode === 'ai' && p === 1; if (CARTA && ai) return '<span class="medal"' + (id ? ' id="' + id + '"' : '') + ' aria-hidden="true"><img src="' + DANTE + '" alt=""></span>';
+    return '<span class="medal' + (ai ? ' dante' : '') + '"' + (id ? ' id="' + id + '"' : '') + ' aria-hidden="true">' + (ai ? '' : esc((names()[p] || '?').charAt(0).toUpperCase())) + '</span>';
   }
 
   function fitText(e, max) {                               /* se il testo del telefono è ingrandito, i titoli si stringono quanto basta */
@@ -5076,8 +5057,8 @@ var CT = CT_F();
     var w = G.wins, solo = G.mode === 'ai' || G.mode === 'online', won = !solo || w === S.viewer, a = solo ? S.viewer : 0, b = 1 - a, fresh = S.shown !== 'end';
     if (CARTA) { var mio = solo ? S.viewer : w, chi = esc(names()[w]); }
     var h = (CARTA ? outsideHeader() + '<div class="center ending' + (won ? ' won' : ' persa') + (fresh ? ' fresh' : '') + '"><div class="narrow"><div class="eTit"><h1>' + (solo ? (won ? 'Hai vinto!' : 'Vince ' + chi) : 'Vince ' + chi + '!') : outsideHeader()) + (CARTA ? '</h1><p>' : '<div class="center ending') + (won ? (CARTA ? '\u00c8 giorno: la valle \u00e8 ' + (solo ? 'tua.' : 'di ' + chi + '.') : ' won') : (CARTA ? 'Buona notte alla valle: domani si rigioca.' : '')) + (CARTA ? '</p></div>' : (fresh ? ' fresh' : '')) +
-      (CARTA ? '<div class="eFoglio"><div class="score"><div>' : '"><div class="narrow"><div class="victory" aria-hidden="true">') + (CARTA ? medal(a) : (won ? '<span class="card">' + face(13) + '</span><span class="card">' + face(39) + '</span><span class="card">' + face(26) + '</span>' : medal(w))) + (CARTA ? '<span>' : '</div>') + (CARTA ? esc(names()[a]) : '<h1>') + (CARTA ? '</span></div><strong>' : (solo ? (w === S.viewer ? 'Hai vinto!' : esc(names()[w]) + ' vince') : esc(names()[w]) + ' vince!')) + (CARTA ? G.score[a] : '</h1>') + (CARTA ? ' \u2013 ' : (G.mode === 'ai' && !G.cliente ? '<p class="quote">\u00ab' + (won ? 'Non ragioniam di lor, ma guarda e passa' : 'E quindi uscimmo a riveder le stelle') + '\u00bb</p>' : '')) + (CARTA ? G.score[b] : '<div class="score paper"><div>') + (CARTA ? '</strong><div>' : esc(names()[a])) + (CARTA ? medal(b) : '</div><strong>') + (CARTA ? '<span>' : G.score[a]) + (CARTA ? esc(names()[b]) : ' \u2013 ') + (CARTA ? '</span></div></div>' : G.score[b]) + (CARTA ? bellaHtml(mio, solo) : '</strong><div>') +
-      (CARTA ? '<button class="btn gold" data-act="rematch">' : esc(names()[b])) + (CARTA ? ic('rotate-ccw') : '</div></div>') + (CARTA ? 'Rivincita</button>' : '<p class="fine">Partita ai ') + (CARTA ? chatSotto() : G.target) + (CARTA ? '<p class="fine">Si giocava ai ' : ' punti, finita in ') + (CARTA ? G.target : G.round) + (CARTA ? ' punti: finita in ' : (G.round === 1 ? ' mano.' : ' mani.')) + (CARTA ? G.round : '</p><button class="btn gold" data-act="rematch">') + (CARTA ? (G.round === 1 ? ' mano.' : ' mani.') : ic('rotate-ccw')) + (CARTA ? '</p>' : 'Rivincita</button>') + (CARTA ? monRiga() + barRiga() : chatSotto() + monRiga()) + (CARTA ? '<div class="ePiede">' : barRiga()) + culoLine() + '<button class="quiet" data-act="' + (G.mode === 'online' ? 'leave-game' : 'home') + '">' + (G.mode === 'online' ? 'Chiudi il tavolo' : 'Torna alla home') + (CARTA ? '</button></div></div></div></div>' : '</button></div></div>');
+      (CARTA ? '<div class="eFoglio"><div class="score"><div>' : '"><div class="narrow"><div class="victory" aria-hidden="true">') + (CARTA ? medal(a) : (won ? '<span class="card">' + face(13) + '</span><span class="card">' + face(39) + '</span><span class="card">' + face(26) + '</span>' : medal(w))) + (CARTA ? '<span>' : '</div>') + (CARTA ? esc(names()[a]) : '<h1>') + (CARTA ? '</span></div><strong>' : (solo ? (w === S.viewer ? 'Hai vinto!' : esc(names()[w]) + ' vince') : esc(names()[w]) + ' vince!')) + (CARTA ? G.score[a] : '</h1>') + (CARTA ? ' \u2013 ' : (G.mode === 'ai' ? '<p class="quote">\u00ab' + (won ? 'Non ragioniam di lor, ma guarda e passa' : 'E quindi uscimmo a riveder le stelle') + '\u00bb</p>' : '')) + (CARTA ? G.score[b] : '<div class="score paper"><div>') + (CARTA ? '</strong><div>' : esc(names()[a])) + (CARTA ? medal(b) : '</div><strong>') + (CARTA ? '<span>' : G.score[a]) + (CARTA ? esc(names()[b]) : ' \u2013 ') + (CARTA ? '</span></div></div>' : G.score[b]) + (CARTA ? bellaHtml(mio, solo) : '</strong><div>') +
+      (CARTA ? '<button class="btn gold" data-act="rematch">' : esc(names()[b])) + (CARTA ? ic('rotate-ccw') : '</div></div>') + (CARTA ? 'Rivincita</button>' : '<p class="fine">Partita ai ') + (CARTA ? chatSotto() : G.target) + (CARTA ? '<p class="fine">Si giocava ai ' : ' punti, finita in ') + (CARTA ? G.target : G.round) + (CARTA ? ' punti: finita in ' : (G.round === 1 ? ' mano.' : ' mani.')) + (CARTA ? G.round : '</p><button class="btn gold" data-act="rematch">') + (CARTA ? (G.round === 1 ? ' mano.' : ' mani.') : ic('rotate-ccw')) + (CARTA ? '</p>' : 'Rivincita</button>') + (CARTA ? monRiga() : chatSotto() + monRiga()) + (CARTA ? '<div class="ePiede">' : '') + culoLine() + '<button class="quiet" data-act="' + (G.mode === 'online' ? 'leave-game' : 'home') + '">' + (G.mode === 'online' ? 'Chiudi il tavolo' : 'Torna alla home') + (CARTA ? '</button></div></div></div></div>' : '</button></div></div>');
     root.innerHTML = shell(false, h);
     if (CARTA) { adattaTitolo(); paeFine(won, fresh); } else { if (fresh) { if (won) { confetti($('.shell')); beep('win'); buzz([30, 60, 30]); } else beep('sad'); } }
     readyUi();
@@ -5142,10 +5123,10 @@ var CT = CT_F();
   function stageOff() { if (ST.el) { ST.el = null; ST.V = null; ST.n = {}; ST.opp = []; S.run++; S.busy = false; S.fast = ritmo(); S.say = ''; S.drag = null; S.hold = null; } }
   function render() {
     culoWatch(); lobbySync(); chatSync();
-    var v = S.view === 'saletta' && RT ? 'saletta' : S.view === 'lobby' && N ? 'lobby' : S.view === 'tavolo' || S.view === 'tvfine' ? (TV ? S.view : 'home') : S.view === 'scheda' && S.gioco ? 'scheda' : S.view === 'bar' ? 'bar' : S.view === 'home' || !G ? 'home' : S.view;
+    var v = S.view === 'saletta' && RT ? 'saletta' : S.view === 'lobby' && N ? 'lobby' : S.view === 'tavolo' || S.view === 'tvfine' ? (TV ? S.view : 'home') : S.view === 'scheda' && S.gioco ? 'scheda' : S.view === 'home' || !G ? 'home' : S.view;
     if (v !== 'scheda') S.nuova = ''; if (v === 'tavolo') { tvRender(); S.shown = v; return; } if (v !== 'game') stageOff();
-    if (v === 'lobby') renderLobby(); else if (v === 'home') renderScaffale(); else if (v === 'bar') renderBar(); else if (v === 'scheda') { if (S.gioco === 'sbarazzino') renderHome(); else renderScheda(); } else if (v === 'tvfine') tvFine(); else if (v === 'saletta') renderSaletta(); else if (v === 'cover') renderCover(); else if (v === 'end') renderEnd(); else renderGame();
-    fitText($('.center h1') || $('.scaffale h1'), window.innerWidth - (v === 'home' || v === 'scheda' || v === 'bar' ? 34 : 60));
+    if (v === 'lobby') renderLobby(); else if (v === 'home') renderScaffale(); else if (v === 'scheda') { if (S.gioco === 'sbarazzino') renderHome(); else renderScheda(); } else if (v === 'tvfine') tvFine(); else if (v === 'saletta') renderSaletta(); else if (v === 'cover') renderCover(); else if (v === 'end') renderEnd(); else renderGame();
+    fitText($('.center h1') || $('.scaffale h1'), window.innerWidth - (v === 'home' || v === 'scheda' ? 34 : 60));
     S.shown = v;
   }
 
@@ -6359,7 +6340,7 @@ var CT = CT_F();
   function cartaDi(id, c) { if (id === 'tombola') return '<span class="card numero">' + c + '</span>'; if (FAM[id] && FAM[id].finta) return FAM[id].finta(c); return '<span class="card"' + (giocoMazzo(id) === 'fr' ? ' data-fr="' + c + '"' : '') + '>' + faccia(c, giocoMazzo(id), id === 'asso' || padre(id) === 'sbarazzino') + '</span>'; }
   function salvata(id) { var g = load(id === 'sbarazzino' ? 'sbz-game' : 'cit-' + id, null); return g && g.phase !== 'gameEnd' && g.fase !== 'partita' && (id !== 'festa' || g.mappa === 2) ? g : null; }
   function francesiPronte() { mazzoFr().then(function () { $$('[data-fr]').forEach(function (e) { var c = +e.dataset.fr, im = e.firstChild; if (im) im.src = srcCarta(c, 'fr'); e.removeAttribute('data-fr'); }); }); }
-  function inCasa() { return S.view === 'home' || S.view === 'scheda' || S.view === 'bar'; }
+  function inCasa() { return S.view === 'home' || S.view === 'scheda'; }
   function testata(indietro, id) {
     return '<header class="outer"><div class="row">' + (indietro ? '<button class="quiet indietro" data-act="casa" aria-label="Tutti i giochi">' + ic('chevron-left', 22) + 'Giochi</button>' : '<button class="quiet" data-act="online">' + ic('globe', 19) + 'Online<em class="lbBadge"' + (lobbyFree() ? '' : ' hidden') + '>' + (lobbyFree() || '') + '</em></button>' + monBorsa()) + '</div><div class="row">' + (indietro ? '<button class="quiet" data-act="regole" data-g="' + id + '">' + ic('book-open', 19) + 'Regole</button>' + (daSoli(id) ? '' : '<button class="quiet" data-act="culo" data-g="' + id + '">' + ic('trifoglio', 19) + 'Culometro</button>') : '<button class="icon" data-act="impostazioni" aria-label="Impostazioni">' + ic('sliders') + '</button>' + chatBtn('*')) + soundBtn() + '</div></header>';
   }
@@ -6424,13 +6405,13 @@ var CT = CT_F();
   }
   function renderScaffale() {
     var first = !S.opened, fresh = S.shown !== 'home', max = 0, i, h; S.opened = true; FILA.forEach(function (id) { max = Math.max(max, Math.max.apply(null, giocoPosti(id))); });
-    h = (CARTA ? testata(false) : testata(false) + '<section class="scaffale welcome') + (CARTA ? '<section class="scaffale welcome' : (fresh ? ' fresh' : '')) + ((CARTA ? fresh : first && !reduce.matches) ? (CARTA ? ' fresh' : ' first') : '') + (CARTA ? (first && !reduce.matches ? ' first' : '') : '"><div class="titleGroup"><h1>') + (CARTA ? '"><div class="titleGroup"><h1>' : NOME_APP) + (CARTA ? NOME_APP : '</h1>') + (CARTA ? '</h1>' : (first ? '<i class="hbroom" aria-hidden="true"></i>' : '')) + '</div>' + inCima() + barStriscia();
+    h = (CARTA ? testata(false) : testata(false) + '<section class="scaffale welcome') + (CARTA ? '<section class="scaffale welcome' : (fresh ? ' fresh' : '')) + ((CARTA ? fresh : first && !reduce.matches) ? (CARTA ? ' fresh' : ' first') : '') + (CARTA ? (first && !reduce.matches ? ' first' : '') : '"><div class="titleGroup"><h1>') + (CARTA ? '"><div class="titleGroup"><h1>' : NOME_APP) + (CARTA ? NOME_APP : '</h1>') + (CARTA ? '</h1>' : (first ? '<i class="hbroom" aria-hidden="true"></i>' : '')) + '</div>' + inCima();
     h += '<div class="filtro" role="group" aria-label="In quanti giocate"><span>In quanti?</span><button type="button" data-act="filtra" data-n="0" aria-pressed="' + !S.quanti + '">Tutti</button>'; for (i = 1; i <= max; i++) h += '<button type="button" data-act="filtra" data-n="' + i + '" aria-pressed="' + (S.quanti === i) + '">' + i + '</button>';
     h += '</div>' + cateHtml() + '<div class="elenco">' + elencoGiochi() + '</div>';
     root.innerHTML = shell(false, h + (UPD || NEGOZIO ? '<button class="verLine" data-act="' + (UPD ? 'update' : 'info') + '">Versione ' + esc((UPD || NEGOZIO).nome) + '</button>' : '') + '</section>'); if (CARTA) { paeVista(.34, .3); }
     var box = $('.scaffale'); box.scrollTop = S.casaY || 0; var cq = 0; box.addEventListener('scroll', function () { S.casaY = box.scrollTop; if (!cq) cq = requestAnimationFrame(function () { cq = 0; if (box.isConnected) cateOra(); }); }, { passive: true }); cateOra(); if (first) beep((CARTA ? 'luce' : 'broom'), (CARTA ? 300 : 380)); francesiPronte();
   }
-  function inCorso(id, g) { if (id === 'sbarazzino') return (g.mode === 'ai' ? 'Contro ' + (g.cliente ? esc(g.names[1]) : 'Dante') : g.mode === 'online' ? 'Online con ' + esc(g.names[g.guest ? 0 : 1]) : 'In due') + ', ' + g.score[0] + ' a ' + g.score[1]; var n = g.n; if (daSoli(id)) return g.mosse ? maiusc(mosseTesto(g.mosse)) : 'Appena cominciata'; if (CT.giochi[id].tabellone) return (CT.giochi[id].durata ? maiusc(CT.giochi[id].durata(g)) : 'Partita ' + g.round) + ', in ' + n; return 'Mano ' + g.round + ', in ' + n + (g.ns === 2 ? ', ' + g.punti[0] + ' a ' + g.punti[1] : ''); }
+  function inCorso(id, g) { if (id === 'sbarazzino') return (g.mode === 'ai' ? 'Contro ' + 'Dante' : g.mode === 'online' ? 'Online con ' + esc(g.names[g.guest ? 0 : 1]) : 'In due') + ', ' + g.score[0] + ' a ' + g.score[1]; var n = g.n; if (daSoli(id)) return g.mosse ? maiusc(mosseTesto(g.mosse)) : 'Appena cominciata'; if (CT.giochi[id].tabellone) return (CT.giochi[id].durata ? maiusc(CT.giochi[id].durata(g)) : 'Partita ' + g.round) + ', in ' + n; return 'Mano ' + g.round + ', in ' + n + (g.ns === 2 ? ', ' + g.punti[0] + ' a ' + g.punti[1] : ''); }
   /* pagina di un gioco */
   function scelte(id) { var D = CT.giochi[id], p = tvPref(id), n = D.posti.indexOf(p.n) >= 0 ? p.n : D.posti.indexOf(4) >= 0 && D.coppie(4) && D.posti.length === 1 ? 4 : D.posti[0], z = {}; if (p.n == null && id === 'petrangola') n = 4; if (p.n == null && id === 'traversone') n = 4; if (p.n == null && D.meglio) n = D.meglio; D.opzioni.forEach(function (q) { z[q.k] = p.opz && p.opz[q.k] != null ? p.opz[q.k] : typeof q.def === 'function' ? q.def(n) : q.def; }); return { n: n, opz: z, lv: p.lv == null ? P.level : p.lv }; }
   function tieni(id, o) { P.giochi = P.giochi || {}; P.giochi[id] = { n: o.n, opz: o.opz, lv: o.lv }; P.ultimo = id; store('sbz-prefs', P); }
@@ -8805,7 +8786,7 @@ return schemi;
   /* ---------- partita: turni, avversari, salvataggio, risultati ---------- */
   function tvPref(id) { var p = P.giochi && P.giochi[id]; return p || {}; }
   function tvNuova(id, o) {
-    var D = CT.giochi[id], G, nomi = [P.name || 'Tu'].concat(o.clienti || NOMI_AI[o.n - 1]); G = D.nuova({ n: o.n, opz: o.opz, lv: o.lv, nomi: nomi, mz: o.mz == null ? Math.floor(Math.random() * o.n) : o.mz }, Math.random); G.modo = 'ai'; G.mon = monNuovo(D.solo ? 0 : monPosta()); if (o.clienti) G.clienti = 1; tvApri(id, G, 0); tvSalva(); return tvMostraMano();
+    var D = CT.giochi[id], G, nomi = [P.name || 'Tu'].concat(NOMI_AI[o.n - 1]); G = D.nuova({ n: o.n, opz: o.opz, lv: o.lv, nomi: nomi, mz: o.mz == null ? Math.floor(Math.random() * o.n) : o.mz }, Math.random); G.modo = 'ai'; G.mon = monNuovo(D.solo ? 0 : monPosta()); tvApri(id, G, 0); tvSalva(); return tvMostraMano();
   }
   function tvApri(id, G, io, V) { clearTimeout(S.aiT); S.run++; S.busy = false; TV = { id: id, D: CT.giochi[id], G: G, V: V || CT.giochi[id].vista(G, io), io: io, sel: {}, boz: null, ordine: null, volanti: [], pile: {}, umani: null, scorri: 0 }; S.view = 'tavolo'; misApri(); if (TV.V.fase !== 'partita') monEntra(monPosto(id, TV.V), TV.V.mon, id, TV.V.n); }
   /* solitari: da capo con le carte di prima */
@@ -8838,16 +8819,16 @@ return schemi;
     fine: async function () { await later(420); }
   };
   function tvDopo(primo) {
-    if (!TV || S.view !== 'tavolo') return; var V = TV.V, r = S.run; if (V.fase === 'partita') barSegna(); if (TV.D.solo && V.fase === 'partita') { tvAvanti(); return; } if (V.fase === 'fine' || V.fase === 'partita') { later(350).then(function mostra() { if (r !== S.run || !TV || S.view !== 'tavolo' || $('dialog.sheet[open]')) return; if (topDialog()) setTimeout(mostra, 300); else tvRisultato(); }); return; }      /* chi ha una finestra aperta prima la chiude */
+    if (!TV || S.view !== 'tavolo') return; var V = TV.V, r = S.run; if (V.fase === 'partita') monFine(); if (TV.D.solo && V.fase === 'partita') { tvAvanti(); return; } if (V.fase === 'fine' || V.fase === 'partita') { later(350).then(function mostra() { if (r !== S.run || !TV || S.view !== 'tavolo' || $('dialog.sheet[open]')) return; if (topDialog()) setTimeout(mostra, 300); else tvRisultato(); }); return; }      /* chi ha una finestra aperta prima la chiude */
     if (tvMio()) { if (!document.hidden && !TV.passo) { beep('tick'); if (!primo) tvMano().forEach(function (c, i) { if (ST.n[c]) hop(ST.n[c], 1.2, i * (V.mani[TV.io].length > 5 ? 22 : 50)); }); } TV.passo = true; if (tvF().mioTurno) tvF().mioTurno(); } else TV.passo = false;
     if (TV.G && !(TV.umani && TV.umani[V.turno]) && V.turno !== TV.io) tvIaPresto(); reteCoda(); if (TV && tvF().dopo) tvF().dopo();
   }
   function tvIaPresto(ms) { clearTimeout(S.aiT); var r = S.run; S.aiT = setTimeout(function () { if (r === S.run) tvIa(); }, ms == null ? 60 : ms); }
   function tvIa() {
     if (!TV || !TV.G || S.view !== 'tavolo') return; if (S.busy) { tvIaPresto(120); return; } var G = TV.G, p = G.turno, t = TV, r = S.run, tk = TV.pensa = (TV.pensa || 0) + 1, t0 = performance.now(), D = TV.D, V, fa = G.fase;
-    if (p === TV.io || (TV.umani && TV.umani[p]) || (fa !== 'gioco' && fa !== 'scelta' && fa !== 'monte')) return; V = D.vista(G, p); var stesso = TV.ultimoP === p && (D.fam === 'ramino' || D.fam === 'monopoli' || D.fam === 'dadi'), att = (stesso ? 330 : G.n > 2 ? 430 : 620) + Math.random() * 260; TV.ultimoP = p; att = G.passo === 'mini' ? 40 : iaPasso(G, p, att);
-    function fatto(a) { setTimeout(function () { if (TV !== t || r !== S.run || tk !== TV.pensa || G.turno !== p || S.view !== 'tavolo') return; if (S.busy) { tvIaPresto(120); return; } if (!stesso) iaTic(G, p); tvFai(p, iaCarattere(D, V, p, a)).then(function (ok) { if (ok === false) { var m = D.mosse(G, p); if (m.length) tvFai(p, m[0]); } }); }, Math.max(0, att - (performance.now() - t0)) * (CARTA ? ritmo() : S.fast)); }
-    if (!wkAsk({ k: 'ct', g: TV.id, v: V, p: p, lv: iaLv(G, p), ms: Math.round((G.n > 2 ? 300 : 480) * (D.calma || 1) * Math.min(1, .4 + .6 * ritmo())) }, function (m) { fatto(m.err || !m.a ? D.ia(V, p, 1, Math.random) : m.a); })) setTimeout(function () { fatto(D.ia(V, p, Math.min(1, iaLv(G, p)), Math.random)); }, 0);
+    if (p === TV.io || (TV.umani && TV.umani[p]) || (fa !== 'gioco' && fa !== 'scelta' && fa !== 'monte')) return; V = D.vista(G, p); var stesso = TV.ultimoP === p && (D.fam === 'ramino' || D.fam === 'monopoli' || D.fam === 'dadi'), att = (stesso ? 330 : G.n > 2 ? 430 : 620) + Math.random() * 260; TV.ultimoP = p; att = G.passo === 'mini' ? 40 : att;
+    function fatto(a) { setTimeout(function () { if (TV !== t || r !== S.run || tk !== TV.pensa || G.turno !== p || S.view !== 'tavolo') return; if (S.busy) { tvIaPresto(120); return; } tvFai(p, a).then(function (ok) { if (ok === false) { var m = D.mosse(G, p); if (m.length) tvFai(p, m[0]); } }); }, Math.max(0, att - (performance.now() - t0)) * (CARTA ? ritmo() : S.fast)); }
+    if (!wkAsk({ k: 'ct', g: TV.id, v: V, p: p, lv: G.lv, ms: Math.round((G.n > 2 ? 300 : 480) * (D.calma || 1) * Math.min(1, .4 + .6 * ritmo())) }, function (m) { fatto(m.err || !m.a ? D.ia(V, p, 1, Math.random) : m.a); })) setTimeout(function () { fatto(D.ia(V, p, Math.min(1, G.lv), Math.random)); }, 0);
   }
 
   /* --- consiglio dell'esperto --- */
@@ -8876,7 +8857,7 @@ return schemi;
     }); tastiFoglio(d); if (TV.rete) reteProntiUi(d);
   }
   function tvGara(n, ora, era, su) { return '<div class="race"><span>' + esc(n) + '</span><i><i style="--was:' + clamp(era / su, 0, 1).toFixed(3) + ';--now:' + clamp(ora / su, 0, 1).toFixed(3) + '"></i></i><b>' + ora + '</b></div>'; }
-  function tvAvanti() { if (!TV) return; if (TV.V.fase === 'partita') { barSegna(); if (!TV.rete) { tvStat(); store('cit-' + TV.id, null); } S.view = 'tvfine'; render(); if (TV.rete) reteCoda(); return; } if (!TV.G) return; TV.D.mano(TV.G, Math.random); TV.V = TV.D.vista(TV.G, TV.io); tvSalva(); tvMostraMano(); }
+  function tvAvanti() { if (!TV) return; if (TV.V.fase === 'partita') { monFine(); if (!TV.rete) { tvStat(); store('cit-' + TV.id, null); } S.view = 'tvfine'; render(); if (TV.rete) reteCoda(); return; } if (!TV.G) return; TV.D.mano(TV.G, Math.random); TV.V = TV.D.vista(TV.G, TV.io); tvSalva(); tvMostraMano(); }
   /* chi è fuori può saltare alla fine: gli altri finiscono la partita in un attimo */
   function tvSalta() { if (!TV || !TV.G || TV.rete) return; clearTimeout(S.aiT); S.run++; S.busy = false; var G = TV.G, D = TV.D, k = 0; while (G.fase !== 'partita' && k++ < (D.fam === 'monopoli' ? 20000 : 4000)) { if (G.fase === 'fine') D.mano(G, Math.random); else D.fai(G, G.turno, D.ia(D.vista(G, G.turno), G.turno, 1, Math.random), Math.random, true); } TV.V = D.vista(G, TV.io); closeDialogs(); tvAvanti(); }
   function tvStat() { if (TV.contata) return; TV.contata = true; var s = load('cit-stat', {}), q = s[TV.id] || { g: 0, v: 0 }; q.g++; if (TV.V.vince === TV.V.sq[TV.io]) q.v++; s[TV.id] = q; store('cit-stat', s); }
@@ -8891,7 +8872,7 @@ return schemi;
     function faccina(p) { return TV.umani && TV.umani[p] || !RITRATTI[V.nomi[p]] || p === TV.io ? '<span class="medal" aria-hidden="true">' + esc(V.nomi[p].charAt(0).toUpperCase()) + '</span>' : ritratto(V.nomi[p]); }
     if (!CARTA) { var h = testata(true, TV.id) + '<div class="center ending' + (si ? ' won' : '') + (fresh ? ' fresh' : '') + '"><div class="narrow"><div class="victory" aria-hidden="true">' + (si || !rt ? [1, 2, 3].map(function (i) { return TV.id === 'tombola' || tvF().finta ? cartaDi(TV.id, car[i]) : '<span class="card">' + faccia(car[i], D.mazzo, D.asso) + '</span>'; }).join('') : '<span class="medal rt" style="background-image:url(' + IMG[RITRATTI[nm]] + ')"></span>') + '</div><h1>' + (patta ? 'Patta' : si ? (V.cop ? 'Abbiamo vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : esc(nm) + ' vince') + '</h1>'; }
     if (V.ns === 2 && !D.vite && !tvF().classe) { var o = tvOrdS(); if (CARTA) { h += '<div class="score"><div>' + (V.cop ? '' : faccina(V.sq.indexOf(o[0]))) + '<span>' + esc(tvNomeS(o[0])) + '</span></div><strong>' + V.punti[o[0]] + ' \u2013 ' + V.punti[o[1]] + '</strong><div>' + (V.cop ? '' : faccina(V.sq.indexOf(o[1]))) + '<span>' + esc(tvNomeS(o[1])) + '</span></div></div>'; } else { h += '<div class="score paper"><div>' + esc(tvNomeS(o[0])) + '</div><strong>' + V.punti[o[0]] + ' \u2013 ' + V.punti[o[1]] + '</strong><div>' + esc(tvNomeS(o[1])) + '</div></div>'; } } else if (cl) h += (CARTA ? '<ol class="classifica">' : '<ol class="classifica paper">') + cl.map(function (p) { return (CARTA ? '<li' + (p === TV.io ? ' class="io"' : '') + '>' : '<li') + (CARTA ? faccina(p) : (p === TV.io ? ' class="io"' : '')) + (CARTA ? '<span>' : '><span>') + esc(p === TV.io ? 'Tu' : V.nomi[p]) + '</span><b>' + (D.vite ? (V.punti[p] > 0 ? vite(V.punti[p]) : 'fuori') : tvF().esito ? tvF().esito(p) : meno(V.punti[p])) + '</b></li>'; }).join('') + '</ol>';
-    if (CARTA) { bella = bellaTvHtml(TV.io, true) || !patta && bellaTvHtml(w, false) || ''; return finePagina(si, patta ? 'Patta' : si ? (V.cop ? 'Vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : 'Vince ' + esc(nm), patta ? 'Nessuno ha vinto, e nessuno ha perso.' : si ? '\u00c8 giorno: tutto il paese festeggia.' : 'Buona notte al paese: domani si rigioca.', h + bella + '<button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p>' + barRiga() + '<div class="ePiede">' + misLinea() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div>'); } else { var st = load('cit-stat', {})[TV.id]; return h + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + misLinea() + '<div class="ePiede">' + barRiga() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div></div></div>'; }
+    if (CARTA) { bella = bellaTvHtml(TV.io, true) || !patta && bellaTvHtml(w, false) || ''; return finePagina(si, patta ? 'Patta' : si ? (V.cop ? 'Vinto!' : 'Hai vinto!') : V.cop ? 'Vincono loro' : 'Vince ' + esc(nm), patta ? 'Nessuno ha vinto, e nessuno ha perso.' : si ? '\u00c8 giorno: tutto il paese festeggia.' : 'Buona notte al paese: domani si rigioca.', h + bella + '<button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p><div class="ePiede">' + misLinea() + '<button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div>'); } else { var st = load('cit-stat', {})[TV.id]; return h + '<p class="fine">' + esc(D.nome) + ', ' + duraTesto(D, V) + '.' + (st && st.g > 1 && !TV.rete ? ' Finora ne hai vinte ' + st.v + ' su ' + st.g + '.' : '') + '</p><button class="btn gold" data-act="tv-rivincita">' + ic('rotate-ccw') + 'Rivincita</button>' + chatSotto() + monRiga() + misLinea() + '<div class="ePiede"><button class="quiet" data-act="tv-esci">' + (TV.rete ? 'Chiudi il tavolo' : 'Altri giochi') + '</button></div></div></div>'; }
   }
   function tvFine() { var fresh = S.shown !== 'tvfine', si = TV.V.vince === TV.V.sq[TV.io]; root.innerHTML = shell(false, tvFineHtml()); if (CARTA) { adattaTitolo(); paeFine(si, fresh); } else { if (fresh) { if (si) { confetti($('.shell')); beep('win'); buzz([30, 60, 30]); } else beep(TV.V.vince < 0 ? 'stamp' : 'sad'); } } }
   function adattaTitolo() { var e = $('.eTit h1'), k; if (e) { k = Math.min(1, e.parentNode.clientWidth / Math.max(1, e.scrollWidth)); if (k < 1) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * k * .97 + 'px'; } }
@@ -8913,12 +8894,12 @@ return schemi;
     var V = TV.V, D = TV.D, id = TV.id, fai = { guida: function () { guida(id); }, regole: function () { regole(id); }, home: function () { tvEsci(false); }, via: function () { tvEsci(true); } }; if (D.solo) fai.stesse = tvStesse; else fai.culo = function () { culoApri(); };
     menuTavolo({
       titolo: esc(D.nome), fai: fai, rete: !!TV.rete, perdi: function () { return monAperta(monPosto(id, V), V.mon); }, 
-      riga: (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' ' + coppieTesto(V.n) : '') + (D.solo ? '' : TV.umani ? ', online' : V.clienti ? (CARTA ? ', coi vicini di casa' : ', coi clienti del Bar') : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + monInGioco(monPosto(id, V), V.mon),
+      riga: (D.solo ? 'Solitario' : V.n + ' giocatori') + (V.cop ? ' ' + coppieTesto(V.n) : '') + (D.solo ? '' : TV.umani ? ', online' : D.senzaLv ? '' : ', livello ' + LEVELS[V.lv].toLowerCase()) + '. ' + tvOpzTesto(D, V.opz) + monInGioco(monPosto(id, V), V.mon),
       scelte: D.fam === 'prese' ? '<label class="toggle"><div><b>Un tocco gioca la carta</b><span>Spento: il primo tocco la alza, il secondo la gioca.</span></div><input type="checkbox" id="unTocco"' + (P.unTocco ? ' checked' : '') + '><i></i></label>' : ''
     });
   }
   function tvOpzTesto(D, z) { var t = []; D.opzioni.forEach(function (q) { if (q.tipo === 'si') { if (z[q.k]) t.push(q.nome.toLowerCase()); } else if (q.k !== 'mani' || z[q.k] > 1) t.push(q.nome.toLowerCase() + ': ' + (z[q.k] === 0 || q.k === 'giri' ? q.val.filter(function (v) { return v[0] === z[q.k]; })[0][1].toLowerCase() : z[q.k])); }); return t.length ? t.join(', ').replace(/^./, function (c) { return c.toUpperCase(); }) + '.' : ''; }
-  function tvEsci(butta) { if (!TV) return; clearTimeout(S.aiT); var id = TV.id; if (TV.rete) reteEsci(butta); else if (butta) { monLascia('cit-' + id, TV.V.mon, false); store('cit-' + id, null); } else tvSalva(); var alBar = !!TV.V.clienti; S.run++; S.busy = false; TV = null; ST.el = null; ST.n = {}; S.gioco = alBar ? null : id; S.view = alBar ? 'bar' : 'scheda'; render(); updEvent(); }
+  function tvEsci(butta) { if (!TV) return; clearTimeout(S.aiT); var id = TV.id; if (TV.rete) reteEsci(butta); else if (butta) { monLascia('cit-' + id, TV.V.mon, false); store('cit-' + id, null); } else tvSalva(); S.run++; S.busy = false; TV = null; ST.el = null; ST.n = {}; S.gioco = id; S.view = 'scheda'; render(); updEvent(); }
 
   /* --- dita --- */
   function tvPunto(e) { var r = ST.el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -8941,8 +8922,8 @@ return schemi;
     if (d.modo === 'premuto') S.noClick = performance.now() + 400; if (d.modo || e.type === 'pointercancel') return; S.noClick = performance.now() + 60; if (S.busy) return; if (d.pila != null) { if (F.pilaTocca) F.pilaTocca(d.pila, p); } else if (d.k != null && ST.n[d.k]) { var z = ST.n[d.k].zone; if (z === 'h' || z === 't') F.tocca(isNaN(+d.k) ? d.k : +d.k, z, p); } else if (F.vuoto) F.vuoto(p);
   }
   function tvAct(act, b) {
-    if (act === 'tv-menu') tvMenu(); else if (act === 'tv-punti') { if (TV && TV.D.solo) regole(TV.id); else culoApri(); } else if (act === 'tv-salta') tvSalta(); else if (act === 'tv-sostituisci') rtSostituisci(+b.dataset.s); else if (act === 'tv-consiglio') tvConsiglio(); else if (act === 'tv-esci') { if (TV) { var alBar = !!TV.V.clienti; if (TV.rete) reteEsci(true); S.gioco = null; TV = null; S.view = alBar ? 'bar' : 'home'; render(); updEvent(); } }
-    else if (act === 'tv-stesse') tvStesse(); else if (act === 'tv-rivincita') { if (TV.rete) { retePronto(); return; } var V = TV.V; tvNuova(TV.id, { n: V.n, opz: V.opz, lv: V.lv, clienti: V.clienti ? V.nomi.slice(1) : null }); } else if (TV && tvF().act) tvF().act(act, b);
+    if (act === 'tv-menu') tvMenu(); else if (act === 'tv-punti') { if (TV && TV.D.solo) regole(TV.id); else culoApri(); } else if (act === 'tv-salta') tvSalta(); else if (act === 'tv-sostituisci') rtSostituisci(+b.dataset.s); else if (act === 'tv-consiglio') tvConsiglio(); else if (act === 'tv-esci') { if (TV) { if (TV.rete) reteEsci(true); S.gioco = null; TV = null; S.view = 'home'; render(); updEvent(); } }
+    else if (act === 'tv-stesse') tvStesse(); else if (act === 'tv-rivincita') { if (TV.rete) { retePronto(); return; } var V = TV.V; tvNuova(TV.id, { n: V.n, opz: V.opz, lv: V.lv }); } else if (TV && tvF().act) tvF().act(act, b);
   }
 
   /* ---------- messaggi e finestre ---------- */
@@ -8983,7 +8964,7 @@ return schemi;
   /* ---------- fine mano: il foglio dei punti ---------- */
   function showTally() {
     var r = G.result, a = G.mode === 'local' ? 0 : S.viewer, b = 1 - a, end = G.phase === 'gameEnd';
-    if (!r) return; if (end) barSegna(); if (CH.d) { CH.dopo = function () { if (G && G.phase !== 'play' && S.view === 'game' && !$('dialog .tally')) showTally(); }; return; }      /* chi sta scrivendo finisce di scrivere */
+    if (!r) return; if (CH.d) { CH.dopo = function () { if (G && G.phase !== 'play' && S.view === 'game' && !$('dialog .tally')) showTally(); }; return; }      /* chi sta scrivendo finisce di scrivere */
     var rows = r.rows.map(function (x, k) {
       function cell(i) { return '<span class="' + (x.pts[i] ? 'win' : '') + '">' + (x.v[i] === '' || x.v[i] == null ? '\u2013' : x.v[i]) + (x.pts[i] ? '<em>+' + x.pts[i] + '</em>' : '') + '</span>'; }
       if (x.pts[0] || x.pts[1]) beep('tick', 260 + k * 110);
@@ -9073,7 +9054,7 @@ return schemi;
     menuTavolo({
       titolo: 'Sbarazzino', rete: rete, perdi: function () { return monAperta(monPostoSb(), G.mon); },
       testa: '<div class="score paper"><div>' + esc(names()[a]) + '</div><strong>' + G.score[a] + ' \u2013 ' + G.score[b] + '</strong><div>' + esc(names()[b]) + '</div></div>',
-      riga: 'Mano ' + G.round + ', si vince ai ' + G.target + ' punti. ' + (G.mode === 'ai' ? (G.cliente ? esc(names()[1]) : 'Dante') + ' gioca a livello ' + LEVELS[G.level].toLowerCase() + '.' : rete ? 'Partita online' + (N ? ', tavolo <b>' + esc(N.code) + '</b>.' : '.') : 'In due sullo stesso telefono.') + ' ' + (G.aceOnAce === 'take' ? 'L\u2019asso prende l\u2019asso.' : 'Con un asso in tavola il tuo asso non si cala.') + monInGioco(monPostoSb(), G.mon),
+      riga: 'Mano ' + G.round + ', si vince ai ' + G.target + ' punti. ' + (G.mode === 'ai' ? 'Dante' + ' gioca a livello ' + LEVELS[G.level].toLowerCase() + '.' : rete ? 'Partita online' + (N ? ', tavolo <b>' + esc(N.code) + '</b>.' : '.') : 'In due sullo stesso telefono.') + ' ' + (G.aceOnAce === 'take' ? 'L\u2019asso prende l\u2019asso.' : 'Con un asso in tavola il tuo asso non si cala.') + monInGioco(monPostoSb(), G.mon),
       nota: rete ? 'In pausa l\u2019altro giocatore ti aspetta. Se abbandoni, il tavolo si chiude per tutti e due.' : '',
       fai: {
         guida: function () { guida('sbarazzino'); }, regole: rulesDialog, culo: culometro, home: goHome,
@@ -9082,11 +9063,11 @@ return schemi;
     });
   }
   function goHome() {
-    clearTimeout(S.aiT); var alBar = !!(G && G.mode === 'ai' && G.cliente);
+    clearTimeout(S.aiT);
     if (S.view === 'lobby') { lobbyOutEnd(true); netLeave(); G = null; S.gioco = 'sbarazzino'; S.view = 'scheda'; render(); return; }
     if (G && G.mode === 'online') { save(); netOff(); N = null; S.waiting = false; G = null; closeDialogs(); }
     else save();
-    S.gioco = 'sbarazzino'; S.view = 'scheda'; if (alBar) { S.gioco = null; S.view = 'bar'; G = null; } S.sel = null; render(); updEvent();
+    S.gioco = 'sbarazzino'; S.view = 'scheda'; S.sel = null; render(); updEvent();
   }
   function resume() {
     G = load('sbz-game', null); if (!G) { render(); return; } P.ultimo = 'sbarazzino'; store('sbz-prefs', P);
@@ -10116,13 +10097,13 @@ return schemi;
 
   /* --- collegamento: aperto solo con l'app davanti e se c'è qualcuno a cui scrivere --- */
   function chatSync() {
-    if (!chatPuo() || document.hidden || !(chGente().length || barServe())) { voceSegui(); chScollega(); return; } if (!CH.cl.length) BROKERS.forEach(chCollega); CH.cl.forEach(chSegui); CH.cl.forEach(vmSegui); CH.cl.forEach(barSegui); voceSegui(); vmGira();
+    if (!chatPuo() || document.hidden || !chGente().length) { voceSegui(); chScollega(); return; } if (!CH.cl.length) BROKERS.forEach(chCollega); CH.cl.forEach(chSegui); CH.cl.forEach(vmSegui); voceSegui(); vmGira();
   }
   function chCollega(url, nb) {
     var x = { nb: nb, on: false, sub: {}, detto: {}, visto: {} }; CH.cl.push(x);
     x.cli = new Mqtt(url, {
       onstate: function (su) {
-        if (CH.cl.indexOf(x) < 0) return; x.on = su; x.detto = {}; x.visto = {}; x.barT = ''; if (!su) return; barSegui(x);
+        if (CH.cl.indexOf(x) < 0) return; x.on = su; x.detto = {}; x.visto = {}; if (!su) return;
         chIo().then(function (io) { if (x.on) x.cli.publish(CHT + 'chiave/' + myPid(), JSON.stringify({ k: io.p, vo: vmPuo() ? 2 : vocePuo() ? 1 : 0 }), true); }, function () { }); chGente().forEach(chSpedisci);
         setTimeout(function () { if (x.on) chGente().forEach(function (p) { var c = chC(p); if (c.ok.length && !CH.cl.some(function (y) { return y.on && y.visto[p]; })) { c.ok = []; chSalva(); chSpedisci(p); } }); }, 9000);      /* la sua cassetta è vuota: le ricevute non servono più */
       },
@@ -10133,7 +10114,7 @@ return schemi;
   function chSegui(x) { chGente().forEach(function (p) { if (x.sub[p]) return; x.sub[p] = 1; x.cli.subscribe(CHT + 'chiave/' + p); x.cli.subscribe(CHT + 'posta/' + myPid() + '/' + p); if (x.on) chSpedisci(p); }); }
   function chArriva(x, tp, t) {
     var q = tp.slice(CHT.length).split('/'), p, m; if (t.length > 120000) return;
-    if (q[0] === 'audio') { vmArriva(q, t); return; } if (q[0] === 'bar') { barArriva(q, t); return; }
+    if (q[0] === 'audio') { vmArriva(q, t); return; }
     if (q[0] === 'voce') { voceArriva(q, t); return; }
     if (q[0] === 'chiave') { p = pidOk(q[1]); try { m = JSON.parse(t); } catch (e) { return; } if (!p || !m || typeof m.k !== 'string' || !/^[A-Za-z0-9+\/]{87}=$/.test(m.k)) return; if (x.detto[p] && chC(p).k === m.k) delete x.detto[p]; chC(p).vo = m.vo === 2 ? 2 : m.vo ? 1 : 0; chChiave(p, m.k); return; }      /* si è appena collegato: gli rimando ciò che aspetta, nel caso il server non l'avesse tenuto */
     p = pidOk(q[2]); if (q[0] !== 'posta' || q[1] !== myPid() || chGente().indexOf(p) < 0) return; x.visto[p] = !!t; chBusta(p, t);
@@ -10214,7 +10195,7 @@ return schemi;
   function ribatte() {
     var t = TV, g = G, p, nm = 'Dante', v, l;
     if (TV && !TV.umani && (S.view === 'tavolo' || S.view === 'tvfine')) { l = TV.V.nomi.map(function (_, i) { return i; }).filter(function (i) { return i !== TV.io && OFFESI[TV.V.nomi[i]] && !(S.view === 'tavolo' && TV.V.fuori && TV.V.fuori[i]); }); if (!l.length) return; p = l.indexOf(TV.V.turno) >= 0 ? TV.V.turno : l[Math.floor(Math.random() * l.length)]; nm = TV.V.nomi[p]; }
-    else if (G && G.mode === 'ai' && (S.view === 'game' || S.view === 'end')) { p = 1 - S.viewer; if (G.cliente) nm = names()[1]; } else return;
+    else if (G && G.mode === 'ai' && (S.view === 'game' || S.view === 'end')) { p = 1 - S.viewer; } else return;
     v = OFFESI[nm].filter(function (x) { return x !== CH.rib; }); if (!v.length) v = OFFESI[nm]; CH.rib = v[Math.floor(Math.random() * v.length)]; var s = CH.rib; setTimeout(function () { if (TV === t && G === g) { parla(p, s, false, 3400, nm); beep('pop'); } }, 1050);
   }
 
@@ -10244,7 +10225,7 @@ return schemi;
     h = '<p class="fine nota">' + (gr ? 'La leggono tutti quelli seduti al tavolo.' : !c.k ? n + ' non ha ancora aperto l\u2019app con questa versione: appena lo fa riceve quello che scrivi.' : 'I messaggi sono cifrati: li leggete solo voi due.') + '</p>' + (c.l.length ? '<button type="button" class="quiet small" data-svuota>Svuota</button>' : '');
     c.l.forEach(function (m) {
       var d = chGiorno(m.q), att = m.d && m.a && m.a.length; if (d !== g) { g = d; h += '<p class="giorno">' + d + '</p>'; }
-      h += '<div class="fg' + (m.d ? ' mio' : '') + (m.u ? ' urla' : '') + '">' + (gr && !m.d ? '<b>' + esc(chNome(m.p)) + '</b>' : '') + (m.s ? vmHtml(m) : '<span>' + esc(m.t) + '</span>' + barInvitoHtml(m)) + '<small>' + chOra(m.q) + (m.d ? ic(att ? 'orologio' : 'check', 13) + '<i class="lettore">' + (att ? 'non ancora arrivato' : 'arrivato') + '</i>' : '') + '</small></div>';
+      h += '<div class="fg' + (m.d ? ' mio' : '') + (m.u ? ' urla' : '') + '">' + (gr && !m.d ? '<b>' + esc(chNome(m.p)) + '</b>' : '') + (m.s ? vmHtml(m) : '<span>' + esc(m.t) + '</span>') + '<small>' + chOra(m.q) + (m.d ? ic(att ? 'orologio' : 'check', 13) + '<i class="lettore">' + (att ? 'non ancora arrivato' : 'arrivato') + '</i>' : '') + '</small></div>';
     });
     return h + (c.nk ? '<div class="nota nuova"><p class="fine">' + n + ' ha una chiave nuova: succede se ha cancellato i dati dell\u2019app. Chiediglielo a voce, poi confermala.</p><button type="button" class="btn mini" data-nuova>Usa la chiave nuova</button></div>' : '');
   }
@@ -10601,425 +10582,16 @@ return schemi;
     if (!run.id) tick();
   }
 
-  /* ---------- il Bar: compagnia, campionato, bacheca e clienti fissi ----------
-     Ogni partita finita, a qualsiasi gioco, lascia una riga sul registro di questo telefono ('cit-bar') e dà punti per il campionato del mese.
-     Una compagnia è un codice di dieci caratteri: da lì ogni telefono ricava il nome della cassetta e la chiave che la chiude (PBKDF2, poi AES-GCM).
-     Ognuno scrive solo il proprio foglio, in 'bar/<compagnia>/<chi>', sugli stessi due server della chat, e lo rimanda a ogni collegamento: così la classifica
-     si fa da sola su ogni telefono, senza nessuno che la tenga, e se un server perde qualcosa torna appena qualcuno riapre l'app. */
-  var CLIENTI = {
-    Gino: { lv: 1, img: 'gino', stile: 'prudente', passo: 520, tic: .16, motto: 'Brontola sempre', chi: (CARTA ? 'Gioca in piazza dal 1961 e non gli va mai bene niente. Non rischia: se pu\u00f2 passare, passa.' : 'Gioca qui dal 1961 e non gli va mai bene niente. Non rischia: se pu\u00f2 passare, passa.') },
-    Ricky: { lv: 1, img: 'ricky', stile: 'bluff', passo: 0, tic: .16, motto: 'Bluffa sempre', chi: 'Ha sempre in mano \u00abuna bomba\u00bb. Rilancia col niente, bussa presto e a dubito mente quasi sempre.' },
-    Pina: { lv: 0, img: 'pina', stile: '', passo: 260, tic: .2, motto: 'Chiacchiera', chi: 'Viene per la compagnia. Tra un biscotto e l\u2019altro si distrae, e ogni tanto vince lo stesso.' },
-    Prof: { lv: 2, img: 'prof', stile: '', passo: 200, tic: .13, motto: 'Conta le carte', chi: (CARTA ? 'Si ricorda tutte le carte uscite e te lo fa pesare. \u00c8 il pi\u00f9 difficile da battere.' : 'Si ricorda tutte le carte uscite e te lo fa pesare. \u00c8 il cliente pi\u00f9 difficile da battere.') },
-    Tonino: { lv: 1, img: 'tonino', stile: 'fretta', passo: -420, tic: .16, motto: 'Gioca di corsa', chi: 'Ha il motorino in doppia fila. Butta gi\u00f9 le carte senza pensarci, e a volte si vede.' },
-    Carla: { lv: 1, img: 'carla', stile: '', passo: 0, tic: .12, motto: (CARTA ? 'Vede tutto' : 'Tiene il banco'), chi: (CARTA ? 'Ha la bottega in piazza. Gioca pulito, vede tutto e segna sul conto.' : 'Il bar \u00e8 suo. Gioca pulito, vede tutto e segna sul conto.') }
-  }, ICLIENTI = Object.keys(CLIENTI);
-  Object.assign(DETTI, {
-    Gino: { tic: ['Ai miei tempi le carte si rispettavano', 'Muoviti, che si fa notte', 'Mah.', 'Ma chi le ha mescolate?', 'Ecco, lo sapevo', 'Abbassate quella radio!'], bene: ['Era ora!', 'Toh, ogni tanto gira', 'Cos\u00ec si gioca'], male: ['Carte da buttare!', 'Io non gioco pi\u00f9', 'Tutta colpa del mazzo'] },
-    Ricky: { tic: ['Ho in mano una bomba', 'Ti conviene mollare, fidati', 'Non sto bluffando. Giuro', 'Guardami negli occhi', 'Occhio, che ho tutto', 'Io al posto tuo tremerei'], bene: ['Te l\u2019avevo detto!', 'Visto? Mica bluffavo', 'Troppo facile'], male: ['Era tutto calcolato', 'L\u2019ho fatto apposta', 'Ti ho lasciato vincere'] },
-    Pina: { tic: ['Hai mangiato, tesoro?', 'A chi tocca? Ah, a me!', 'Aspetta che cerco gli occhiali', 'Vuoi un biscotto?', 'Che belle, queste figure', 'Mia nipote si sposa a giugno, sai?'], bene: ['Uh, sono stata io?', 'Scusami, tesoro!', 'Che fortuna!'], male: ['Te lo meriti, tesoro', 'Fa niente, basta stare insieme'] },
-    Prof: { tic: ['Interessante. Sbagliato, ma interessante', 'Le probabilit\u00e0 sono dalla mia', 'Le carte uscite le ho contate tutte', 'Rifletti, prima di giocare', 'Come volevasi dimostrare'], bene: ['Pura matematica', 'Come da previsione'], male: ['Statisticamente impossibile', 'Un\u2019anomalia. Capita'] },
-    Tonino: { tic: ['Vai vai vai!', 'Dai, veloce!', 'Gi\u00e0 fatto!', 'Ancora l\u00ec a pensare?', 'Ho il motorino in doppia fila'], bene: ['Boom!', 'Un fulmine!'], male: ['Ho giocato troppo in fretta', 'Rifacciamo, subito!'] },
-    Carla: { tic: ['Offre chi perde, eh', 'Io da qui vedo tutto', 'Un caff\u00e8 a chi sta vincendo', 'Piano con quel tavolo', 'Quella l\u2019ho vista'], bene: ['La casa vince sempre', 'Questa la segno sul conto'], male: [(CARTA ? 'Stavolta offro io' : 'Stavolta offre il bar'), 'Va bene, ma poi pulisci tu'] }
-  });
-  Object.assign(OFFESI, { Gino: ['Porta rispetto, che potrei essere tuo nonno!', 'Screanzato!'], Ricky: ['Parli cos\u00ec perch\u00e9 stai perdendo', 'Uh, che paura'], Pina: ['Tesoro! Lo dico a tua madre', 'E io che ti ho portato i biscotti'], Prof: ['Argomento debole', 'L\u2019insulto \u00e8 l\u2019ultimo rifugio'], Tonino: ['Dopo ne parliamo fuori. Veloce per\u00f2', 'Oh, calma!'], Carla: ['Qui dentro si parla bene, o si paga da bere', 'Prima parolaccia: un euro nel barattolo'] });
-  ICLIENTI.forEach(function (n) { RITRATTI[n] = CLIENTI[n].img; });
-  Object.assign(IC, {
-    boccale: '<path d="M5 8h11v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M16 11h2.5a2.5 2.5 0 0 1 0 6H16"/><path d="M9 12v5M12.5 12v5"/><path d="M5 8a3 3 0 0 1 2.4-4.6A3.6 3.6 0 0 1 14 3.6 2.7 2.7 0 0 1 16 8"/>',
-    casina: '<path d="M3 11.5 12 4l9 7.5M5.500 10v10h13V10M10 20v-5.500h4V20"/>',
-    coppa: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4a3.5 3.5 0 0 0 3.6 4.6M17 5.5h3a3.5 3.5 0 0 1-3.6 4.6M12 14v4M8.5 21h7M10 18h4"/>',
-    gente: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6A6.5 6.5 0 0 1 21.5 20"/>', luna: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
-    fiamma: '<path d="M12 3c.6 3.6 5 5.4 5 10.2A5 5 0 0 1 7 13c0-1.9 1-3 1.8-4 .5 1.3 1.2 1.9 2 2C11 8 10.6 5.4 12 3z"/>', stella: '<path d="M12 3l2.7 5.7 6.300.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/>',
-    dado: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>', occhiali: '<circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14a2 2 0 0 1 4 0M3 13l2-7M21 13l-2-7"/>', nuvolaN: '<path d="M7 16a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 18 9.5a3.3 3.3 0 0 1-.5 6.5"/><path d="M12.5 12l-2 4h3l-2 4"/>'
-  });
-  var MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-  var BARTETTO = 20, BARMAX = 20, BAR = { d: null, k: null, ult: null, t: 0, coda: Promise.resolve() };      /* tetto: i punti che si possono fare in un giorno senza altre persone al tavolo */
-
-  /* --- i ritratti dei clienti: stesso tratto di quelli di Dante e compagnia, disegnati a righe e colori pieni e poi fotografati una volta sola --- */
-  function barFacce() {
-    const NV='#1d2440',SK='#f6c79c',SK2='#eeb488',BL='#ef9c80',LP='#d2452f',OC='#f0b54a',CR='#fdf3d6',SKY='#8dbbe0',YE='#f9d98b',GR='#d3d3c8',BU='#2a67a5',RE='#cf3f2e',GN='#2f7d48',LG='#8fc35c',BG='#7d1b33',RU='#b9502a';
-    const p=(d,f='none',w=14,x='')=>`<path d="${d}" fill="${f}" stroke="${w?N:'none'}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
-    const el=(x,y,rx,ry,f,w=14,x2='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" stroke="${w?N:'none'}" stroke-width="${w}" ${x2}/>`;
-    const eye=(x,y,s=1,lash=0)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-44 6Q0 -48 44 2Q4 42 -44 6Z" fill="${NV}"/><path d="M-26 4Q-20 -14 -6 -16Q-14 6 -8 20Q-20 16 -26 4Z" fill="#fff"/>${lash?`<path d="M${lash>0?38:-38} 0l${lash*26} -16" stroke="${NV}" stroke-width="9" stroke-linecap="round"/>`:''}</g>`;
-    const brow=(x,y,r=0,fl=1,c=N)=>`<path transform="translate(${x} ${y}) rotate(${r}) scale(${fl} 1)" d="M-44 14Q-8 -30 44 10Q0 -8 -44 14Z" fill="${c}" stroke="${c}" stroke-width="10" stroke-linejoin="round"/>`;
-    const blush=(a,b,y)=>el(a,y,38,27,BL,0)+el(b,y,38,27,BL,0);
-    const face=(o='')=>p('M215 250Q210 400 250 470Q300 560 370 565Q440 560 490 470Q530 400 525 250Q470 170 370 170Q270 170 215 250Z',SK);
-    const neck=p('M300 520L292 620Q370 670 448 620L440 520Z',SK2);
-    const lips=(y=480,x=375)=>p(`M${x-48} ${y}Q${x-22} ${y-20} ${x} ${y-10}Q${x+22} ${y-20} ${x+48} ${y}Q${x} ${y+40} ${x-48} ${y}Z`,LP,0)+p(`M${x-56} ${y-3}Q${x} ${y+18} ${x+56} ${y-3}`,'none',8);
-    const nose=p('M378 320Q384 370 402 412Q404 438 368 430','none',11);
-    const F={
-    gino:[YE, neck+p('M120 740Q130 590 290 560L370 660L450 560Q610 590 620 740Z','#7a6a48')+p('M290 560L370 665L450 560L480 620L400 740H340L262 620Z',CR)+p('M370 665V740','none',10)
-     // orecchie e capelli
-     +el(206,350,34,48,SK)+el(534,350,34,48,SK)+p('M212 250Q170 290 200 340L232 300Z',GR)+p('M528 250Q570 290 540 340L508 300Z',GR)
-     +p('M218 240Q205 400 245 480Q300 575 370 578Q440 575 495 480Q535 400 522 240Z',SK)
-     +blush(284,470,436)
-     // coppola
-     +p('M175 262Q165 130 330 98Q500 80 560 190Q580 230 565 262Q370 205 175 262Z','#6d7f5a')+p('M330 98Q300 160 318 226','none',9)+p('M430 98Q450 160 440 226','none',9)+p('M200 180Q370 120 555 190','none',9)
-     +p('M168 272Q370 190 572 272Q600 300 560 306Q370 236 180 306Q140 300 168 272Z','#4c5b3e')+el(372,92,16,12,'#4c5b3e',10)
-     +brow(300,322,20,1,GR)+brow(448,322,-20,-1,GR)
-     +`<path d="M256 318Q300 306 340 336" stroke="${NV}" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M492 318Q448 306 408 336" stroke="${NV}" stroke-width="13" fill="none" stroke-linecap="round"/>`
-     +eye(303,366,.72)+eye(449,366,.72)+p('M262 398Q300 412 338 398','none',7)+p('M412 398Q450 412 488 398','none',7)
-     +p('M372 350Q360 400 338 420Q326 456 372 458Q420 456 410 420Q392 400 384 350',SK,11)
-     +p('M372 462Q330 440 262 494Q250 520 270 526Q330 520 372 500Q414 520 474 526Q494 520 482 494Q414 440 372 462Z',GR,12)
-     +p('M336 548Q372 528 408 548','none',9)+p('M310 480Q300 500 290 506','none',6)+p('M434 480Q444 500 454 506','none',6)],
-    ricky:[RE, neck+p('M100 740Q130 590 285 575L370 690L455 575Q610 590 640 740Z','#2b2b33')+p('M285 575L368 700L455 575L470 640L380 745H352L270 640Z',YE)
-     +p('M296 618Q370 720 446 618','none',22)+`<path d="M296 618Q370 720 446 618" stroke="${OC}" stroke-width="11" fill="none" stroke-dasharray="16 7"/>`
-     +el(208,360,28,42,SK)+el(532,360,28,42,SK)+face()+p('M262 470Q300 556 370 558Q440 556 478 470Q440 516 370 518Q300 516 262 470Z','#d9a27a',0)
-     +p('M206 330Q180 180 270 120Q400 50 510 130Q570 180 536 330Q520 250 470 222Q380 250 262 214Q226 250 206 330Z','#2a1d1a')
-     +p('M262 214Q330 120 480 150','none',8,'style="stroke:#6b4a3d"')+p('M300 226Q380 160 510 190','none',8,'style="stroke:#6b4a3d"')
-     +brow(300,296,-8)+brow(450,280,12,-1)
-     +p('M226 322H354Q360 400 296 408Q232 402 226 322Z',NV)+p('M392 322H520Q514 402 450 408Q386 400 392 322Z',NV)+p('M350 338Q373 324 396 338','none',13)
-     +`<path d="M250 340L286 340L262 380Z" fill="#8dbbe0"/><path d="M416 340L452 340L428 380Z" fill="#8dbbe0"/>`
-     +blush(292,462,440)+p('M376 392Q390 420 398 430Q398 450 366 444','none',11)
-     +p('M312 482Q380 520 444 466Q440 520 384 526Q330 522 312 482Z',CR,10)+p('M444 466L460 456','none',10)+`<rect x="396" y="488" width="17" height="22" fill="${OC}"/>`],
-    pina:['#e79aa0', neck+p('M100 740Q130 600 290 572Q370 640 450 572Q610 600 640 740Z',GN)+[[190,680],[260,640],[300,710],[450,710],[490,640],[560,690]].map(a=>el(a[0],a[1],15,15,CR,0)).join('')
-     +el(370,110,82,64,GR)+p('M320 100Q370 60 420 108Q390 150 345 130','none',9)
-     +p('M190 400Q150 230 260 170Q370 120 480 170Q590 230 550 400Q560 450 520 460L220 460Q180 450 190 400Z',GR)
-     +face()+p('M206 336Q196 160 372 150Q544 160 534 336Q500 262 372 246Q244 262 206 336Z',GR)+p('M372 156V240','none',8)+p('M300 216Q280 240 262 262','none',7)+p('M444 216Q464 240 482 262','none',7)
-     +brow(298,302,-4,1,'#8d8a80')+brow(450,302,4,-1,'#8d8a80')
-     +eye(300,366,.78,-1)+eye(450,366,.78,1)
-     +el(300,364,60,54,'none',11,`style="stroke:${RE}"`)+el(450,364,60,54,'none',11,`style="stroke:${RE}"`)+`<path d="M360 356Q375 344 390 356M240 356L212 346M510 356L532 346" stroke="${RE}" stroke-width="11" fill="none" stroke-linecap="round"/>`
-     +blush(290,462,446)+p('M376 384Q392 420 400 430Q398 446 370 442','none',10)
-     +p('M310 474Q375 496 440 474Q424 536 375 538Q326 536 310 474Z','#8e1f1f',10)+p('M322 482Q375 498 428 482L420 498Q375 510 330 498Z','#fff',0)
-     +el(206,448,17,20,OC,10)+el(536,448,17,20,OC,10)],
-    prof:['#cfd9b8', neck+p('M100 740Q130 600 285 575L370 670L455 575Q610 600 640 740Z',BG)+p('M285 575L370 672L455 575L486 640L390 740H350L256 640Z',CR)
-     +p('M370 632L296 592V672Z',OC)+p('M370 632L444 592V672Z',OC)+el(370,632,17,20,OC,11)
-     +el(208,360,30,46,SK)+el(532,360,30,46,SK)
-     +p('M215 260Q205 400 250 470Q300 570 370 572Q440 570 490 470Q535 400 525 260Q520 120 370 112Q220 120 215 260Z',SK)
-     +p('M222 330Q150 330 160 260Q150 190 214 180Q222 230 222 330Z',GR)+p('M518 330Q590 330 580 260Q590 190 526 180Q518 230 518 330Z',GR)
-     +p('M300 190Q370 170 440 190','none',7)+p('M310 222Q370 206 430 222','none',7)
-     +brow(296,296,-10)+brow(452,284,14,-1)
-     +eye(302,362,.74)+eye(450,362,.74)+el(300,362,62,62,'#ffffff40',11)+el(450,362,62,62,'#ffffff40',11)+p('M362 354Q375 344 388 354','none',11)+p('M238 352L216 344','none',10)+p('M512 352L528 344','none',10)
-     +blush(284,466,452)+p('M376 372Q388 414 404 432Q404 452 368 448','none',11)
-     +p('M330 500Q375 486 424 494','none',11)+p('M340 540Q340 610 372 628Q404 610 404 540Q372 524 340 540Z',GR,11)+p('M372 552V604','none',7)],
-    tonino:[SKY, `<path d="M40 210H190M30 330H150M50 450H170M560 250H710M590 380H720" stroke="${CR}" stroke-width="16" stroke-linecap="round"/>`+neck+p('M100 740Q130 600 292 580Q370 650 448 580Q610 600 640 740Z',OC)+p('M200 610L240 740M540 610L500 740','none',12)
-     +el(208,360,32,46,SK)+el(532,360,32,46,SK)+face()
-     +p('M214 330Q200 240 240 220L500 220Q540 240 526 330Q506 300 500 262H240Q234 300 214 330Z','#6b351c')
-     +p('M200 236Q196 90 370 84Q544 90 540 236Q370 190 200 236Z',RE)+p('M370 86Q350 140 352 206','none',9)+p('M196 240Q80 236 56 290Q180 268 330 262Q470 226 540 240Q370 186 196 240Z','#9c2b1e')
-     +p('M430 112L394 164H424L408 206L462 146H430L446 112Z',OC,9)
-     +brow(300,304,-6)+brow(450,300,8,-1)+eye(302,360,.95)+eye(450,360,.95)+blush(284,466,430)
-     +p('M378 340Q386 380 402 416Q402 438 366 432','none',11)
-     +p('M296 466Q375 492 454 462Q440 540 376 542Q312 540 296 466Z','#8e1f1f',11)+p('M310 478Q375 498 442 474L436 496Q375 516 318 498Z','#fff',0)
-     +[[262,414],[284,406],[276,430],[470,408],[492,416],[478,430]].map(a=>el(a[0],a[1],5,5,RU,0)).join('')],
-    carla:[YE, neck+p('M100 740Q130 600 292 580Q370 650 448 580Q610 600 640 740Z',CR)+p('M250 596L262 740H480L492 596L440 640H304Z',GN)+p('M292 580L318 690M448 580L424 690','none',10)
-     +p('M180 420Q110 420 130 330Q100 250 180 220Q190 120 290 120Q370 70 450 120Q550 120 562 220Q640 250 610 330Q630 420 560 420Q590 500 520 520L220 520Q150 500 180 420Z','#6b2a18')
-     +p('M160 330Q190 340 196 300M170 440Q200 420 196 390M580 330Q550 340 546 300M570 440Q540 420 544 390M240 170Q260 150 290 160M500 170Q480 150 450 160','none',8)
-     +face()+p('M212 320Q216 210 300 196Q380 230 450 190Q520 210 528 320Q500 262 430 250Q360 280 290 250Q236 262 212 320Z','#6b2a18')
-     +p('M192 258Q370 142 550 258L546 214Q370 96 196 214Z',RE)+p('M410 134Q440 60 490 92Q480 130 430 142Q500 150 492 190Q440 190 410 152Z',RE,12)
-     +brow(298,302,-14)+brow(452,286,16,-1)+eye(302,360,.92,-1)+eye(450,360,.92,1)+blush(282,466,428)
-     +p('M376 336Q380 380 398 414Q398 432 368 428','none',10)
-     +p('M318 480Q346 460 376 472Q406 456 446 462Q420 518 380 516Q340 512 318 480Z',LP,0)+p('M312 482Q380 498 452 458','none',9)
-     +el(206,430,20,20,'none',10,`style="stroke:${OC}"`)+el(536,430,20,20,'none',10,`style="stroke:${OC}"`)+el(338,452,6,6,NV,0)]};
-    const svg=k=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 740" width="740" height="740"><defs><clipPath id="c${k}"><circle cx="370" cy="370" r="322"/></clipPath><filter id="r${k}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="3" seed="${k.length*7+k.charCodeAt(0)}"/><feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="g${k}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".05 .006" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .22  0 0 0 0 .05  1.4 0 0 0 -.62"/></filter></defs><circle cx="370" cy="370" r="366" fill="${NV}"/><g filter="url(#r${k})"><circle cx="370" cy="370" r="358" fill="${NV}"/><circle cx="370" cy="370" r="345" fill="none" stroke="${OC}" stroke-width="9" stroke-dasharray="38 15" stroke-linecap="round"/><g clip-path="url(#c${k})"><rect width="740" height="740" fill="${F[k][0]}"/><g transform="translate(-14 -2) scale(1.04)">${F[k][1]}</g></g><circle cx="370" cy="370" r="318" fill="none" stroke="${NV}" stroke-width="16"/></g><g clip-path="url(#c${k})"><rect width="740" height="740" filter="url(#g${k})" opacity=".22"/></g></svg>`;
-    return Object.keys(F).reduce(function (fila, k) {
-      return fila.then(function () {
-        IMG[k] = URL.createObjectURL(new Blob([svg(k)], { type: 'image/svg+xml' }));
-        return figura(k).then(function (im) { if (!im) return; var c = document.createElement('canvas'), v = IMG[k]; c.width = c.height = 300; c.getContext('2d').drawImage(im, 0, 0, 300, 300); return new Promise(function (ok) { c.toBlob(function (b) { if (b) { IMG[k] = URL.createObjectURL(b); URL.revokeObjectURL(v); } ok(); }, 'image/webp', .9); }); });
-      });
-    }, Promise.resolve()).catch(function () { });
-  }      /* tetto: i punti che si possono fare in un giorno senza altre persone al tavolo */
-
+  /* ---------- Il Bar (compagnia, campionato, bacheca, clienti fissi) c'era dalla 2.9.0 alla 4.4.0 ----------
+     Tolto su richiesta di Mattia. I suoi dati restano sul telefono in 'cit-bar': non leggerli, non cancellarli e non riusare quella chiave.
+     Per rimetterlo si riparte dal codice della 4.4.0. */
+  Object.assign(IC, { stella: '<path d="M12 3l2.7 5.7 6.300.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/>' });
   function ritratto(n, cls) { return '<span class="medal rt' + (cls ? ' ' + cls : '') + '" style="background-image:url(' + IMG[RITRATTI[n]] + ')" aria-hidden="true"></span>'; }
-
-  /* --- il carattere al tavolo --- */
-  function cliente(g, n) { return g && g.clienti && CLIENTI[n] || null; }
-  function iaLv(g, p) { var c = cliente(g, g.nomi[p]); return c ? c.lv : g.lv; }
-  function iaPasso(g, p, ms) { var c = cliente(g, g.nomi[p]); return c ? Math.max(110, ms + c.passo) : ms; }
-  function iaTic(g, p) { var c = cliente(g, g.nomi[p]); if (c) detto(p, 'tic', c.tic / Math.max(1, g.n / 3) / (g.mani && g.mani[p] && g.mani[p].length > 8 ? 2 : 1)); }
-  /* la mossa pensata dal computer passa di qui: ognuno ci mette del suo, sempre con mosse permesse e guardando solo ciò che può vedere */
-  function iaCarattere(D, V, p, a) {
-    var c = cliente(V, V.nomi[p]), st = c && c.stile, h = V.mani[p], x, l; if (!st || !a) return a; function caso(q) { return Math.random() < q; } function una(b) { return b[Math.floor(Math.random() * b.length)]; }
-    try {
-      if (D.id === 'dubito' && a.t === 'cala') {
-        var u = V.calate[V.calate.length - 1], r = a.r; if (st === 'bluff') { x = h.filter(function (k) { return a.c.indexOf(k) < 0 && D_vl(k) !== r; }); if (a.c.length < 3 && x.length > 1 && caso(.6)) return { t: 'cala', c: a.c.concat([una(x)]), r: r }; }
-        if (st === 'prudente' && !u) { x = a.c.filter(function (k) { return D_vl(k) === r; }); if (x.length) return { t: 'cala', c: x, r: r }; }
-      }
-      if (D.id === 'settemezzo') {
-        if (a.t === 'punta') return { t: 'punta', x: st === 'bluff' ? 5 : st === 'prudente' ? 1 : a.x }; if (V.mz !== p) { x = h.reduce(function (s, k) { var w = D_vl(k); return s + (w > 7 ? .5 : w); }, 0); if (st === 'bluff' && a.t === 'sto' && x < 6 && V.mazzo.length && caso(.5)) return { t: 'carta' }; if (st === 'prudente' && a.t === 'carta' && x >= 4) return { t: 'sto' }; }
-      }
-      if (D.id === 'bestia' && V.fase === 'scelta') { if (st === 'bluff' && a.t === 'passo' && caso(.45)) return { t: 'gioco', via: [] }; if (st === 'prudente' && a.t === 'gioco' && caso(.3)) return { t: 'passo' }; }
-      if (D.id === 'petrangola' && st === 'bluff' && V.fase === 'gioco' && V.busso < 0 && a.t === 'cambia' && V.giri >= V.n && caso(.14)) return { t: 'busso' };
-      if (st === 'bluff' && V.fase === 'scelta' && a.t === 'passo') { l = D.mosse(V, p).filter(function (m) { return m.t === 'offre'; }); if (l.length && caso(.35)) return l[0]; }
-      if (st === 'fretta' && V.fase === 'gioco' && a.t === 'gioca' && caso(.12)) { l = D.mosse(V, p).filter(function (m) { return m.t === 'gioca'; }); if (l.length) return una(l); }
-    } catch (e) { }
-    return a;
-  }
-  function D_vl(c) { return CT.vl(c); }
-  /* a Sbarazzino la voce passa da un'altra parte */
-  function clienteVersi(k) { var d = DETTI[names()[1]]; return !d ? [] : k === 'via' ? d.tic : k === 'sua' ? d.bene : d.male; }
-
-  /* --- il registro --- */
-  function barMese(t) { var d = new Date(t == null ? Date.now() : t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
-  function barPrima(m) { var a = m.split('-'), d = new Date(+a[0], +a[1] - 2, 15); return barMese(d.getTime()); }
-  function barNomeMese(m) { return MESI[+m.split('-')[1] - 1] || ''; }
-  function barLunedi(t) { var d = new Date(t == null ? Date.now() : t), g = (d.getDay() + 6) % 7; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - g, 12); return barMese(d.getTime()) + '-' + ('0' + d.getDate()).slice(-2); }
-  function barD() {
-    if (BAR.d) return BAR.d; var B = load('cit-bar', null); if (!B || typeof B !== 'object' || !Array.isArray(B.l) || !B.tot) {
-      B = { l: [], mesi: {}, cm: {}, tr: {}, tot: { g: 0, v: 0, gi: {}, cl: {}, s: 0, sm: 0, pg: 0 }, comp: null }; var s = load('cit-stat', {}); Object.keys(s).forEach(function (g) { if (!SCAFFALE[g] || !s[g]) return; B.tot.g += s[g].g | 0; B.tot.v += s[g].v | 0; if (s[g].v) B.tot.gi[g] = s[g].v | 0; }); barTrofei(B, null);      /* ciò che si è vinto prima che aprisse il bar vale per i trofei, non per il campionato */
-    }
-    return BAR.d = B;
-  }
-  function barSalva() { if (BAR.d) store('cit-bar', BAR.d); }
-  /* chiamata appena una partita finisce, anche più di una volta: conta la prima */
-  function barSegna() {
-    monFine();
-    var r = null, V, soli, l; if (TV && S.view === 'tavolo' && TV.V.fase === 'partita') {
-      if (TV.segnata) return; TV.segnata = true;
-      V = TV.V; soli = !!TV.D.solo; l = V.nomi.map(function (n, p) { return p; }).filter(function (p) { return p !== TV.io; });
-      r = { i: 'c' + (V.gid || (TV.G ? TV.G.gid : TV.rete && RT && RT.mis && RT.mis.id) || [RT ? RT.code : TV.id, V.round, V.punti.join('_')].join('-')), g: TV.id, n: V.n, v: V.vince === V.sq[TV.io] ? 1 : 0, u: TV.umani ? l.filter(function (p) { return TV.umani[p]; }).length : 0, lv: V.lv | 0, a: [], k: TV.G ? TV.G.gid : TV.rete && RT && RT.mis ? RT.mis.id : V.gid || '' };
-      if (V.clienti) { l = l.filter(function (p) { return V.sq[p] !== V.sq[TV.io]; }); r.a = l.map(function (p) { return V.nomi[p]; }).filter(function (n) { return CLIENTI[n]; }); if (!r.v) r.w = l.filter(function (p) { return V.sq[p] === V.vince; }).map(function (p) { return V.nomi[p]; }).filter(function (n) { return CLIENTI[n]; }); }
-      if (soli && (!r.v)) return;
-    } else if (G && S.view === 'game' && G.phase === 'gameEnd' && G.mode !== 'local') {
-      var io = S.viewer; r = { i: 's' + [G.guest || G.mode === 'online' ? G.gid || (N && N.id) : culoOf(G).id, G.round, G.score.join('_')].join('-'), g: 'sbarazzino', n: 2, v: G.wins === io ? 1 : 0, u: G.mode === 'online' ? 1 : 0, lv: G.level | 0, a: G.cliente ? [names()[1]] : [], k: G.guest ? (GC && GC.h[0] ? GC.h[0].id.replace(/-\d+$/, '') : '') : culoOf(G).id, me: io };
-      if (G.cliente && !r.v) r.w = r.a.slice();
-    }
-    if (!r) return; var B = barD(), m = barMese(), oggi = new Date().toDateString(), T = B.tot, q, fatti; if (B.l.some(function (x) { return x.i === r.i; })) return;
-    if (r.a.length) r.lv = Math.round(r.a.reduce(function (s, n) { return s + CLIENTI[n].lv; }, 0) / r.a.length); r.t = Date.now();
-    r.p = r.u ? (r.v ? Math.min(8, 4 + r.u) : 1) : soli ? 2 : r.v ? 2 + r.lv : 1; if (!r.u) { fatti = B.l.reduce(function (s, x) { return s + (!x.u && new Date(x.t).toDateString() === oggi ? x.p : 0); }, 0); r.p = Math.max(0, Math.min(r.p, BARTETTO - fatti)); }
-    B.l.push(r); B.l = B.l.slice(-250); q = B.mesi[m] || (B.mesi[m] = [0, 0, 0]); q[0] += r.p; q[1]++; q[2] += r.v; Object.keys(B.mesi).sort().slice(0, -13).forEach(function (x) { delete B.mesi[x]; });
-    if (r.a.length) { var cm = B.cm[m] || (B.cm = ogg(m), B.cm[m] = {}); r.a.forEach(function (n) { var c = cm[n] || (cm[n] = [0, 0, 0]), su = !!r.w && r.w.indexOf(n) >= 0, t = T.cl[n] || (T.cl[n] = [0, 0]); c[0] += su ? 3 : 1; c[1]++; c[2] += su ? 1 : 0; t[r.v ? 0 : 1]++; }); }
-    T.g++; T.v += r.v; if (r.v) T.gi[padre(r.g)] = (T.gi[padre(r.g)] | 0) + 1; if (!soli) { T.s = r.v ? T.s + 1 : 0; T.sm = Math.max(T.sm, T.s); } if (r.u) T.on = (T.on | 0) + 1;
-    BAR.ult = r; r.nuovi = barTrofei(B, r); fatti = r.nuovi; delete r.nuovi; barSalva(); BAR.premi = fatti; if (fatti.length) setTimeout(function () { barFesta(fatti); }, 2600); CH.cl.forEach(barSegui);
-  }
-  function barFesta(l) { toast((CARTA ? 'Nuovo trofeo: <b>' : 'Trofeo del Bar: <b>') + l.map(function (k) { return TROFEI[k][0]; }).join('</b>, <b>') + '</b>', 4200); beep('coin'); }
-  function barRiga() { var r = BAR.ult; if (!r || Date.now() - r.t > 6e5 || r.g !== (TV ? TV.id : 'sbarazzino')) return ''; return '<button type="button" class="quiet barRiga" data-act="bar">' + ic((CARTA ? 'casina' : 'boccale'), 18) + (r.p ? '+' + r.p + (r.p === 1 ? ' punto' : ' punti') + (CARTA ? ' alla Compagnia' : ' al Bar') : 'Per oggi basta punti contro il computer') + '</button>'; }
-  /* culo di una partita già finita, dai conti del culometro; arrivano qualche secondo dopo */
-  function barPesa(B) {
-    var vec = B.l.filter(function (r) { return Date.now() - r.t < 8 * 864e5 && r.k && (r.cu == null || Date.now() - r.t < 36e5); }), A, C, cam = false; if (!vec.length) return; A = load('sbz-culo', []); C = load('cit-culo', []); if (!Array.isArray(A)) A = []; if (!Array.isArray(C)) C = [];
-    vec.forEach(function (r) { var l, v; if (r.g === 'sbarazzino') { l = A.filter(function (x) { return x.l != null && String(x.id).indexOf(r.k + '-') === 0; }); if (l.length) v = Math.round(100 * phi((r.me ? -1 : 1) * l.reduce(function (s, x) { return s + x.l; }, 0) / (SIGMA * Math.sqrt(l.length)))); } else { l = C.filter(function (x) { return String(x.i).indexOf(r.k + '-') === 0; }); if (l.length) v = misVoti(l).culo; } if (v != null && v !== r.cu) { r.cu = v; cam = true; if (r.v && v >= 97) barPremia(B, 'sfacciato'); if (r.v && v <= 15) barPremia(B, 'sfiga'); } });
-    if (cam) barSalva();
-  }
-
-  /* --- trofei --- */
-  var TROFEI = {
-    prima: ['La prima', 'Vinci una partita', 'crown', function (T) { return T.v >= 1; }],
-    dieci: ['Di casa', 'Vinci dieci partite', 'coppa', function (T) { return T.v >= 10; }],
-    cento: [(CARTA ? 'Leggenda del paese' : 'Leggenda del bar'), 'Vinci cento partite', 'stella', function (T) { return T.v >= 100; }],
-    tris: ['Tre di fila', 'Vinci tre partite di seguito', 'fiamma', function (T) { return T.sm >= 3; }],
-    sette: ['Imbattibile', 'Vinci sette partite di seguito', 'fiamma', function (T) { return T.sm >= 7; }],
-    tutti: ['Sa giocare a tutto', 'Vinci a dieci giochi diversi', 'dado', function (T) { return Object.keys(T.gi).length >= 10; }],
-    amici: ['Tra amici', 'Vinci online contro una persona', 'globe', function (T, r) { return r && r.v && r.u; }],
-    tavolata: ['Tavolata', 'Finisci una partita con altre tre persone', 'gente', function (T, r) { return r && r.u >= 3; }],
-    prof: ['Bocciato il Prof', 'Batti il Prof', 'occhiali', function (T) { return T.cl.Prof && T.cl.Prof[0]; }],
-    giro: [(CARTA ? 'Giro delle case' : 'Giro di bevute'), (CARTA ? 'Batti tutti e sei i vicini di casa' : 'Batti tutti e sei i clienti fissi'), (CARTA ? 'casina' : 'boccale'), function (T) { return ICLIENTI.every(function (n) { return T.cl[n] && T.cl[n][0]; }); }],
-    notte: [(CARTA ? 'Nottambulo' : 'Fino a chiusura'), 'Vinci tra mezzanotte e le cinque', 'luna', function (T, r) { return r && r.v && new Date(r.t).getHours() < 5; }],
-    sfacciato: ['Culo sfacciato', 'Vinci con il culo a 97 o pi\u00f9', 'clover', null],
-    sfiga: ['Contro la sfiga', 'Vinci con il culo a 15 o meno', 'nuvolaN', null],
-    campione: ['Campione del mese', 'Finisci primo nel campionato della compagnia', 'crown', null],
-    paga: ['Paga da bere', 'Finisci ultimo nel campionato della compagnia', (CARTA ? 'casina' : 'boccale'), null]
-  };
-  function barPremia(B, k) { if (B.tr[k]) return false; B.tr[k] = Date.now(); return true; }
-  function barTrofei(B, r) { return Object.keys(TROFEI).filter(function (k) { var f = TROFEI[k][3]; return f && !B.tr[k] && f(B.tot, r) && barPremia(B, k); }); }
-
-  /* --- la compagnia: codice, chiave, fogli --- */
-  function barCodice(s) { s = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 10 && s.split('').every(function (c) { return ALPHA.indexOf(c) >= 0; }) ? s : ''; }
-  function barBello(c) { return c.slice(0, 5) + '-' + c.slice(5); }
-  function barNuovoCodice() { return Array.from(crypto.getRandomValues(new Uint8Array(10))).map(function (x) { return ALPHA[x % ALPHA.length]; }).join(''); }
-  function barDeriva(code) {
-    return crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']).then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('sbz-bar-1'), iterations: 200000 }, k, 512); })
-      .then(function (b) { var u = new Uint8Array(b); return { id: Array.from(u.subarray(0, 12)).map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''), k: b64su(u.subarray(32)) }; });
-  }
-  function barChiave(C) { if (!BAR.k || BAR.k.id !== C.id) BAR.k = { id: C.id, p: crypto.subtle.importKey('raw', bytesOf(C.k), 'AES-GCM', false, ['encrypt', 'decrypt']) }; return BAR.k.p; }
-  function barAlgo(C, mid, iv) { return { name: 'AES-GCM', iv: iv, additionalData: enc.encode('bar/' + C.id + '/' + mid) }; }
-  function barServe() { return !!(barC() || BAR.d && BAR.d.ad); }
-  function barC() { return BAR.d || load('cit-bar', null) ? barD().comp : null; }
-  function barEntraIn(code, dati) {              /* dati: nome e stemma, solo per chi la crea */
-    return barDeriva(code).then(function (r) {
-      var B = barD(), ex = B.ex && B.ex[r.id]; B.comp = Object.assign({ id: r.id, k: r.k, code: code, mid: ex || rid(), da: barMese(), n: '', s: 0, c: 0, mt: 0, via: [], mem: {}, albo: {}, t: 0, ult: '' }, dati || {}); if (dati) B.comp.mt = Date.now(); if (B.ad && B.ad.id === r.id) B.ad = null; barSalva(); chatSync(); return B.comp;
-    });
-  }
-  /* il mio foglio: solo ciò che serve alla classifica e alla bacheca, mai i nomi di chi non è della compagnia */
-  function barFoglio(B) {
-    barPesa(B); var C = B.comp, w = barSettimana(B), l = B.l.slice(-6).map(function (r) { return [r.t, r.g, r.v, r.u, r.a.slice(0, 5)]; });
-    return { n: P.name || 'Giocatore', da: C.da, me: B.mesi, tr: Object.keys(B.tr), to: [B.tot.g, B.tot.v, B.tot.sm], w: w, l: l, c: C.mt ? { n: C.n, s: C.s, c: C.c, t: C.mt, via: C.via } : null };
-  }
-  function barSegui(x) {
-    var C = barC(), ad = BAR.d && BAR.d.ad; if (ad && x.on && x.barA !== ad.t) { x.barA = ad.t; barManda(x, ad, { fine: 1, t: ad.t }).then(function (ok) { if (!ok) { x.barA = 0; return; } setTimeout(function () { if (BAR.d.ad === ad) { BAR.d.ad = null; barSalva(); chatSync(); } }, 1500); }); }
-    if (x.bar && (!C || x.bar !== C.id)) { x.cli.unsubscribe(CHT + 'bar/' + x.bar + '/+'); x.bar = ''; } if (!C || !chatPuo()) return;
-    if (!x.bar) { x.bar = C.id; x.barT = ''; x.cli.subscribe(CHT + 'bar/' + C.id + '/+'); } if (!x.on || x.barV) return;
-    var f = barFoglio(barD()), s = JSON.stringify(f); if (s !== C.ult) { C.ult = s; C.t = Math.max(Date.now(), C.t + 1); barSalva(); } if (x.barT === s) return; f.t = C.t; x.barV = true;
-    barManda(x, C, f).then(function (ok) { x.barV = false; if (ok) x.barT = s; });
-  }
-  function barManda(x, C, f) { var iv = crypto.getRandomValues(new Uint8Array(12)); return barChiave(C).then(function (k) { return crypto.subtle.encrypt(barAlgo(C, C.mid, iv), k, enc.encode(JSON.stringify(f))); }).then(function (b) { var o = new Uint8Array(12 + b.byteLength); o.set(iv); o.set(new Uint8Array(b), 12); return x.on && x.cli.publish(CHT + 'bar/' + C.id + '/' + C.mid, b64su(o), true); }).catch(function () { return false; }); }
-  function barArriva(q, t) {
-    var C = barC(), mid = pidOk(q[2]); if (!C || q[1] !== C.id || !mid || mid === C.mid || !t || t.length > 24000) return;
-    BAR.coda = BAR.coda.then(function () { return barChiave(C); }).then(function (k) { var u = bytesOf(t); return crypto.subtle.decrypt(barAlgo(C, mid, u.subarray(0, 12)), k, u.subarray(12)); }).then(function (b) { if (barC() === C) barLeggi(C, mid, JSON.parse(dec.decode(b))); }).catch(function () { });
-  }
-  function barTesto(x, n) { return Array.from(String(x == null ? '' : x).replace(/[\x00-\x1f\x7f<>&"'`\\\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, n).join(''); }
-  function barLeggi(C, mid, o) {
-    if (!o || typeof o !== 'object' || !(o.t > 0)) return; var v = C.mem[mid], c = o.c, cam = false; function n(x, max) { x = Math.round(+x); return isFinite(x) ? Math.max(0, Math.min(max, x)) : 0; } function gio(g) { return typeof g === 'string' && Object.prototype.hasOwnProperty.call(SCAFFALE, g) ? g : ''; }
-    if (c && typeof c === 'object' && c.t > C.mt) {
-      C.mt = +c.t; C.n = barTesto(c.n, 22); C.s = n(c.s, STEMMI.length - 1); C.c = n(c.c, STOFFE.length - 1); C.via = Array.isArray(c.via) ? c.via.slice(0, 60).map(pidOk).filter(Boolean) : []; cam = true;
-      if (C.via.indexOf(C.mid) >= 0) { var B = barD(); B.comp = null; if (B.ex) delete B.ex[C.id]; barSalva(); toast('Non fai pi\u00f9 parte della compagnia <b>' + esc(C.n) + '</b>', 4000); barDipingi(); return; }
-    }
-    if (!v || o.t > v.t) {
-      if (!v && Object.keys(C.mem).length >= BARMAX * 2) return; cam = true; if (o.fine) C.mem[mid] = { t: +o.t, fine: 1 }; else {
-        var me = {}, w = o.w && typeof o.w === 'object' ? { k: barTesto(o.w.k, 10) } : null; Object.keys(o.me || {}).slice(0, 14).forEach(function (m) { if (/^20\d\d-(0[1-9]|1[0-2])$/.test(m) && Array.isArray(o.me[m])) me[m] = [n(o.me[m][0], 9999), n(o.me[m][1], 9999), n(o.me[m][2], 9999)]; });
-        if (w) ['cu', 'sf', 'be'].forEach(function (k) { var y = o.w[k]; if (Array.isArray(y) && gio(y[1])) w[k] = [n(y[0], 100), y[1], y[2] ? 1 : 0]; });
-        C.mem[mid] = { t: +o.t, n: cleanName(barTesto(o.n, 14), 'Giocatore'), da: /^20\d\d-\d\d$/.test(o.da) ? o.da : barMese(), me: me, w: w, tr: Array.isArray(o.tr) ? o.tr.slice(0, 40).filter(function (k) { return Object.prototype.hasOwnProperty.call(TROFEI, k); }) : [], to: Array.isArray(o.to) ? [n(o.to[0], 99999), n(o.to[1], 99999), n(o.to[2], 9999)] : [0, 0, 0],
-          l: Array.isArray(o.l) ? o.l.slice(-6).filter(function (y) { return Array.isArray(y) && gio(y[1]); }).map(function (y) { return [Math.min(Date.now(), +y[0] || 0), y[1], y[2] ? 1 : 0, n(y[3], 5), Array.isArray(y[4]) ? y[4].filter(function (z) { return ICLIENTI.indexOf(z) >= 0; }).slice(0, 5) : []]; }) : [] };
-      }
-    }
-    if (cam) { barSalva(); barDipingi(); if (c) CH.cl.forEach(barSegui); }
-  }
-  function barGente(C) { return Object.keys(C.mem).filter(function (m) { return !C.mem[m].fine && C.via.indexOf(m) < 0; }); }
-  function barEsci() {
-    var B = barD(), C = B.comp; if (!C) return; B.ad = { id: C.id, k: C.k, mid: C.mid, t: Math.max(Date.now(), C.t + 1) }; B.comp = null; B.ex = B.ex || {}; B.ex[C.id] = C.mid; barSalva(); chatSync(); barDipingi();      /* il saluto resta da mandare finché non c'è rete */
-  }
-  function barCambia(o) { var B = barD(), C = B.comp; Object.assign(C, o); C.mt = Math.max(Date.now(), C.mt + 1); barSalva(); CH.cl.forEach(barSegui); barDipingi(); }
-
-  /* --- classifiche --- */
-  function barSettimana(B) {
-    var k = barLunedi(), l = B.l.filter(function (r) { return r.cu != null && barLunedi(r.t) === k; }), o = { k: k }; function voce(f, s) { var x = l.filter(f).sort(s)[0]; return x ? [x.cu, x.g, x.v] : undefined; }
-    o.cu = voce(function (r) { return r.cu >= 65; }, function (a, b) { return b.cu - a.cu; }); o.sf = voce(function (r) { return r.cu <= 35; }, function (a, b) { return a.cu - b.cu; }); o.be = voce(function (r) { return !r.v && r.cu >= 60; }, function (a, b) { return b.cu - a.cu; }); return o;
-  }
-  function barOrdina(l) { return l.sort(function (a, b) { return b.p - a.p || b.v - a.v || a.g - b.g || (a.cl && b.io ? 1 : b.cl && a.io ? -1 : 0) || (a.id < b.id ? -1 : 1); }); }
-  function barTabella(m) {
-    var B = barD(), C = B.comp, l = [], q = B.mesi[m] || [0, 0, 0], ora = m === barMese(); function riga(id, n, x, io) { x = x || [0, 0, 0]; l.push({ id: id, n: n, p: x[0], g: x[1], v: x[2], io: io }); }
-    if (C) { if (C.da <= m) riga(C.mid, P.name || 'Tu', q, true); barGente(C).forEach(function (k) { var y = C.mem[k]; if (y.da <= m) riga(k, y.n, y.me[m]); }); if (!ora) l = l.filter(function (x) { return x.g; }); }
-    else { riga('io', P.name || 'Tu', q, true); ICLIENTI.forEach(function (n) { var x = (B.cm[m] || {})[n]; riga(n, n, x); l[l.length - 1].cl = 1; }); }
-    return barOrdina(l);
-  }
-  function barAlbo(C) {                          /* i mesi chiusi: dopo tre giorni il risultato non cambia più */
-    var m = barPrima(barMese()), i, t, fermo = new Date().getDate() > 3; for (i = 0; i < 12; i++, m = barPrima(m)) { if (C.albo[m]) continue; t = barTabella(m); if (t.length < 2) continue; if (fermo || i) { C.albo[m] = { n: t[0].n, p: t[0].p, u: t[t.length - 1].n, io: t[0].io ? 1 : t[t.length - 1].io ? 2 : 0 }; barSalva(); } }
-    return C.albo;
-  }
-
-  /* --- la pagina --- */
-  var STOFFE = ['#a8321f', '#24507a', '#26583c', '#582a4c', '#8a5a12', '#1b223a'], STEMMI = [0, 1, 2, 3,
-    (CARTA ? '<path d="M-15 -4H15V19H-15Z" fill="#fbe7ab"/><path d="M-21 -2L0 -22L21 -2Z" fill="#d8443a"/><path d="M-4 19V7H5V19Z" fill="#2f7d6a"/>' : '<path d="M-15 -14H11V15Q11 19 7 19H-11Q-15 19 -15 15Z" fill="#efac35"/><path d="M11 -6H17Q22 -6 22 0V5Q22 11 16 11H11" fill="none"/><path d="M-7 -4V11M3 -4V11" fill="none"/><path d="M-18 -13Q-20 -23 -10 -22Q-3 -29 4 -23Q15 -24 14 -13Q8 -8 3 -13Q-3 -8 -8 -12Q-14 -8 -18 -13Z" fill="#fff9ea"/>'),
-    '<path d="M0 -16V-25M0 -20Q9 -29 17 -21Q10 -14 0 -20Z" fill="#4b8a4d"/>' + [[-12, -9], [0, -11], [12, -9], [-6, 1], [6, 1], [0, 12]].map(function (a) { return '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="7.5" fill="#9a4a86"/>'; }).join(''),
-    '<path d="M-20 14L-23 -13L-10 -2L0 -20L10 -2L23 -13L20 14Z" fill="#efac35"/><path d="M-19 7H19" fill="none"/>', '<path d="M0 -22L6 -7L22 -6L9 4L14 20L0 11L-14 20L-9 4L-22 -6L-6 -7Z" fill="#efac35"/>', '<path d="M0 20Q-26 1 -20 -12Q-11 -23 0 -10Q11 -23 20 -12Q26 1 0 20Z" fill="#cf3f2e"/>', '<path d="M5 -24L-15 4H-2L-6 23L15 -6H2Z" fill="#efac35"/>'];
-  function stemma(C, px) {
-    var s = STEMMI[C.s] == null ? 0 : STEMMI[C.s], g = typeof s === 'number' ? ART.icons[s].replace('class="si"', 'x="-20" y="-25" width="40" height="46"') : (CARTA ? '<g stroke="#17283d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 -2)">' : '<g stroke="#1b223a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 -2)">') + s + '</g>';
-    return '<svg class="stemma" width="' + px + '" height="' + px * 1.14 + '" viewBox="-44 -50 88 100" aria-hidden="true"><path d="M-40 -44Q0 -34 40 -44V4Q38 34 0 47Q-38 34 -40 4Z" fill="' + (STOFFE[C.c] || STOFFE[0]) + (CARTA ? '"/><path d="M0 -39Q20 -39 40 -44V4Q38 34 0 47Z" fill="#06122a" opacity=".16"/><ellipse rx="27" ry="28" cy="-1" fill="#06122a" opacity=".18"/><ellipse rx="26" ry="27" cy="-3" fill="#fffdf8"/>' : '" stroke="#1b223a" stroke-width="5" stroke-linejoin="round"/><path d="M-32 -35Q0 -27 32 -35V3Q30 27 0 38Q-30 27 -32 3Z" fill="none" stroke="#f3e6c6" stroke-width="2" stroke-dasharray="6 4"/><ellipse rx="26" ry="27" cy="-3" fill="#f3e6c6"/>') + g + '</svg>';
-  }
-  function barPosto(t) { for (var i = 0; i < t.length; i++) if (t[i].io) return i; return -1; }
-  function barStriscia() {                       /* in casa, sotto l'ultimo gioco */
-    var C = barC(), s, t, k; if (C && C.n) { t = barTabella(barMese()); k = barPosto(t); s = t.length < 2 ? 'Invita gli amici' : t[k].g ? (k ? 'Sei al posto ' + (k + 1) + ' su ' + t.length + ', a ' + barMeno(t[0].p - t[k].p) : 'Sei in testa al campionato') : 'Campionato di ' + barNomeMese(barMese()) + ': giocane una'; } else s = (CARTA ? 'Il paese, il campionato, i vicini' : 'La compagnia, il campionato e i clienti fissi');
-    return '<button type="button" class="barStriscia" data-act="bar">' + (C && C.n ? stemma(C, 40) : '<span class="tondo">' + ic((CARTA ? 'casina' : 'boccale'), 26) + '</span>') + '<span><b>' + (C && C.n ? esc(C.n) : (CARTA ? 'La Compagnia' : 'Il Bar')) + '</b><small>' + s + '</small></span>' + ic('chevron-left', 22) + '</button>';
-  }
-  function barCol(l) { return (l[0] === 'Prof' ? 'col ' : 'con ') + elenca(l.map(function (n, i) { return n === 'Prof' && i ? 'il Prof' : n; })); }
-  function barMeno(x) { return x ? x + (x === 1 ? ' punto' : ' punti') + ' dalla testa' : 'pari con la testa'; }
-  function barRighe(t, C) {
-    var ora = t.some(function (x) { return x.g; }), ult = -1; if (C && t.length > 1) t.forEach(function (x, i) { if (i && x.g) ult = i; });
-    return '<ol class="classifica paper barT">' + t.map(function (x, i) { var chi = '<span class="chi"><b>' + esc(x.io ? x.n + ' (tu)' : x.n) + '</b><small>' + (x.g ? (x.g === 1 ? 'una partita' : x.g + ' partite') + ', ' + (x.v === 1 ? 'una vinta' : x.v ? x.v + ' vinte' : 'nessuna vinta') : x.cl ? 'non ci hai ancora giocato' : 'non ha ancora giocato') + '</small></span>'; if (x.io) chi = chi.replace('non ha ancora giocato', 'non hai ancora giocato');
-      return '<li' + (x.io ? ' class="io"' : '') + '><button type="button" data-act="' + (x.cl ? 'bar-cliente' : 'bar-chi') + '" data-k="' + x.id + '"><i class="pos">' + (ora && !i && x.g ? ic('crown', 20) : ult === i ? ic((CARTA ? 'casina' : 'boccale'), 20) : i + 1) + '</i>' + (x.cl ? ritratto(x.id) : '') + chi + '<strong>' + x.p + '</strong></button></li>'; }).join('') + '</ol>';
-  }
-  function barQuando(t) { var d = Date.now() - t, g = chGiorno(t); return d < 36e5 ? 'poco fa' : g === 'Oggi' ? 'oggi, ' + chOra(t) : g === 'Ieri' ? 'ieri, ' + chOra(t) : g; }
-  function barHtml() {
-    var B = barD(), C = B.comp, m = barMese(), t, d = new Date(), resta = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate(), h; barPesa(B); t = barTabella(m);
-    h = (CARTA ? '<div class="titleGroup"><h1>La Compagnia</h1></div>' : '<div class="titleGroup"><h1>Il Bar</h1></div>');
-    if (C) h += (CARTA ? '<button type="button" class="foglioC" data-act="bar-compagnia">' : '<button type="button" class="insegna" data-act="bar-compagnia">') + stemma(C, 64) + '<span><b>' + (C.n ? esc(C.n) : 'Cerco la compagnia\u2026') + '</b><small>' + (C.n ? (t.length === 1 ? 'Per ora ci sei solo tu' : 'Siete in ' + t.length) : 'Arriva appena uno di loro ha l\u2019app collegata') + '</small></span>' + ic('sliders', 20) + '</button>' + (t.length < 2 && C.n ? '<button type="button" class="btn gold barI" data-act="bar-invita">' + ic('gente') + 'Invita gli amici</button>' : '');
-    else h += '<div class="barVuoto"><p>Metti su la compagnia: ogni partita, a qualsiasi gioco, d\u00e0 punti. A fine mese c\u2019\u00e8 un campione, e l\u2019ultimo paga da bere.</p><button type="button" class="btn gold" data-act="bar-crea">' + ic('gente') + 'Crea la compagnia</button><button type="button" class="btn" data-act="bar-entra">' + ic('key-round') + 'Ho un codice</button></div>';
-    if (CARTA) { h += '<section class="paeseC" aria-label="Il paese" style="--prato:' + pratoCase().replace(/"/g, '&quot;') + '">' + t.filter(function (x) { return !x.cl; }).map(function (x) { return casa(x.n, '<span class="medal" aria-hidden="true">' + esc(String(x.n).charAt(0).toUpperCase()) + '</span>', esc(x.n), x.io ? 'casa tua' : 'della compagnia', 'bar-chi', '', x.id); }).concat(ICLIENTI.map(function (n) { var x = B.tot.cl[n]; return casa(n, ritratto(n), n, CLIENTI[n].motto, 'bar-cliente', x ? x[0] + ' a ' + x[1] : ''); })).join('') + '</section>'; }
-    h += '<section class="barS"><h2>' + (C ? 'Campionato di ' : (CARTA ? 'Tu e i vicini, a ' : 'Tu e i clienti, a ')) + barNomeMese(m) + '</h2>' + barRighe(t, C) + '<p class="fine">' + (C ? (resta ? (resta === 1 ? 'Manca un giorno' : 'Mancano ' + resta + ' giorni') : 'Si chiude stasera') + '. L\u2019ultimo paga da bere.' : 'Con una compagnia qui ci sono i tuoi amici.') + ' <button type="button" class="testoB" data-act="bar-punti">Come si fanno i punti</button></p></section>';
-    if (!CARTA) { h += '<section class="barS"><h2>I clienti fissi</h2><div class="clienti">' + ICLIENTI.map(function (n) { var x = B.tot.cl[n]; return '<button type="button" data-act="bar-cliente" data-k="' + n + '">' + ritratto(n) + '<b>' + n + '</b><small>' + CLIENTI[n].motto + '</small>' + (x ? '<em>' + x[0] + ' a ' + x[1] + '</em>' : '') + '</button>'; }).join('') + '</div></section>'; }
-    h += '<section class="barS"><h2>La bacheca</h2>' + barFigure(B, C) + '<h3>I tuoi trofei <small>' + Object.keys(B.tr).length + ' su ' + Object.keys(TROFEI).length + '</small></h3><div class="trofei">' + Object.keys(TROFEI).map(function (k) { var x = TROFEI[k]; return '<button type="button" data-act="bar-trofeo" data-k="' + k + '"' + (B.tr[k] ? ' class="preso"' : '') + ' aria-label="' + x[0] + (B.tr[k] ? ', preso' : ', da prendere') + '"><i>' + ic(x[2], 26) + '</i><small>' + x[0] + '</small></button>'; }).join('') + '</div></section>';
-    var U = B.l.slice(-6).map(function (r) { return ['', r.t, r.g, r.v, r.u, r.a]; }), al; if (C) barGente(C).forEach(function (k) { C.mem[k].l.forEach(function (y) { U.push([C.mem[k].n].concat(y)); }); }); U.sort(function (a, b) { return b[1] - a[1]; });
-    if (U.length) h += '<section class="barS"><h2>Le ultime</h2><ul class="ultime paper">' + U.slice(0, 7).map(function (y) { var solo = daSoli(y[2]); return '<li><span><b>' + (y[0] ? esc(y[0]) : 'Tu') + '</b> ' + (solo ? (y[0] ? 'ha risolto' : 'hai risolto') : y[3] ? (y[0] ? 'ha vinto' : 'hai vinto') : (y[0] ? 'ha perso' : 'hai perso')) + ' a ' + giocoNome(y[2]) + (y[5].length ? ' ' + barCol(y[5]) : y[4] ? ' online' : '') + '</span><time>' + barQuando(y[1]) + '</time></li>'; }).join('') + '</ul></section>';
-    if (C) { al = barAlbo(C); al = Object.keys(al).sort().reverse(); if (al.length) h += '<section class="barS"><h2>L\u2019albo d\u2019oro</h2><ul class="ultime paper">' + al.slice(0, 12).map(function (x) { var y = C.albo[x]; return '<li><span>' + ic('crown', 17) + ' <b>' + esc(y.n) + '</b>, ' + y.p + ' punti<br><small>' + esc(y.u) + ' ha pagato da bere</small></span><time>' + barNomeMese(x) + ' ' + x.slice(0, 4) + '</time></li>'; }).join('') + '</ul></section>'; }
-    return h;
-  }
-  function barFigure(B, C) {
-    var k = barLunedi(), l = [Object.assign({ n: '', io: 1 }, barSettimana(B))], h = '', T = [['cu', 'Il pi\u00f9 gran culo', 'clover', function (a, b) { return b[0] - a[0]; }], ['sf', 'La sfiga pi\u00f9 nera', 'nuvolaN', function (a, b) { return a[0] - b[0]; }], ['be', 'La figuraccia', 'flag', function (a, b) { return b[0] - a[0]; }]]; if (C) barGente(C).forEach(function (m) { var y = C.mem[m]; if (y.w && y.w.k === k) l.push(Object.assign({ n: y.n }, y.w)); });
-    T.forEach(function (x) { var y = l.filter(function (q) { return q[x[0]]; }).sort(function (a, b) { return x[3](a[x[0]], b[x[0]]); })[0], v = y && y[x[0]]; if (v) h += '<li>' + ic(x[2], 24) + '<span><small>' + x[1] + ' della settimana</small><b>' + (y.io ? 'Tu' : esc(y.n)) + '</b><small>' + (x[0] === 'be' ? 'Culo a ' + v[0] + ' e ' + (y.io ? 'hai' : 'ha') + ' perso lo stesso, a ' : 'Culo a ' + v[0] + ' in una partita a ') + giocoNome(v[1]) + '</small></span></li>'; });
-    var s = [[B.tot.sm, P.name || 'Tu', 1]]; if (C) barGente(C).forEach(function (m) { s.push([C.mem[m].to[2], C.mem[m].n]); }); s.sort(function (a, b) { return b[0] - a[0]; }); if (s[0][0] > 1) h += '<li>' + ic('fiamma', 24) + '<span><small>Il record di vittorie di fila</small><b>' + (s[0][2] ? 'Tu' : esc(s[0][1])) + '</b><small>' + s[0][0] + ' una dopo l\u2019altra</small></span></li>';
-    return h ? '<ul class="figure paper">' + h + '</ul>' : '<p class="fine">Il pi\u00f9 gran culo e la figuraccia della settimana compaiono qui dopo qualche partita.</p>';
-  }
-  function renderBar() {
-    var fresh = S.shown !== 'bar', h = testata(true, '').replace(/<button class="quiet" data-act="(regole|culo)"[\s\S]*?<\/button>/g, '').replace(soundBtn(), chatBtn('*') + soundBtn()) + '<section class="scaffale bar' + (fresh ? ' fresh' : '') + '">' + barHtml() + '</section>', y = $('.scaffale.bar'); y = fresh ? 0 : y ? y.scrollTop : 0;
-    root.innerHTML = shell(false, h); if (CARTA) { paeVista(.34, .3); } $('.scaffale.bar').scrollTop = y; if (fresh) setTimeout(barChiusura, 2500);
-  }
-  function barDipingi() { clearTimeout(BAR.t); BAR.t = setTimeout(function () { if (S.view === 'bar' && !topDialog()) render(); else BAR.sporco = true; if (S.view === 'home' && S.shown === 'home') { var e = $('.barStriscia'); if (e) e.outerHTML = barStriscia(); } var d = $('dialog[open] #barComp'); if (d && barC()) d.innerHTML = barCompHtml(); }, 200); }
-  /* a mese nuovo: chi ha vinto e chi paga */
-  function barChiusura() {
-    var B = barD(), C = B.comp, m = barPrima(barMese()), t; if (!C || C.visto === m || S.view !== 'bar' || topDialog() || !CH.cl.some(function (x) { return x.on; })) return; t = barTabella(m); if (t.length < 2) return; C.visto = m; var a = t[0], z = t[t.length - 1]; if (a.io) barPremia(B, 'campione'); if (z.io) barPremia(B, 'paga'); barSalva();
-    dialog({ title: 'Si chiude ' + barNomeMese(m), cls: 'barDlg', body: '<div class="barFine">' + stemma(C, 96) + '<h3>' + (a.io ? 'Hai vinto tu il campionato!' : esc(a.n) + ' vince il campionato') + '</h3><p>' + a.p + ' punti in ' + (a.g === 1 ? 'una partita' : a.g + ' partite') + '.</p><p>' + ic((CARTA ? 'casina' : 'boccale'), 22) + ' ' + (z.io ? 'Stavolta paghi da bere tu.' : '<b>' + esc(z.n) + '</b> paga da bere.') + '</p></div>', onClose: function () { render(); } }); beep(a.io ? 'win' : 'scopa');
-  }
-
-  /* --- le finestre --- */
-  function barAct(act, b) {
-    var k = b.dataset.k; beep('tick');
-    if (act === 'bar') { if (S.view === 'tvfine' && TV) { if (TV.rete) reteEsci(true); TV = null; } else if (S.view === 'end' && G) { if (G.mode === 'online') { netLeave(); } store('sbz-game', null); G = null; } S.gioco = null; S.view = 'bar'; render(); }
-    else if (act === 'bar-crea') barScegli(); else if (act === 'bar-entra') barEntra(''); else if (act === 'bar-compagnia') barCompagnia(); else if (act === 'bar-invita') barInvita(); else if (act === 'bar-cliente') barCliente(k); else if (act === 'bar-chi') barPersona(k); else if (act === 'bar-punti') barPuntiDlg();
-    else if (act === 'bar-trofeo') { var x = TROFEI[k], q = barD().tr[k]; toast('<b>' + x[0] + '</b>: ' + x[1].charAt(0).toLowerCase() + x[1].slice(1) + (q ? '. Preso ' + chQuando(q) : ''), 3200); }
-  }
-  function barPuntiDlg() {
-    dialog({ title: 'Come si fanno i punti', body: '<div class="tally barP">' + [['Vinci online contro una persona', 5], ['Per ogni altra persona al tavolo', '+1'], ['Batti il computer esperto, o il Prof', 4], ['Batti il computer normale', 3], ['Batti il computer facile, o Pina', 2], ['Un solitario riuscito', 2], ['Giochi e perdi', 1]].map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div><p class="fine">Contro il computer si fanno al massimo ' + BARTETTO + ' punti al giorno: il campionato si vince giocando con gli amici. A pari punti sta davanti chi ha vinto di pi\u00f9. Le partite in due sullo stesso telefono non contano.</p>' });
-  }
-  function barServeNome(f) { return P.name ? '' : '<label>Il tuo nome<input name="n1" autocomplete="off" maxlength="14" placeholder="Come ti vedono gli altri"></label>'; }
-  function barPrendiNome(d) { var i = $('[name=n1]', d); if (i) { P.name = cleanName(i.value, ''); store('sbz-prefs', P); if (!P.name) { i.focus(); toast('Scrivi il tuo nome: \u00e8 quello che vedono gli altri'); return false; } } return true; }
-  function barScegli() {                         /* crea, o cambia nome e stemma */
-    if (!chatPuo()) { toast('Questo telefono non pu\u00f2 cifrare i messaggi: la compagnia qui non funziona'); return; } var C = barC(), o = C ? { n: C.n, s: C.s, c: C.c } : { n: '', s: 4, c: 0 }, d, occ = false;
-    d = dialog({
-      title: C ? 'Nome e stemma' : 'La tua compagnia', body: '<form><div class="barAnt">' + stemma(o, 104) + '</div>' + barServeNome() + '<label>Nome della compagnia<input name="c1" autocomplete="off" maxlength="22" placeholder="Per esempio: Quelli del venerd\u00ec" value="' + esc(o.n) + '"></label><div class="barSc" role="group" aria-label="Simbolo">' + STEMMI.map(function (_, i) { return '<button type="button" data-s="' + i + '" aria-label="Simbolo ' + (i + 1) + '" aria-pressed="' + (i === o.s) + '"></button>'; }).join('') + '</div><div class="barSc col" role="group" aria-label="Colore">' + STOFFE.map(function (q, i) { return '<button type="button" data-c="' + i + '" aria-label="Colore ' + (i + 1) + '" aria-pressed="' + (i === o.c) + '" style="background:' + q + '"></button>'; }).join('') + '</div><button class="btn gold" type="submit">' + (C ? 'Salva' : ic('gente') + 'Crea') + '</button></form>',
-      onClick: function (e) { var s = e.target.closest('[data-s]'), c = e.target.closest('[data-c]'); if (s) o.s = +s.dataset.s; else if (c) o.c = +c.dataset.c; else return; beep('tick'); dis(); }
-    });
-    function dis() { $('.barAnt', d).innerHTML = stemma(o, 104); $$('[data-s]', d).forEach(function (x) { var i = +x.dataset.s; x.setAttribute('aria-pressed', i === o.s); x.innerHTML = stemma({ s: i, c: o.c }, 38); }); $$('[data-c]', d).forEach(function (x) { x.setAttribute('aria-pressed', +x.dataset.c === o.c); }); } dis();
-    $('form', d).addEventListener('submit', function (e) {
-      e.preventDefault(); if (occ || !barPrendiNome(d)) return; o.n = barTesto($('[name=c1]', d).value, 22); if (!o.n) { $('[name=c1]', d).focus(); toast('Dai un nome alla compagnia'); return; } if (C) { d.close2(); barCambia(o); return; }
-      occ = true; barEntraIn(barNuovoCodice(), o).then(function () { d.close2(); beep('scopa'); render(); barInvita(); }, function () { occ = false; toast('Non ci sono riuscito: riprova'); });
-    });
-  }
-  function barEntra(code) {
-    if (!chatPuo()) { toast('Questo telefono non pu\u00f2 cifrare i messaggi: la compagnia qui non funziona'); return; } var C = barC(), occ = false; code = barCodice(code); if (C && C.code === code) { toast('Fai gi\u00e0 parte di questa compagnia'); return; }
-    var d = dialog({ title: 'Entra nella compagnia', body: '<form>' + (C ? '<p>Adesso stai con <b>' + esc(C.n) + '</b>: entrando in un\u2019altra compagnia esci da questa. I tuoi punti restano.</p>' : '') + barServeNome() + '<label>Codice della compagnia<input name="code" class="codeIn barCod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="10 caratteri" value="' + (code ? barBello(code) : '') + '"></label><button class="btn gold" type="submit">' + ic('log-in') + 'Entra</button></form>' });
-    $('form', d).addEventListener('submit', function (e) {
-      e.preventDefault(); if (occ || !barPrendiNome(d)) return; var k = barCodice($('[name=code]', d).value); if (!k) { toast('Il codice ha 10 caratteri: controlla di averlo scritto giusto'); return; } occ = true; if (C) barEsci();
-      barEntraIn(k).then(function () { chatChiudi(); d.close2(); if (inCasa()) { S.gioco = null; S.view = 'bar'; render(); } else toast((CARTA ? 'Sei nella compagnia: la trovi ne La Compagnia' : 'Sei nella compagnia: la trovi al Bar')); }, function () { occ = false; toast('Non ci sono riuscito: riprova'); });
-    });
-  }
-  function barTestoInvito(C) { return 'Entra nella compagnia ' + C.n + '! Apri ' + nomeQui() + (CARTA ? ', tocca \u201cLa Compagnia\u201d, poi \u201cHo un codice\u201d e scrivi ' : ', tocca \u201cIl Bar\u201d, poi \u201cHo un codice\u201d e scrivi ') + barBello(C.code); }
-  function barAmici(C) { var am = amici(), g = barGente(C).map(function (m) { return C.mem[m].n; }); return Object.keys(am).filter(function (p) { return chC(p).k && g.indexOf(cleanName(am[p].n, '')) < 0; }).slice(0, 8); }
-  function barInvita() {
-    var C = barC(); if (!C) return; var l = barAmici(C), am = amici();
-    dialog({
-      title: 'Invita gli amici', body: '<div class="codice"><span>Codice della compagnia</span><strong class="barCodG">' + barBello(C.code) + '</strong></div><button type="button" class="btn gold" data-a="manda">' + tastoInvito() + '</button>' + (l.length ? '<h3>Scrivi a chi ha gi\u00e0 giocato con te</h3><div class="lbList">' + l.map(function (p) { return '<div class="lbRow"><span class="medal" aria-hidden="true">' + esc(cleanName(am[p].n, 'G').charAt(0).toUpperCase()) + '</span><span><b>' + esc(cleanName(am[p].n, 'Giocatore')) + '</b></span><button type="button" class="btn mini" data-amico="' + p + '">Invita</button></div>'; }).join('') + '</div>' : '') + '<p class="fine">Chi ha il codice entra e vede la classifica: dallo solo agli amici. Serve l\u2019app aggiornata.</p>',
-      onClick: function (e) { var a = e.target.closest('[data-amico]'); if (e.target.closest('[data-a="manda"]')) manda(barTestoInvito(C)); else if (a && !a.disabled) { if (chManda(a.dataset.amico, barTestoInvito(C))) { a.disabled = true; a.textContent = 'Mandato'; beep('slide'); } } }, onClose: function () { if (S.view === 'bar') render(); }
-    });
-  }
-  function barInvitoHtml(m) { var x = !m.d && !m.s && /([A-Z2-9]{5})-([A-Z2-9]{5})\b/.exec(m.t || ''), k = x && barCodice(x[1] + x[2]), C = k && barC(); return k && !(C && C.code === k) ? '<button type="button" class="btn mini gold" data-entra="' + k + '">Entra</button>' : ''; }
-  function barCompHtml() {
-    var C = barC(); return '<div class="barAnt">' + stemma(C, 92) + '<h3>' + esc(C.n || 'La compagnia') + '</h3></div><div class="lbList"><div class="lbRow"><i class="dot free"></i><span><b>' + esc(P.name || 'Tu') + ' (tu)</b></span></div>' + barGente(C).map(function (m) { return '<div class="lbRow"><i class="dot free"></i><span><b>' + esc(C.mem[m].n) + '</b><small>visto ' + chQuando(C.mem[m].t) + '</small></span><button type="button" class="mini2" data-togli="' + m + '">Togli</button></div>'; }).join('') + '</div>';
-  }
-  function barCompagnia() {
-    if (!barC()) return; dialog({
-      title: 'La compagnia', body: '<div id="barComp" class="players">' + barCompHtml() + '</div><button type="button" class="btn gold" data-a="invita">' + ic('gente') + 'Invita gli amici</button><div class="list"><button type="button" data-a="nome">' + ic('sliders') + 'Cambia nome e stemma</button><button type="button" data-a="esci">' + ic('flag') + 'Esci dalla compagnia</button></div>',
-      onClick: function (e, d, close) {
-        var a = e.target.closest('[data-a]'), t = e.target.closest('[data-togli]'), C = barC(); if (!C) { close(); return; }
-        if (t) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Sicuro?'; return; } barCambia({ via: C.via.concat([t.dataset.togli]) }); $('#barComp', d).innerHTML = barCompHtml(); return; } if (!a) return;
-        if (a.dataset.a === 'invita') { close(); barInvita(); } else if (a.dataset.a === 'nome') { close(); if (C.n) barScegli(); else toast('Aspetto che si colleghi uno della compagnia'); } else if (a.dataset.sure) { close(); barEsci(); render(); } else { a.dataset.sure = 1; a.innerHTML = ic('flag') + 'Conferma: esci (i tuoi punti restano)'; a.classList.add('red'); }
-      }, onClose: function () { if (S.view === 'bar') render(); }
-    });
-  }
-  function barPersona(k) {
-    var B = barD(), C = B.comp, io = !C || k === C.mid, y = io ? { n: P.name || 'Tu', to: [B.tot.g, B.tot.v, B.tot.sm], tr: Object.keys(B.tr) } : C.mem[k]; if (!y) return;
-    dialog({ title: esc(y.n), body: '<div class="barNum"><div><strong>' + y.to[0] + '</strong><span>partite</span></div><div><strong>' + y.to[1] + '</strong><span>vinte</span></div><div><strong>' + y.to[2] + '</strong><span>di fila</span></div></div><h3>Trofei</h3>' + (y.tr.length ? '<div class="trofei">' + y.tr.map(function (q) { return '<div class="preso"><i>' + ic(TROFEI[q][2], 26) + '</i><small>' + TROFEI[q][0] + '</small></div>'; }).join('') + '</div>' : '<p class="fine">Ancora nessuno.</p>') });
-  }
-  function barCliente(n) {
-    var c = CLIENTI[n], x = barD().tot.cl[n], g = P.ultimo && SCAFFALE[P.ultimo] && !daSoli(P.ultimo) ? P.ultimo : 'briscola', d, pochi; if (!c) return;
-    pochi = [g].concat(barD().l.map(function (r) { return r.g; }).reverse(), ['briscola', 'scopa', 'sbarazzino', 'tressette', 'scala40', 'burraco']).map(padre).filter(function (k, i, l) { return !daSoli(k) && l.indexOf(k) === i; }).slice(0, 5);
-    function giochi(l, piu) { return l.map(function (k) { return '<button type="button" data-g="' + k + '" aria-pressed="' + (k === padre(g)) + '">' + giocoNome(k) + '</button>'; }).join('') + (piu ? '<button type="button" class="testoB" data-a="tutti">Tutti i giochi</button>' : ''); }
-    function quanti() { return giocoPosti(g).length < 2 ? '' : '<div class="inQuanti piccoli"><b>In</b>' + tastiQuanti(g, quantiDi(g)) + '</div>'; }
-    function nota() { return salvata(g) ? 'Hai una partita a met\u00e0 a ' + giocoNome(g) + ': cominciando questa si chiude.' : g !== 'sbarazzino' && scelte(g).n > 2 ? (CARTA ? 'Gli altri posti li prendono gli altri vicini.' : 'Gli altri posti li prendono gli altri clienti.') : ''; }
-    d = dialog({
-      title: n, body: '<div class="rivalIntro">' + ritratto(n) + '<p>' + c.chi + '</p></div><p class="fine">' + (x ? 'Finora ne hai vinte <b>' + x[0] + '</b> e perse <b>' + x[1] + '</b>.' : 'Non ci hai ancora giocato.') + ' Livello ' + LEVELS[c.lv].toLowerCase() + '.</p><div class="scegliG" role="group" aria-label="A cosa giocate">' + giochi(pochi, true) + '</div><div id="clQ">' + quanti() + '</div><p class="fine" id="clN">' + nota() + '</p><button type="button" class="btn gold" data-a="via">Gioca ' + barCol([n]) + '</button>',
-      onClick: function (e, _, close) {
-        var a = e.target.closest('[data-g]'), q = e.target.closest('[data-q]'); if (a) { g = a.dataset.g; $$('.scegliG [data-g]', d).forEach(function (b) { b.setAttribute('aria-pressed', b === a); }); } else if (q) g = inTanti(g, +q.dataset.q); else if (e.target.closest('[data-a="tutti"]')) $('.scegliG', d).innerHTML = perCategoria(g); else if (e.target.closest('[data-a="via"]')) { close(); barGioca(n, g); return; } else return;
-        beep('tick'); $('#clQ', d).innerHTML = quanti(); $('#clN', d).textContent = nota();
-      }
-    });
-  }
-  function barGioca(n, g) {
-    if (N) netStop(); G = null; P.ultimo = g; store('sbz-prefs', P); S.noClick = performance.now() + 250; if (g === 'sbarazzino') { barSbarazzino(n, 1); return; }
-    var o = scelte(g), altri = CT.mescola(ICLIENTI.filter(function (x) { return x !== n; }), Math.random); tieni(g, o); o.clienti = [n].concat(altri).slice(0, o.n - 1); S.gioco = g; tvNuova(g, o);
-  }
-  function barSbarazzino(n, primo) { G = SB.newGame({ mode: 'ai', names: [P.name || 'Giocatore 1', n], level: CLIENTI[n].lv, target: P.target, aceOnAce: P.aceOnAce, firstDealer: primo }); G.cliente = 1; G.mon = monNuovo(monPosta()); save(); S.sel = null; S.viewer = 0; S.gioco = 'sbarazzino'; S.view = 'game'; render(); dealAnim(); if (G.turn === 1) aiSoon(600); }
-  function barStart() {
-    if (!CARTA) { barFacce().then(function () { if (S.view === 'bar') render(); }); }
-    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-entra]'); if (!b) return; e.preventDefault(); e.stopPropagation(); barEntra(b.dataset.entra); }, true);
-    document.addEventListener('close', function () { if (BAR.sporco && S.view === 'bar') { BAR.sporco = false; barDipingi(); } }, true);
+  function quando(t) { var d = Date.now() - t, g = chGiorno(t); return d < 36e5 ? 'poco fa' : g === 'Oggi' ? 'oggi, ' + chOra(t) : g === 'Ieri' ? 'ieri, ' + chOra(t) : g; }
+  /* le partite cominciate con un cliente fisso si finiscono contro Dante e gli altri */
+  function viaClienti() {
+    var g = load('sbz-game', null); if (g && g.cliente && g.names) { g.names[1] = 'Dante'; delete g.cliente; store('sbz-game', g); }
+    Object.keys(CT.giochi).forEach(function (id) { var t = load('cit-' + id, null); if (!t || !t.clienti || !t.nomi) return; t.nomi = [t.nomi[0]].concat(NOMI_AI[t.nomi.length - 1]); delete t.clienti; store('cit-' + id, t); });
   }
 
 
@@ -11098,7 +10670,7 @@ return schemi;
       return '<div class="monTot">' + ic('monete', 34) + '<strong>' + monNum(B.m) + '</strong><span>' + (B.m === 1 ? 'moneta' : 'monete') + '</span></div>' +
         (si ? '<button class="btn gold" data-a="ricarica">' + ic('circle-plus') + 'Ricarica gratis</button>' : '') +
         '<p class="fine">' + (si ? 'Torni a ' + MONPIENE + ' monete. Si pu\u00f2 fare una volta al giorno.' : B.r === monOggi() && monPoche() ? 'La ricarica di oggi l\u2019hai gi\u00e0 usata: domani ce n\u2019\u00e8 un\u2019altra. Intanto puoi giocare senza posta, e ogni solitario riuscito d\u00e0 ' + MONSOLO + ' monete.' : 'Se resti con meno di ' + MONPOCHE + ' monete, una volta al giorno le riporti gratis a ' + MONPIENE + '.') + '</p>' +
-        (B.l.length ? '<h3>Ultimi movimenti</h3><ul class="monLista">' + B.l.slice(0, 8).map(function (x) { return '<li><span>' + (x.g && SCAFFALE[x.g] ? giocoNome(x.g) : 'Ricarica') + '<small>' + barQuando(x.t) + '</small></span><b class="' + (x.d < 0 ? 'giu' : 'su') + '">' + (x.d < 0 ? '\u2212' : '+') + monNum(Math.abs(x.d)) + '</b></li>'; }).join('') + '</ul>' : '') +
+        (B.l.length ? '<h3>Ultimi movimenti</h3><ul class="monLista">' + B.l.slice(0, 8).map(function (x) { return '<li><span>' + (x.g && SCAFFALE[x.g] ? giocoNome(x.g) : 'Ricarica') + '<small>' + quando(x.t) + '</small></span><b class="' + (x.d < 0 ? 'giu' : 'su') + '">' + (x.d < 0 ? '\u2212' : '+') + monNum(Math.abs(x.d)) + '</b></li>'; }).join('') + '</ul>' : '') +
         '<h3>Come funzionano</h3><p>Prima di giocare scegli la <b>posta</b>. Chi vince prende quella di tutti; a coppie, vincendo la raddoppi. Nei giochi coi gettoni alla fine riprendi la posta in proporzione ai gettoni che ti restano. Se abbandoni la perdi.</p><p>Le monete sono finte: non si comprano, non diventano soldi o premi e non si possono regalare. Si spengono dalle Impostazioni.</p>';
     }
     dialog({ title: 'Le tue monete', body: corpo(), onClose: function () { if (S.view === 'home' || S.view === 'scheda') render(); }, onClick: function (e, d) { if (e.target.closest('[data-a="ricarica"]')) { monRicarica(); $('.body', d).innerHTML = corpo(); } } });
@@ -11112,8 +10684,7 @@ return schemi;
     if (a) {
       var act = a.dataset.act;
       if (act.indexOf('tv-') === 0 && act !== 'tv-via') { tvAct(act, a); return; }
-      if (act === 'bar' || act.indexOf('bar-') === 0) barAct(act, a);
-      else if (act === 'sound') setSound(!P.sound);
+      if (act === 'sound') setSound(!P.sound);
       else if (act === 'casa') { if (TV && S.view === 'tvfine') { tvAct('tv-esci'); return; } S.gioco = null; S.view = 'home'; beep('card'); render(); updEvent(); }
       else if (act === 'filtra') { beep('tick'); filtraGiochi(+a.dataset.n); }
       else if (act === 'gioco') apriGioco(a.dataset.g);
@@ -11147,7 +10718,6 @@ return schemi;
       else if (act === 'menu') menuDialog();
       else if (act === 'reveal') { S.viewer = G.turn; S.view = 'game'; S.sel = null; render(); if (G.phase === 'handEnd') showTally(); else if (G.last == null) dealAnim(); else revealAnim(); }
       else if (act === 'rematch' && G.mode === 'online') netReady();
-      else if (act === 'rematch' && G.cliente) barSbarazzino(names()[1], G.wins == null ? 1 : G.wins);
       else if (act === 'rematch') { var o = G; G = SB.newGame({ mode: o.mode, names: o.names, level: o.level, target: o.target, aceOnAce: o.aceOnAce, firstDealer: o.wins == null ? 1 : o.wins }); if (G.mode === 'ai') G.mon = monNuovo(monPosta()); save(); S.viewer = 0; S.sel = null; if (G.mode === 'local') S.view = 'cover'; else S.view = 'game'; render(); if (G.mode === 'ai') { dealAnim(); if (G.turn === 1) aiSoon(600); } }
       else if (act === 'play') tryPlay();
       else if (act === 'accusa') doAccusa();
@@ -11241,17 +10811,17 @@ return schemi;
     window.addEventListener('androidback', function () {
       var d = topDialog();
       if (d) { if (!d._locked) d.close2(); return; }
-      if (S.view === 'tavolo') { tvEsci(false); return; } if (S.view === 'saletta') { rtVia(); return; } if (S.view === 'tvfine') { tvAct('tv-esci'); return; } if (S.view === 'scheda' || S.view === 'bar') { S.gioco = null; S.view = 'home'; render(); return; }
+      if (S.view === 'tavolo') { tvEsci(false); return; } if (S.view === 'saletta') { rtVia(); return; } if (S.view === 'tvfine') { tvAct('tv-esci'); return; } if (S.view === 'scheda') { S.gioco = null; S.view = 'home'; render(); return; }
       if (S.view !== 'home') goHome();
     });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && N && N.cli) N.cli.check(); if (!document.hidden && RT && RT.cli) RT.cli.check(); lobbySync(); chatSync(); });
     window.addEventListener('pagehide', function () { lobbyClose(); });
-    var sg = load('sbz-game', null);
+    viaClienti(); var sg = load('sbz-game', null);
     if (!sg || sg.mode !== 'online') store('sbz-net', null);
     var ready = loadArt(), de = document.documentElement;
     if (CARTA) { de.classList.add('carta'); disegnaPersone(); de.style.setProperty('--dante', 'url("' + IMG.dante + '")'); } else { ['panno', 'legno', 'bordo', 'dante', 'scopa'].forEach(function (k) { if (IMG[k]) de.style.setProperty('--' + k, 'url("' + IMG[k] + '")'); }); }
-    ready.then(function () { chatStart(); voceStart(); vmStart(); barStart(); render(); updStart(); if (!CARTA) { setTimeout(tingiPanni, LEGG ? 1500 : 60); } });
+    ready.then(function () { chatStart(); voceStart(); vmStart(); render(); updStart(); if (!CARTA) { setTimeout(tingiPanni, LEGG ? 1500 : 60); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.__sbz = { state: function () { return G; }, ui: S, render: render, net: function () { return N; }, lobby: function () { return LB; }, scene: ST, work: WK, tv: function () { return TV; }, rt: function () { return RT; }, nuova: tvNuova, consiglio: tvConsiglio, mossa: tvMossa, chat: function () { return CH; }, bar: function () { return { d: barD(), salva: barSalva, tabella: barTabella, carattere: iaCarattere }; } }; window.SB = SB; window.CT = CT;
+  window.__sbz = { state: function () { return G; }, ui: S, render: render, net: function () { return N; }, lobby: function () { return LB; }, scene: ST, work: WK, tv: function () { return TV; }, rt: function () { return RT; }, nuova: tvNuova, consiglio: tvConsiglio, mossa: tvMossa, chat: function () { return CH; } }; window.SB = SB; window.CT = CT;
 })();

@@ -4,7 +4,7 @@ Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
 
 ## A che punto siamo
 - [x] Tappa 2: tavolo di Sbarazzino. Ok di Mattia il 26/12/2026 ("Niente malee").
-- [x] Tappa 3: pezzi comuni, home, scheda, La Compagnia, tutte le famiglie, fine partita comune.
+- [x] Tappa 3: pezzi comuni, home, scheda, tutte le famiglie, fine partita comune.
 - [x] Tappa 4: i 41 giochi guardati a 350x640, 390x844, 844x390 e 820x1180 e corretti.
 - [x] Le due grafiche si scelgono dalle Impostazioni nella home. Si parte dalla classica. Mattia ha detto "Pubblica" il 26/12/2026.
 - [x] Unita la guida "Impara a giocare" (3.6.0 di main) e vestita: stili `.gu*` in fondo a `app.css`.
@@ -19,7 +19,7 @@ Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
 - `app.js`, sezione "il paese di carta": luce (`LUCE`), tempi (`TM`), paesaggio (`paeCrea`, `paeOra`), risposta al seme (`reagisci`, `schegge`, `posata`), scopa (`spazza`), tocco che salta (`salta`), mossa migliore (`bellaSegna`, `bellaTv`), personaggi (`disegnaPersone`).
 - `PAESI`: i sette paesaggi, uno per famiglia (campagna, colline d'autunno, bosco, grano, costa, borgo, lavanda e montagne). `SEGNI`: la costruzione sull'orizzonte. `paeseDi(id)` sceglie; una famiglia nuova vuole una riga in `PAESI`.
 - Altri giochi: `tvPae` misura il paesaggio sul loro tavolo, `tvPassato` dice quanta mano è passata, `TVR` li rende più svelti dei tempi scritti accanto a ogni mossa, `finePagina` è la fine partita di tutti.
-- La Compagnia: `casa`, `CASE`, `pratoCase`. Nel codice e nei dati resta "bar": non rinominarlo, sono chiavi salvate e canali in rete.
+- Il Bar (La Compagnia) non c'è più: tolto dopo la 4.4.0 su richiesta di Mattia. I suoi dati restano sul telefono in `cit-bar`: non cancellarli e non riusare quella chiave.
 - `app.css`, in fondo, "grafica nuova": vale con la classe `carta` su `:root`, messa all'avvio se `CARTA`.
 - Di traverso l'ultima mossa (`#tvUltima`) sta a destra, sopra il cartellino del turno, così le carte in tavola hanno tutta l'altezza.
 
