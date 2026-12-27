@@ -39,7 +39,7 @@ Se segnali una persona si apre un'e-mail già scritta, con il suo nome, il suo c
 
 - Chi è al tavolo con te vede il tuo nome e le tue giocate.
 - Chi ha già giocato con te può vedere quando hai l'app aperta, invitarti e scriverti. Lo spegni da Online > Fatti trovare, oppure blocchi la persona dalla chat.
-- Le altre persone non ti vedono.
+- Le altre persone non ti vedono nell'app. Nome e mosse però non sono cifrati sul server come i messaggi: anche per questo consigliamo un soprannome.
 
 ## Minori
 
