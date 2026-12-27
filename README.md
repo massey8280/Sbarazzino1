@@ -91,6 +91,13 @@ Backgammon e Tutti a casa sono della famiglia `dadi`. I tavolieri li disegna `TA
 Ogni gioco ha la sua guida: una lezione a passi, con le carte disegnate e qualche prova da fare toccando la carta giusta. Si apre dalla pagina del gioco e dal menu del tavolo, anche a partita iniziata, e alla fine fa cominciare una partita.
 Le lezioni stanno in `GUIDA`, in `sorgenti/gioco/app.js`: un gioco nuovo deve averne una. Se non si gioca con le carte vuole anche la sua icona, in `ICONE`.
 
+## I menù
+
+Nella schermata iniziale la fila delle categorie resta in alto mentre si scorre (`cateHtml`, `cateVai`, `cateOra`) e la lente apre l'elenco alfabetico di tutti i giochi (`cercaDialog`; gli altri nomi con cui si trovano stanno in `ALTRINOMI`).
+**I tuoi giochi** mette insieme i preferiti, scelti con la stella nella pagina del gioco (`preferiti` in `sbz-prefs`), le partite lasciate a metà e i giochi più fatti.
+Con una partita a metà la pagina del gioco mostra solo Riprendi e Nuova partita: le scelte per la nuova si aprono toccandola (`S.nuova`).
+Il menù durante la partita è uno solo per tutti i giochi (`menuTavolo`), e anche la finestra per giocare online (`onlineApri`).
+
 ## Installare l'app
 
 Apri questo link dal telefono, scarica il file e installalo (Android chiede di consentire l'installazione dal browser):
