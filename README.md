@@ -5,7 +5,7 @@ App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tres
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **4.9.0**.
+Versione attuale: **5.0.0**.
 
 Le grafiche sono due, **Classica** (quella di partenza) e **Carta intagliata**: si scelgono dalle Impostazioni, nella schermata iniziale. Come è fatta la seconda sta in `NOTE-GRAFICA.md`.
 
@@ -101,6 +101,14 @@ Nella schermata iniziale la fila delle categorie resta in alto mentre si scorre 
 Con una partita a metà la pagina del gioco mostra solo Riprendi e Nuova partita: le scelte per la nuova si aprono toccandola (`S.nuova`).
 Il menù durante la partita è uno solo per tutti i giochi (`menuTavolo`), e anche la finestra per giocare online (`onlineApri`).
 
+## La TV come tavolo
+
+Per Briscola e Palazzinaro Euro, giocando online. Sulla TV si apre `index.html` dal browser (con GitHub Pages acceso:
+`massey8280.github.io/Sbarazzino1`) e compare un codice; chi crea il tavolo tocca **Usa la TV** e lo scrive. Da lì la TV mostra
+il tavolo o il tabellone, e ogni telefono solo la propria mano e i propri comandi. I dadi si tirano scuotendo il telefono o col tasto.
+La TV riceve la partita con tutte le mani coperte, e scarica la versione pubblicata in `aggiornamenti/`.
+Per provare i sorgenti: `index.html?prova`.
+
 ## Installare l'app
 
 Apri questo link dal telefono, scarica il file e installalo (Android chiede di consentire l'installazione dal browser):
@@ -120,6 +128,7 @@ Nell'app: schermata iniziale, in basso, **Versione** → Aggiornamenti.
 ## Cosa c'è qui
 
 - `Sbarazzino.apk` — l'app da installare
+- `index.html` — la pagina da aprire sulla TV (`.nojekyll` serve a GitHub Pages)
 - `aggiornamenti/versione.json` — numero dell'ultima versione pubblicata
 - `aggiornamenti/sbarazzino-<numero>.json` — il gioco di quella versione, firmato
 - `sorgenti/gioco` — il gioco (codice e stile); `sorgenti/avvio` — avvio e aggiornamenti via rete; `sorgenti/guscio` — la parte Android, in formato apktool
