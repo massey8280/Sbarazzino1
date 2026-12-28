@@ -103,10 +103,12 @@ Il menù durante la partita è uno solo per tutti i giochi (`menuTavolo`), e anc
 
 ## La TV come tavolo
 
-Per Briscola e Palazzinaro Euro, giocando online. Sulla TV si apre `index.html` dal browser (con GitHub Pages acceso:
+Per tutti i giochi che si fanno online (non i solitari). Sulla TV si apre `index.html` dal browser (con GitHub Pages acceso:
 `massey8280.github.io/Sbarazzino1`) e compare un codice; chi crea il tavolo tocca **Usa la TV** e lo scrive. Da lì la TV mostra
-il tavolo o il tabellone, e ogni telefono solo la propria mano e i propri comandi. I dadi si tirano scuotendo il telefono o col tasto.
+il tavolo o il tabellone. Nei giochi di presa, della scopa e nel Palazzinaro Euro sul telefono restano solo la mano e i comandi; negli altri
+il telefono tiene anche il suo tavolo di sempre (`SCHERMI` in app.js: 1 o 2). I dadi si tirano scuotendo il telefono o col tasto.
 La TV riceve la partita con tutte le mani coperte, e scarica la versione pubblicata in `aggiornamenti/`.
+Sbarazzino in due con la TV usa il motore dei tavoli nuovi (`sbarazzini`), con le stesse regole.
 Per provare i sorgenti: `index.html?prova`.
 
 ## Installare l'app
