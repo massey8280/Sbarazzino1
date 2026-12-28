@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tavolo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/legno</item>
+        <item name="android:colorBackground">@color/legno</item>
+        <item name="android:colorPrimary">@color/panno</item>
+        <item name="android:colorPrimaryDark">@color/legno</item>
+        <item name="android:colorAccent">#F0B84A</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenBackground">@color/legno</item>
+    </style>
+</resources>
