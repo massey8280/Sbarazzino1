@@ -20,7 +20,7 @@ SOLITARI
 Klondike, Piramide, Spider e FreeCell.
 
 GIOCHI DA TAVOLO
-Dama italiana, scacchi, mulino, backgammon, gioco dell'oca, Tutti a casa e Palazzinaro, dove si comprano terreni, si costruisce e si riscuotono gli affitti. In più, dodici minigiochi da fare col dito.
+Dama italiana, scacchi, mulino, backgammon, gioco dell'oca, Tutti a casa e Palazzinaro, dove si comprano terreni, si costruisce e si riscuotono gli affitti. C'è anche Terre di Ventura, un'avventura con il drago. In più, dodici minigiochi da fare col dito.
 
 CONTRO IL COMPUTER
 Tre livelli: facile, normale, esperto. Se non sai cosa giocare, il consiglio dell'esperto ti dice la mossa e perché. Funziona anche senza Internet e la partita resta salvata.

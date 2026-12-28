@@ -15,7 +15,7 @@ const PAROLE = [
 let js = L('sorgenti/gioco/app.js');
 for (const [a, b] of PAROLE) { if (!js.includes(a)) throw new Error('frase non trovata: ' + a); js = js.split(a).join(b); }
 
-const CIT = { v: +e.V, nome: e.NOME, nomi: e.NOMI || 'romagna', posta: e.POSTA || '', privacy: e.PRIVACY || '', regole: e.REGOLE || '' };
+const CIT = { v: +e.V, nome: e.NOME, nomi: e.NOMI || 'capitali', posta: e.POSTA || '', privacy: e.PRIVACY || '', regole: e.REGOLE || '' };
 if (!e.TUTTO) { CIT.senza = ['poker', 'texas', 'blackjack', 'settemezzo', 'bestia', 'fronte']; CIT.monete = false; }      /* senza azzardo; con TUTTO=1 restano tutti, ma il bollino è da 18 */
 const server = (e.SERVER || '').split(',').filter(Boolean);
 if (!server.length || server.some(s => !/^wss:\/\/[a-z0-9.-]+(:\d+)?(\/\S*)?$/.test(s))) throw new Error('SERVER: uno o più indirizzi wss://, separati da virgole');

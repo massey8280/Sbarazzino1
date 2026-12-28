@@ -2,7 +2,7 @@
 # Costruisce il pacchetto per il Play Store (.aab), app it.carteintavola.app: è un'app a parte, che non tocca Sbarazzino.apk né aggiornamenti/.
 # uso: SERVER=wss://... POSTA=... PRIVACY=https://... REGOLE=https://... strumenti/negozio.sh <cartella chiavi> <codice> <nome> <cartella di uscita>
 # Nella cartella chiavi (sempre FUORI dal repository): caricamento.p12 (alias caricamento) e password-caricamento.txt
-# NOMI=romagna|citta|vie: i nomi delle caselle di Palazzinaro. TUTTO=1: anche i giochi d'azzardo e le monete (bollino 18).
+# NOMI=capitali|romagna|citta|vie: i nomi delle caselle di Palazzinaro. TUTTO=1: anche i giochi d'azzardo e le monete (bollino 18).
 # Servono java, node e: AAPT2 e RISORSE (prebuilt/linux/aapt2 e prebuilt/android-framework.jar, dentro apktool 2.12.1), BUNDLETOOL (bundletool-all, da GitHub),
 # ANDROID (android-all 16 di Robolectric, da Maven Central)
 set -euo pipefail

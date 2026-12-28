@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Il tavolo sulla TV</title>
+<link rel="icon" href="sorgenti/guscio/assets/favicon.svg">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a12;color:#f3e6c6;font:22px/1.4 sans-serif}
+iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#2a1a12}
+#dico{position:absolute;left:0;right:0;top:44%;text-align:center;padding:0 8%}
+</style></head><body><p id="dico">Preparo il tavolo&hellip;</p>
+<script>
+/* La TV come tavolo. Scarica l'ultima versione pubblicata del gioco, la stessa dei telefoni, e la fa partire in modo "TV"
+   (funzione schApri in sorgenti/gioco/app.js). Il gioco sta in un riquadro alto sempre 720 punti e ingrandito quanto serve,
+   così le scritte si leggono dal divano su ogni TV. Per provare i sorgenti prima di pubblicarli: ?prova */
+(function () {
+  var dico = document.getElementById('dico'), f = null, prova = /[?&]prova\b/.test(location.search), qui = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');
+  function chiedi(u, si) {
+    var x = new XMLHttpRequest(); x.open('GET', u); x.onload = function () { if (x.status !== 200) { no(); return; } si(x.responseText); }; x.onerror = no; x.send();
+  }
+  function no() { dico.textContent = 'Non riesco a scaricare il gioco. Controlla che la TV sia su Internet: riprovo da solo.'; setTimeout(function () { location.reload(); }, 15000); }
+  /* i browser delle TV più vecchie non conoscono "inset" */
+  function vecchi(css) {
+    if (window.CSS && CSS.supports && CSS.supports('inset', '0')) return css;
+    return css.replace(/([;{])inset:([^;}]+)/g, function (_, a, v) {
+      var i = /!important/.test(v) ? '!important' : '', p = [''], q = 0, t, d, b;
+      v.replace('!important', '').trim().split('').forEach(function (c) { if (c === '(') q++; if (c === ')') q--; if (c === ' ' && !q) p.push(''); else p[p.length - 1] += c; });      /* gli spazi dentro calc() non separano */
+      t = p[0]; d = p[1] || t; b = p[2] || t;
+      return a + 'top:' + t + i + ';right:' + d + i + ';bottom:' + b + i + ';left:' + (p[3] || d) + i;
+    });
+  }
+  function misura() { if (!f) return; var h = 720, k = innerHeight / h, w = Math.max(960, Math.round(innerWidth / k)); k = Math.min(k, innerWidth / w); f.style.width = w + 'px'; f.style.height = Math.round(innerHeight / k) + 'px'; f.style.transform = 'scale(' + k + ')'; }
+  function parti(js, css, v) {
+    var d, s; f = document.createElement('iframe'); f.allow = 'fullscreen; autoplay; screen-wake-lock'; document.body.appendChild(f); misura(); d = f.contentDocument; d.open(); d.write('<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Il tavolo</title></head><body><div id="root"></div></body></html>'); d.close();
+    s = d.createElement('style'); s.textContent = vecchi(css.replace(/\/fonts\//g, qui + 'sorgenti/guscio/assets/fonts/')); d.head.appendChild(s);
+    f.contentWindow.__SBZ_TV = { v: v || 'prova', pieno: function () { var e = document.documentElement, p = e.requestFullscreen || e.webkitRequestFullscreen; if (p) try { p = p.call(e); if (p && p.catch) p.catch(function () { }); } catch (x) { } } };
+    if (window.__SBZ_BROKERS) f.contentWindow.__SBZ_BROKERS = window.__SBZ_BROKERS;
+    s = d.createElement('script'); s.text = js; d.body.appendChild(s); dico.parentNode.removeChild(dico); f.contentWindow.focus();
+  }
+  window.addEventListener('resize', misura); window.addEventListener('focus', function () { if (f) f.contentWindow.focus(); });
+  if (prova) chiedi('sorgenti/gioco/app.css', function (css) { chiedi('sorgenti/gioco/app.js', function (js) { parti(js, css); }); });
+  else chiedi('aggiornamenti/versione.json?t=' + Math.floor(Date.now() / 60000), function (t) { chiedi('aggiornamenti/' + JSON.parse(t).file, function (b) { b = JSON.parse(b); parti(b.js, b.css, b.v); }); });
+})();
+</script></body></html>

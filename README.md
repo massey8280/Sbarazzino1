@@ -1,11 +1,11 @@
 # Sbarazzino, ora con tutti i giochi di carte
 
-App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono otto giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, il **Palazzinaro**, dove si comprano terreni, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
+App Android con quarantadue giochi di carte: **Sbarazzino, Briscola, Scopa, Tressette, Marafone (Beccaccino), Petrangola, Machiavelli, Scala 40, Burraco, Rubamazzo, Scopone, Asso piglia tutto, Traversone, Briscola in cinque (chiamata), Bestia, Cirulla, Ramino, Sette e mezzo, Cucù, Asino, Tombola, Mercante in fiera, Dubito, Cinquecento, Terziglio (calabresella), Camicia, Otto americano, Presidente, Uomo nero, Pinnacola, Canasta, Famiglia, Poker (all'italiana), Texas Hold'em, Blackjack, Novantanove, Carta in fronte, Golf** e i solitari **Klondike, Piramide, Spider e FreeCell**. In più ci sono nove giochi da tabellone: **Dama** (italiana), **Scacchi**, **Mulino**, **Backgammon**, **Tutti a casa** (pedine e dado, da due a quattro), il **Gioco dell'oca**, **Palazzinaro Euro** con le capitali d'Europa, dove si comprano le città, si costruisce e si riscuotono gli affitti, e il **Palazzinaro Festa**, con minigiochi e corone da conquistare. Nella sezione **Minigiochi** ci sono dodici giochini col dito da fare da soli, e la **Gara di minigiochi** da due a sei.
 
 Si gioca contro il computer (tre livelli, da due a sei al tavolo secondo il gioco) oppure online con chi ha la stessa app; i posti vuoti li occupa il computer.
 Carte, tavolo e ritratti sono disegni originali di questo progetto.
 
-Versione attuale: **4.5.0**.
+Versione attuale: **5.1.0**.
 
 Le grafiche sono due, **Classica** (quella di partenza) e **Carta intagliata**: si scelgono dalle Impostazioni, nella schermata iniziale. Come è fatta la seconda sta in `NOTE-GRAFICA.md`.
 
@@ -56,6 +56,19 @@ Con meno di 100 monete si può fare una ricarica gratuita al giorno, che le ripo
 Le monete sono finte: non si comprano, non diventano soldi o premi e non si regalano. Anche online ogni telefono fa i conti da solo (funzioni `mon…` in `app.js`).
 Un gioco nuovo le ha senza fare niente, se finisce con fase `partita` e `vince`; se usa i gettoni va aggiunto a `MONGETT`.
 
+## Palazzinaro Euro
+
+Il gioco dei terreni (`id: 'palazzi'`, schermate in `FAM.palazzi`), con le caselle dell'edizione in euro del 1999: ventidue capitali, quattro aeroporti, Parlamento europeo e Corte di giustizia. I nomi sono in `NOMI_CASELLE`.
+Prezzi, affitti e tasse sono quelli classici: di quell'edizione non si è trovata una tabella. Si parte con 1.500 euro, 200 al Via, 50 per uscire di prigione.
+Nome, pedine, disegni e testi delle carte sono nostri. La mappa in mezzo (`EUROPA`) viene da Natural Earth, di pubblico dominio.
+
+## Terre di Ventura
+
+L'avventura a tabellone (`id: 'ventura'`, motore vicino a `MIS.ventura`, schermate in `FAM.ventura`).
+Non sta sullo scaffale: si apre dalla pagina di Palazzinaro Euro e dalle partite lasciate a metà.
+Trentadue caselle in `CASELLE_TERRE`, sei regioni in `REGIONI`, incontri in `INCONTRI`, imprese in `IMPRESE`. La mappa si disegna una volta per capitolo (`regno`), sopra ci sono figure SVG (`EROI`, `BESTIARIO`, `DRAGO`, `FIGV`).
+Online chiede almeno la versione scritta in `MINIMA`.
+
 ## Palazzinaro Festa
 
 Una città da girare, pochi giri, oggetti, colpi di scena, e un minigioco per tutti alla fine di ogni giro. Vince chi ha più corone.
@@ -88,6 +101,16 @@ Nella schermata iniziale la fila delle categorie resta in alto mentre si scorre 
 Con una partita a metà la pagina del gioco mostra solo Riprendi e Nuova partita: le scelte per la nuova si aprono toccandola (`S.nuova`).
 Il menù durante la partita è uno solo per tutti i giochi (`menuTavolo`), e anche la finestra per giocare online (`onlineApri`).
 
+## La TV come tavolo
+
+Per tutti i giochi che si fanno online (non i solitari). Sulla TV si apre `index.html` dal browser (con GitHub Pages acceso:
+`massey8280.github.io/Sbarazzino1`) e compare un codice; chi crea il tavolo tocca **Usa la TV** e lo scrive. Da lì la TV mostra
+il tavolo o il tabellone. Nei giochi di presa, della scopa e nel Palazzinaro Euro sul telefono restano solo la mano e i comandi; negli altri
+il telefono tiene anche il suo tavolo di sempre (`SCHERMI` in app.js: 1 o 2). I dadi si tirano scuotendo il telefono o col tasto.
+La TV riceve la partita con tutte le mani coperte, e scarica la versione pubblicata in `aggiornamenti/`.
+Sbarazzino in due con la TV usa il motore dei tavoli nuovi (`sbarazzini`), con le stesse regole.
+Per provare i sorgenti: `index.html?prova`.
+
 ## Installare l'app
 
 Apri questo link dal telefono, scarica il file e installalo (Android chiede di consentire l'installazione dal browser):
@@ -107,12 +130,13 @@ Nell'app: schermata iniziale, in basso, **Versione** → Aggiornamenti.
 ## La versione per il Play Store
 
 È un'app a parte, **Carte in tavola** (`it.carteintavola.app`), fatta con lo stesso codice: non tocca `Sbarazzino.apk` né `aggiornamenti/`. La costruisce `strumenti/negozio.sh`, che scrive il pacchetto `.aab`.
-In `sorgenti/gioco/app.js` ciò che cambia dipende da `NEGOZIO` (`window.__CIT`): si aggiorna solo dal negozio, online si vedono solo gli amici, prima di giocare con gli altri si accettano le regole, dalla chat si blocca e si segnala (`patti`, `segnalaDialog`), il Palazzinaro ha altri nomi e colori (`negozioPrepara`). Restano fuori i giochi d'azzardo e le monete.
+In `sorgenti/gioco/app.js` ciò che cambia dipende da `NEGOZIO` (`window.__CIT`): si aggiorna solo dal negozio, online si vedono solo gli amici, prima di giocare con gli altri si accettano le regole, dalla chat si blocca e si segnala (`patti`, `segnalaDialog`), il Palazzinaro ha altri nomi, ordine e colori (`negozioPrepara`), e non c'è la TV: la sua pagina usa la versione di sempre e altri server. Restano fuori i giochi d'azzardo e le monete.
 Le parolacce le cambia `strumenti/negozio.js`: se una frase del gioco cambia si ferma e dice quale. I testi e le immagini della scheda stanno in `sorgenti/negozio/scheda`.
 
 ## Cosa c'è qui
 
 - `Sbarazzino.apk` — l'app da installare
+- `index.html` — la pagina da aprire sulla TV (`.nojekyll` serve a GitHub Pages)
 - `aggiornamenti/versione.json` — numero dell'ultima versione pubblicata
 - `aggiornamenti/sbarazzino-<numero>.json` — il gioco di quella versione, firmato
 - `sorgenti/gioco` — il gioco (codice e stile); `sorgenti/avvio` — avvio e aggiornamenti via rete; `sorgenti/guscio` — la parte Android, in formato apktool
