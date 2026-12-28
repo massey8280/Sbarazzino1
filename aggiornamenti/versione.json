@@ -1,7 +1,7 @@
 {
- "v": 500,
- "nome": "5.0.0",
- "file": "sbarazzino-500.json",
+ "v": 501,
+ "nome": "5.0.1",
+ "file": "sbarazzino-501.json",
  "shell": 2,
- "note": "Briscola e Palazzinaro Euro sulla TV: le carte restano sul telefono"
+ "note": "La TV va più fluida"
 }

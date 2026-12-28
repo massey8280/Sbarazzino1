@@ -4126,7 +4126,7 @@ var CT = CT_F();
     return /PowerVR.*\bG[EX]\d|PowerVR.*SGX|Mali-(4\d\d|T\d|G31|G51|G52)|Adreno\D*([2-5]\d\d|61[0-3])\b/i.test(P.gpu);
   }
   function effetti() {
-    LEGG = P.effetti === 'leggeri' || (P.effetti !== 'pieni' && (!!P.lento || navigator.deviceMemory <= 2 || gpuDebole()));
+    LEGG = !!window.__SBZ_TV || P.effetti === 'leggeri' || (P.effetti !== 'pieni' && (!!P.lento || navigator.deviceMemory <= 2 || gpuDebole()));
     document.documentElement.classList.toggle('leggera', LEGG);
   }
   /* mentre una carta vola conta i fotogrammi persi: se sono troppi per due volte di fila, da lì in poi effetti leggeri */
@@ -8257,6 +8257,14 @@ return schemi;
     dadiFermi: function () { var V = TV.V, L = ST.L, X = TV.pl, k = V.dadi.join() + X.yaw.join() + L.S; X.e.classList.toggle('mai', !V.dadi[0]); if (!V.dadi[0] || X.kd === k) return; X.kd = k; X.d3.forEach(function (e, i) { dado3Sta(e, V.dadi[i], X.yaw[i], L.S / 2 + (i ? .66 : -.66) * L.dado * 1.05, L.S / 12.1 * 1.55 + 9 + L.dado * .56, .72); }); },
     /* a ogni passo la pedina fa un saltello */
     salta: function (p, ms) { var e = TV.pl && TV.pl.pd[p]; if (e && e.firstChild && e.firstChild.animate && !reduce.matches) e.firstChild.animate([{ transform: 'none' }, { transform: 'translateY(-26%) rotate(4deg)' }, { transform: 'none' }], { duration: ms * S.fast, easing: 'ease-in-out' }); },
+    /* sulla TV la pedina fa tutta la strada in un'animazione sola, calcolata prima: rifare il tabellone a ogni passo è troppo per il suo browser */
+    cammina: async function (e, n, s, ms) {
+      var V = TV.V, me = FAM.palazzi, r = S.run, X = TV.pl, el = X && X.pd[e.p], q = me.postoPed(e.p), K = [], i, d, h = ST.L.S / 12.1 * .34, via = 0; if (!n || !el || !el.animate || reduce.matches) return false;
+      function posa(q, y) { return { transform: 'translate(' + q.x.toFixed(1) + 'px,' + (q.y - y).toFixed(1) + 'px)' }; }
+      K.push(posa(q, 0)); for (i = 1; i <= n; i++) { TV.ped[e.p] = (e.da + s * i + 40) % 40; d = me.postoPed(e.p); K.push(posa({ x: (q.x + d.x) / 2, y: (q.y + d.y) / 2 }, h), posa(d, 0)); if (!TV.ped[e.p] && s > 0) via = i; beep('tick', i * ms * S.fast); q = d; }
+      el.style.transition = 'none'; tvPile(); el.animate(K, { duration: n * ms * S.fast, easing: 'linear' }); await later((via || n) * ms); if (r !== S.run) return true;
+      if (via) { V.punti[e.p] += 200; me.volaSoldi(e.p, 200); me.volaBanconote(-1, e.p, 200); beep('coin'); tvHud(); await later((n - via) * ms); if (r !== S.run) return true; } el.style.transition = ''; return true;
+    },
     /* i soldi che passano di mano: qualche banconota che vola da chi paga a chi incassa, o alla banca in mezzo */
     volaBanconote: function (da, a, x) {
       if (reduce.matches || TV.D.id !== 'palazzi') return; var B = { x: ST.L.table.cx, y: conTv() ? -30 : ST.L.table.cy }, p = da < 0 ? B : this.puntoDi(da), q = a < 0 ? B : this.puntoDi(a), t = [500, 200, 100, 50, 20, 10, 5], n = LEGG ? 2 : 4, l = [], i; for (i = 0; i < 7 && l.length < n; i++) while (x >= t[i] && l.length < n) { l.push(t[i]); x -= t[i]; }
@@ -8334,7 +8342,7 @@ return schemi;
         if (!reduce.matches) for (i = 0; i < 3; i++) { await later(ms * [.2, .39, .41][i]); if (r !== S.run) return; beep(i < 2 ? 'tick' : 'slap'); } if (io) buzz(12); V.dadi = e.d; if (e.d[0] === e.d[1]) FAM.palazzi.scritta('Doppio ' + ['uno', 'due', 'tre', 'quattro', 'cinque', 'sei'][e.d[0] - 1] + '!', io ? 'gem' : ''); await later(e.d[0] === e.d[1] ? 620 : 380); if (r !== S.run) return; X.gira = false; X.kd = ''; X.e.classList.remove('lancia'); tvPile(); await later(120);
       },
       muovi: async function (e) {
-        var V = TV.V, me = FAM.palazzi, r = S.run, n = Math.abs(e.n), i, s = e.n < 0 ? -1 : 1, ms = n > 12 ? 62 : 118; TV.ped = V.pos.slice(); for (i = 1; i <= n; i++) { TV.ped[e.p] = (e.da + s * i + 40) % 40; me.ferma(ms); tvPile(); me.salta(e.p, ms); beep('tick'); await later(ms); if (r !== S.run) return; if (TV.ped[e.p] === 0 && s > 0) { V.punti[e.p] += 200; me.volaSoldi(e.p, 200); me.volaBanconote(-1, e.p, 200); beep('coin'); tvHud(); } } V.pos[e.p] = TV.ped[e.p]; TV.ped = null; tvPile();
+        var V = TV.V, me = FAM.palazzi, r = S.run, n = Math.abs(e.n), i, s = e.n < 0 ? -1 : 1, ms = n > 12 ? 62 : 118; TV.ped = V.pos.slice(); if (SCH && await me.cammina(e, n, s, ms)) { if (r !== S.run) return; n = 0; } for (i = 1; i <= n; i++) { TV.ped[e.p] = (e.da + s * i + 40) % 40; me.ferma(ms); tvPile(); me.salta(e.p, ms); beep('tick'); await later(ms); if (r !== S.run) return; if (TV.ped[e.p] === 0 && s > 0) { V.punti[e.p] += 200; me.volaSoldi(e.p, 200); me.volaBanconote(-1, e.p, 200); beep('coin'); tvHud(); } } V.pos[e.p] = TV.ped[e.p]; TV.ped = null; tvPile();
       },
       arriva: async function (e) { TV.carta = null; TV.fuoco = e.c; tvPile(); await later(e.p === TV.io ? 260 : 420); },
       carta: async function (e) { TV.carta = e; beep('flip'); tvPile(); await later(e.p === TV.io ? 2300 : 1900); },
@@ -10217,7 +10225,7 @@ return schemi;
     if (RT && RT.info) {
       D = CT.giochi[RT.g]; tutti = RT.sedie.indexOf(null) < 0; h = '<section class="schAtt"><div class="titleGroup"><h1>' + esc(D.nome) + '</h1><p>' + (!RT.on ? 'Collegamento perso: riprovo\u2026' : tutti ? 'Ci siamo tutti: si comincia' : 'Ognuno prende il suo telefono e si siede') + '</p></div><div class="sedie">' + RT.sedie.map(function (s) { return '<div class="sedia' + (s ? '' : ' vuota') + '"><span class="medal">' + (s ? esc(s.nome.charAt(0).toUpperCase()) : '') + '</span><b>' + (s ? esc(s.nome) : 'Posto libero') + '</b></div>'; }).join('') + '</div>' +
         (tutti ? '' : '<div class="codice"><span>Nell\u2019app: Online, poi \u201cEntra con un codice\u201d</span><strong>' + esc(RT.code) + '</strong></div>') + schBottone() + '</section>';
-    } else h = '<section class="schAtt"><div class="titleGroup"><h1>La TV \u00e8 il tavolo</h1><p>' + (RT ? 'Cerco il tavolo\u2026' : SCH.on ? 'Le carte in mano restano sui telefoni' : 'Mi collego\u2026') + '</p></div><div class="codice"><span>Codice della TV</span><strong>' + esc(SCH.code) + '</strong></div><ol><li>Sul telefono apri <b>Online</b>, scegli Briscola o Palazzinaro Euro e crea un tavolo</li><li>Tocca <b>Usa la TV</b></li><li>Scrivi il codice qui sopra</li></ol>' + schBottone() + '</section>';
+    } else h = '<section class="schAtt"><div class="titleGroup"><h1>La TV \u00e8 il tavolo</h1><p>' + (RT ? 'Cerco il tavolo\u2026' : SCH.on ? 'Le carte in mano restano sui telefoni' : 'Mi collego\u2026') + '</p></div><div class="codice"><span>Codice della TV</span><strong>' + esc(SCH.code) + '</strong></div><ol><li>Sul telefono apri <b>Online</b>, scegli Briscola o Palazzinaro Euro e crea un tavolo</li><li>Tocca <b>Usa la TV</b></li><li>Scrivi il codice qui sopra</li></ol>' + schBottone() + '<small class="schV">' + miaV() + ', ' + esc((navigator.userAgent.match(/Web0S|Tizen|Android|Chrome\/\d+|Firefox\/\d+|Version\/\d+/g) || []).join(' ')) + ', ' + parent.innerWidth + '\u00d7' + parent.innerHeight + '</small></section>';
     if (S.shown === 'schermo' && S.schH === h && $('.schAtt')) return; S.schH = h; root.innerHTML = shell(false, h); if (CARTA) paeVista(.2, .2); h = $('.schAtt .btn'); if (h) h.focus();      /* col telecomando basta premere OK */
   }
   function schTesta() { return '<header class="inGame schT"><b>' + esc(TV.D.nome) + '</b><div id="tvCarta"></div><span>Tavolo ' + esc(RT.code) + '</span></header>'; }
@@ -11024,7 +11032,7 @@ return schemi;
     dialog({ title: 'Messaggi', body: '<p class="fine">Qui trovi chi ha gi\u00e0 giocato online con te.</p><div class="lbList" id="chLista">' + chListaHtml() + '</div>' });
   }
   function chatChiudi(soloTavolo) { if (CH.d && (!soloTavolo || chGruppo(CH.d._conv))) CH.d.close2(); }
-  function novita() { return UPD && UPD.v < 501 ? '<span>Novit\u00e0: <b>Briscola</b> e <b>Palazzinaro Euro</b> sulla TV. Le carte restano sul telefono, i dadi si scuotono</span>' : ''; }      /* detto una volta sola, appena aggiornati */
+  function novita() { return UPD && UPD.v < 502 ? '<span><b>Briscola</b> e <b>Palazzinaro Euro</b> sulla TV, ora pi\u00f9 fluida. Le carte restano sul telefono</span>' : ''; }      /* detto una volta sola, appena aggiornati */
   function chatStart() {
     var t = chTutte(), vivo = 'g:' + chCodice(), cam = false; Object.keys(t).forEach(function (k) { if (chGruppo(k) && k !== vivo) { delete t[k]; cam = true; } }); if (cam) chSalva();      /* le chat dei tavoli finiscono col tavolo */
     document.addEventListener('click', function (e) {
