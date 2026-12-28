@@ -6125,7 +6125,7 @@ var CT = CT_F();
       esce: async function (e) { fumetto(e.p, 'Senza carte!', 1500); beep('tick'); await later(600); },
       fine: async function (e, ev, dopo) { var w = dopo.ris.chi; word(w === TV.io ? 'Hai vinto tu!' : 'Vince ' + tvNome(w), w === TV.io, 1200); beep(w === TV.io ? 'coin' : 'sad'); await later(1400); }
     },
-    tabella: function (R) { return tabCarte(R, 'vince'); }, frase: function (R) { return R.chi === TV.io ? 'Hai lasciato tutti in camicia.' : (R.carte[TV.io] ? '' : 'Sei rimasto in camicia. ') + 'Carte girate: ' + R.girate + '.'; }
+    tabella: function (R) { return tabCarte(R, 'vince'); }, frase: function (R) { return R.chi === TV.io ? 'Hai lasciato tutti in camicia.' : (SCH || R.carte[TV.io] ? '' : 'Sei rimasto in camicia. ') + 'Carte girate: ' + R.girate + '.'; }
   });
 
   FAM.fiera = Object.assign({}, CENTRO, {
@@ -6366,7 +6366,7 @@ var CT = CT_F();
     /* trascinare un pezzo col dito: F.presa(nome) dice quale pezzo si solleva */
     segue: function (d, p) { var X = TV.pl, k, e; if (!tvMio() || !this.presa || !X) return false; if (d.pz === undefined) { d.pz = this.presa(d.pila); if (d.pz != null) beep('card'); } k = d.pz; e = k != null && X.p[k]; if (!e) return false; e.style.zIndex = 90; e._x = p.x - X.x; e._y = p.y - X.y - e._w * .45; e.style.transform = 'translate(' + f2(e._x - e._w / 2) + 'px,' + f2(e._y - e._w * e._u) + 'px) scale(1.2)'; e._c = ''; return true; },
     tirata: function (d, p) { var X = TV.pl, n = null, x = p.x - X.x, y = p.y - X.y, da = X.p[d.pz], me = this; Object.keys(X.c).forEach(function (k) { var q = X.c[k]._q; if (x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) n = k; }); var ax = da && da._x, ay = da && da._y; if (n && n !== d.pila) { me.pilaTocca(n); if (S.busy) return; } tvPile(); if (da && da.isConnected && ax != null) me.arriva(d.pz, ax, ay, 160, 0); },
-    tabella: function (R) { var V = TV.V, F = this, piu = V.opz.mani > 1, h = '<div class="scoperte conti ocaR pzR">'; [TV.io].concat(V.nomi.map(function (_, p) { return p; }).filter(function (p) { return p !== TV.io; })).forEach(function (p, i) { h += '<div class="scop' + (p === TV.io ? ' io' : '') + '" style="--i:' + i + '"><span class="pzI">' + F.icona(p) + '</span><b>' + esc(tvNome(p)) + '</b><em>' + (F.riga ? F.riga(p, R) : '') + (piu ? (F.riga ? ', ' : '') + V.punti[p] + (V.punti[p] === 1 ? ' vinta' : ' vinte') : '') + '</em><strong>' + (R.chi < 0 ? '\u00bd' : R.tot[p]) + '</strong></div>'; }); return h + '</div>'; }
+    tabella: function (R) { var V = TV.V, F = this, piu = V.opz.mani > 1, h = '<div class="scoperte conti ocaR pzR">'; (SCH ? [] : [TV.io]).concat(V.nomi.map(function (_, p) { return p; }).filter(function (p) { return p !== TV.io; })).forEach(function (p, i) { h += '<div class="scop' + (p === TV.io ? ' io' : '') + '" style="--i:' + i + '"><span class="pzI">' + F.icona(p) + '</span><b>' + esc(tvNome(p)) + '</b><em>' + (F.riga ? F.riga(p, R) : '') + (piu ? (F.riga ? ', ' : '') + V.punti[p] + (V.punti[p] === 1 ? ' vinta' : ' vinte') : '') + '</em><strong>' + (R.chi < 0 ? '\u00bd' : R.tot[p]) + '</strong></div>'; }); return h + '</div>'; }
   });
 
   /* --- dama, scacchi, mulino: a chi guarda tocca sempre il lato in basso --- */
@@ -6410,7 +6410,7 @@ var CT = CT_F();
     conto: function () { var V = TV.V, x; if (TV.id === 'mulino' || TV.id === 'dama') x = this.quante(TV.io); else x = this.forza(TV.io) > 0 ? '+' + this.forza(TV.io) : ''; return '<span class="pzMio">' + this.icona(TV.io) + 'Tu' + (x === '' ? '' : ' ' + x) + '</span>'; },
     quante: function (p) { var w = pzLato(p); return TV.V.t.filter(function (v) { return v * w > 0; }).length + (TV.V.m ? TV.V.m[w > 0 ? 0 : 1] : 0); },
     nota: function (p) { var x = TV.id === 'scacchi' ? (this.forza(p) > 0 ? '+' + this.forza(p) : '') : this.quante(p); return '<span class="pzI">' + this.icona(p) + '</span>' + (x === '' ? '' : '<i>' + x + '</i>'); },
-    testa: function (t) { var V = TV.V, k; if (V.opz.mani > 1) { k = V.punti; return 'Partita ' + V.round + ', ' + k[TV.io] + ' a ' + k[1 - TV.io] + ', si vince a ' + V.opz.mani; } return V.fatte ? 'Mossa ' + ((V.fatte >> 1) + 1) : (V.bi === TV.io ? 'Hai il bianco' : 'Hai il nero'); },
+    testa: function (t) { var V = TV.V, k; if (V.opz.mani > 1) { k = V.punti; return 'Partita ' + V.round + ', ' + (SCH ? k[0] : k[TV.io]) + ' a ' + k[SCH ? 1 : 1 - TV.io] + ', si vince a ' + V.opz.mani; } return V.fatte ? 'Mossa ' + ((V.fatte >> 1) + 1) : (V.bi === TV.io ? 'Hai il bianco' : 'Hai il nero'); },
     stato: function (mio) {
       var V = TV.V, M, m; if (V.fase !== 'gioco') return 'Partita finita'; if (!mio) return 'Tocca a <b>' + esc(tvNome(V.turno)) + '</b>'; if (TV.pend) return TV.id === 'scacchi' ? 'Il pedone \u00e8 arrivato: che cosa diventa?' : 'Tria! Tocca la pedina da <b>togliere</b>';
       if (TV.id === 'mulino') { m = V.m[pzLato(TV.io) > 0 ? 0 : 1]; if (m) return 'Metti una pedina: ' + (m === 1 ? 'te ne resta <b>una</b>' : 'te ne restano <b>' + m + '</b>'); if (V.opz.volo && this.quante(TV.io) === 3 && TV.q == null) return 'Hai tre pedine: puoi <b>volare</b> dove vuoi'; }
@@ -6440,8 +6440,8 @@ var CT = CT_F();
       fine: async function (e, ev, dopo) { var R = dopo.ris, io = R.chi === TV.io, F = tvF(); TV.V.ult = dopo.ult; await later(260); if (R.chi < 0) { word('Patta', true, 1500); beep('tick'); } else { word(R.modo === 'matto' ? 'Scacco matto!' : io ? 'Hai vinto!' : 'Vince ' + tvNome(R.chi), io, 1600); beep(io ? 'scopa' : 'sad'); if (io) { buzz([20, 40, 20]); detto(1 - TV.io, 'male', .8); } else detto(R.chi, 'bene', .7); } await later(1700); }
     },
     frase: function (R) {
-      var id = TV.id, io = R.chi === TV.io, chi = io ? 'Hai' : esc(tvNome(R.chi)) + ' ha', altro = io ? esc(tvNome(1 - TV.io)) : 'tu'; if (R.chi < 0) return { stallo: 'Stallo: chi deve muovere non pu\u00f2, ma il re non \u00e8 sotto scacco.', ripetuta: 'Patta: la stessa posizione \u00e8 tornata tre volte.', quiete: 'Patta: da troppe mosse non succede pi\u00f9 niente.', pochi: 'Patta: con cos\u00ec pochi pezzi non si pu\u00f2 dare matto.' }[R.modo] + (TV.V.opz.mani > 1 ? ' Se ne gioca un\u2019altra.' : '');
-      if (R.modo === 'matto') return chi + ' dato scacco matto.'; if (R.modo === 'fermo') return chi + ' vinto: ' + (io ? altro + ' non pu\u00f2 pi\u00f9 muovere.' : 'non puoi pi\u00f9 muovere.'); return chi + (id === 'dama' ? ' mangiato tutto.' : ' vinto: ' + (io ? 'all\u2019altro restano' : 'ti restano') + ' solo due pedine.');
+      var id = TV.id, io = R.chi === TV.io, chi = io ? 'Hai' : esc(tvNome(R.chi)) + ' ha', altro = io || SCH ? esc(tvNome(1 - R.chi)) : 'tu'; if (R.chi < 0) return { stallo: 'Stallo: chi deve muovere non pu\u00f2, ma il re non \u00e8 sotto scacco.', ripetuta: 'Patta: la stessa posizione \u00e8 tornata tre volte.', quiete: 'Patta: da troppe mosse non succede pi\u00f9 niente.', pochi: 'Patta: con cos\u00ec pochi pezzi non si pu\u00f2 dare matto.' }[R.modo] + (TV.V.opz.mani > 1 ? ' Se ne gioca un\u2019altra.' : '');
+      if (R.modo === 'matto') return chi + ' dato scacco matto.'; if (R.modo === 'fermo') return chi + ' vinto: ' + (io || SCH ? altro + ' non pu\u00f2 pi\u00f9 muovere.' : 'non puoi pi\u00f9 muovere.'); return chi + (id === 'dama' ? ' mangiato tutto.' : ' vinto: ' + (io || SCH ? 'all\u2019altro restano' : 'ti restano') + ' solo due pedine.');
     }
   });
   FAM.pedine.passata = function (V) { return TV.id === 'mulino' ? (V.fatte < 18 ? V.fatte / 40 : .45 + (14 - V.t.filter(Boolean).length) / 14 * .5) : V.fatte / (TV.id === 'dama' ? 80 : 100); };
@@ -9386,7 +9386,7 @@ return schemi;
       var T = L.table, w = clamp(Math.min(T.w * .2, T.h * .62), 34, ST.w0 * 1.1), r, n = TV.V.n, x = T.cx, y = T.cy;
          if (L.land) { w = clamp(Math.min(L.H * .19, L.W * (n > 3 ? .054 : .068)), 32, 90); x = n === 3 ? T.cx : L.W * (n === 2 ? .71 : .665); y = Math.max(w * .8 + 8, L.hand.y / 2 + 4); } if (SCH) { w = Math.min(T.h * .52, 150); x = T.cx; y = T.cy + 12; }      /* di traverso i mazzi stanno fra un avversario e l'altro */
          L.ct = w; L.deck = { cx: x - w * 1.28, cy: y, w: w }; L.sx = x; L.px = x + w * 1.28;
-      for (r = 1; r <= tvAltri(); r++) L.posti[r].giu = L.posti[r].cw * 2.8 + 4 + L.posti[r].m * .06 + 2;
+      for (r = 1; r <= tvAltri(); r++) L.posti[r].giu = L.posti[r].cw * 2.8 + 4 + L.posti[r].m * (SCH ? .2 : .06) + (SCH && CARTA ? 11 : 2);
     },
     posaMia: function (i, su) { var L = ST.L.hand, w = ST.w0; return { x: L.cx + (i % 3 - 1) * w * 1.12, y: L.y + 6 + w * .7 + (i > 2 ? w * 1.4 + 5 : 0), r: 0, s: su ? 1.03 : 1, f: TV.V.mani[TV.io][i] >= 0 ? 0 : 180, l: su ? .4 : 0 }; },
     posaOpp: function (r, i, n, c) { var q = ST.L.posti[r], w = q.cw; return { x: q.fx + (i % 3 - 1) * w * 1.08, y: q.fy + (i > 2 ? w * 1.4 + 4 : 0), r: 0, s: w / ST.w0, f: c >= 0 ? 0 : 180, l: 0 }; },
