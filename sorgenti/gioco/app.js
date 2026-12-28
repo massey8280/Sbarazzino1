@@ -4390,7 +4390,7 @@ var CT = CT_F();
   }
   function ritmoMenu() { return choice('Ritmo di gioco', 'ritmo', RITMI, P.ritmo || 'normale'); }
   function ritmoTocca(e) { var b = e.target.closest('[data-key="ritmo"] button'); if (!b) return false; P.ritmo = b.dataset.val; store('sbz-prefs', P); S.fast = ritmo(); beep('tick'); $$('button', b.parentNode).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); return true; }
-  function later(ms) { return new Promise(function (r) { function via() { var i = ATT.indexOf(via); if (i >= 0) ATT.splice(i, 1); clearTimeout(t); r(); } if (CARTA) { var t = setTimeout(via, reduce.matches ? Math.min(ms, 30) : ms * S.fast); ATT.push(via); } else { setTimeout(r, reduce.matches ? Math.min(ms, 30) : ms * S.fast); } }); }
+  function later(ms) { return new Promise(function (r) { function via() { var i = ATT.indexOf(via); if (i >= 0) ATT.splice(i, 1); clearTimeout(t); r(); } ms = reduce.matches && !SCH ? Math.min(ms, 30) : ms * S.fast; if (CARTA) { var t = setTimeout(via, ms); ATT.push(via); } else setTimeout(r, ms); }); }
   function wait(ms) { return later(ms); }
   var EZ = {
     out: function (t) { return 1 - Math.pow(1 - t, 3); }, in: function (t) { return t * t * t; },
@@ -4424,6 +4424,7 @@ var CT = CT_F();
   function run(n, at, ms, delay, keys) {
     ms = Math.max(1, ms * S.fast); delay = (delay || 0) * S.fast; halt(n);
     var end = full(at(1)); n.p = end; paint(n, end);
+    if (SCH) return schMuove(n, at, ms, delay);
     if (reduce.matches || !n.el.animate || document.hidden) return Promise.resolve();
     fluido(ms + delay); var K = keys || Math.max(8, Math.min(26, Math.round(ms / 24))), a = [], b = [], c = [], flip = false, lift = false, i, p, f0 = full(at(0)).f, mezzo = -1;
     for (i = 0; i <= K; i++) {
@@ -4575,6 +4576,7 @@ var CT = CT_F();
   function fx(cls, html, st, below) { var h = $(below ? '#fx0' : '#fx'); if (!h) return null; var e = document.createElement('div'); e.className = cls; if (html) e.innerHTML = html; if (st) e.style.cssText = st; h.appendChild(e); return e; }
   function fxRun(e, frames, o) {
     if (!e) return Promise.resolve();
+    if (SCH) { var fer = frames.filter(function (f) { return f.opacity === 1; })[0]; if (!fer) e.remove(); else { e.style.transform = fer.transform; setTimeout(function () { e.remove(); }, o.duration * .8); } return Promise.resolve(); }
     if (reduce.matches || !e.animate || document.hidden) { e.remove(); return Promise.resolve(); }
     o.duration *= S.fast; if (o.delay) o.delay *= S.fast; o.fill = 'both';
     return new Promise(function (r) { var ok = false, a = e.animate(frames, o); function end() { if (!ok) { ok = true; e.remove(); r(); } } a.onfinish = end; setTimeout(end, o.duration + (o.delay || 0) + 500); });
@@ -8201,7 +8203,7 @@ return schemi;
   function dado3M(n, yaw, ax, ay, giro) { var m = new DOMMatrix().rotateAxisAngle(1, 0, 0, 27), q = LATI3[n]; if (giro) m = m.rotateAxisAngle(ax, ay, 0, giro); return m.rotateAxisAngle(0, 0, 1, yaw).rotateAxisAngle(1, 0, 0, q[0]).rotateAxisAngle(0, 1, 0, q[1]); }
   /* quanto è in ombra ogni faccia, con la luce in alto a sinistra */
   function dado3Ombre(m) { return [1, 2, 3, 4, 5, 6].map(function (f) { var v = NORM3[f], x = m.m11 * v[0] + m.m21 * v[1] + m.m31 * v[2], y = m.m12 * v[0] + m.m22 * v[1] + m.m32 * v[2], z = m.m13 * v[0] + m.m23 * v[1] + m.m33 * v[2]; return clamp(.5 - .56 * (-.3 * x - .5 * y + .81 * z), 0, .52); }); }
-  function dado3Sta(e, n, yaw, x, y, k) { var m = dado3M(n, yaw); e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k + ')'; $('.d3c', e).style.transform = m.toString(); dado3Ombre(m).forEach(function (o, i) { $('.d3c>.q' + (i + 1) + '>u', e).style.opacity = o.toFixed(2); }); }
+  function dado3Sta(e, n, yaw, x, y, k) { if (SCH) { put(e, dado(n)); e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k + ') rotate(' + (yaw * .3).toFixed(0) + 'deg)'; return; } var m = dado3M(n, yaw); e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k + ')'; $('.d3c', e).style.transform = m.toString(); dado3Ombre(m).forEach(function (o, i) { $('.d3c>.q' + (i + 1) + '>u', e).style.opacity = o.toFixed(2); }); }
   /* un lancio: parte da da, rimbalza, rotola nella direzione giusta e si ferma in a */
   function dado3Lancia(e, n, yaw, da, a, lato, ms) {
     var N = 36, dx = a.x - da.x, dy = a.y - da.y, l = Math.hypot(dx, dy) || 1, ax = -dy / l, ay = dx / l, A = [], B = [], O = [], U = [[], [], [], [], [], []], i, t, u, g, z, m, w; if (!e.animate) return;
@@ -8259,9 +8261,9 @@ return schemi;
     salta: function (p, ms) { var e = TV.pl && TV.pl.pd[p]; if (e && e.firstChild && e.firstChild.animate && !reduce.matches) e.firstChild.animate([{ transform: 'none' }, { transform: 'translateY(-26%) rotate(4deg)' }, { transform: 'none' }], { duration: ms * S.fast, easing: 'ease-in-out' }); },
     /* sulla TV la pedina fa tutta la strada in un'animazione sola, calcolata prima: rifare il tabellone a ogni passo è troppo per il suo browser */
     cammina: async function (e, n, s, ms) {
-      var V = TV.V, me = FAM.palazzi, r = S.run, X = TV.pl, el = X && X.pd[e.p], q = me.postoPed(e.p), K = [], i, d, h = ST.L.S / 12.1 * .34, via = 0; if (!n || !el || !el.animate || reduce.matches) return false;
-      function posa(q, y) { return { transform: 'translate(' + q.x.toFixed(1) + 'px,' + (q.y - y).toFixed(1) + 'px)' }; }
-      K.push(posa(q, 0)); for (i = 1; i <= n; i++) { TV.ped[e.p] = (e.da + s * i + 40) % 40; d = me.postoPed(e.p); K.push(posa({ x: (q.x + d.x) / 2, y: (q.y + d.y) / 2 }, h), posa(d, 0)); if (!TV.ped[e.p] && s > 0) via = i; beep('tick', i * ms * S.fast); q = d; }
+      var V = TV.V, me = FAM.palazzi, r = S.run, X = TV.pl, el = X && X.pd[e.p], q = me.postoPed(e.p), K = [], i, d, via = 0; if (!n || !el || !el.animate || SCH.fermo) return false;
+      function posa(q) { return { transform: 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px)' }; }
+      K.push(posa(q)); for (i = 1; i <= n; i++) { TV.ped[e.p] = (e.da + s * i + 40) % 40; d = me.postoPed(e.p); K.push(posa(d)); if (!TV.ped[e.p] && s > 0) via = i; beep('tick', i * ms * S.fast); q = d; }
       el.style.transition = 'none'; tvPile(); el.animate(K, { duration: n * ms * S.fast, easing: 'linear' }); await later((via || n) * ms); if (r !== S.run) return true;
       if (via) { V.punti[e.p] += 200; me.volaSoldi(e.p, 200); me.volaBanconote(-1, e.p, 200); beep('coin'); tvHud(); await later((n - via) * ms); if (r !== S.run) return true; } el.style.transition = ''; return true;
     },
@@ -8339,6 +8341,7 @@ return schemi;
       dadi: async function (e) {
         var X = TV.pl, V = TV.V, L = ST.L, S0 = L.S, r = S.run, io = e.p === TV.io, ms = io ? 1050 : 860, ripara = L.dado * 1.4, i, x; TV.cambio = null; if (!e.solo) { TV.carta = null; TV.fuoco = null; } X.gira = true; tvPile(); X.e.classList.remove('mai'); X.e.classList.add('lancia'); beep('slide'); x = (Math.random() - .5) * S0 * .3;
         X.yaw = [0, 1].map(function (i) { return Math.round((Math.random() - .5) * 50); }); X.d3.forEach(function (d, i) { var g = i ? 1 : -1, a = { x: S0 / 2 + g * ripara * .62, y: S0 * .52 + (i ? -.12 : .12) * ripara }; dado3Sta(d, e.d[i], X.yaw[i], a.x, a.y, 1); if (!reduce.matches) dado3Lancia(d, e.d[i], X.yaw[i], { x: S0 / 2 + x * 1.6 + g * ripara * .4, y: io ? S0 * 1.04 : -S0 * .04 }, a, L.dado * 1.25, ms * S.fast * (i ? 1 : .92)); });
+        if (SCH) for (i = 0; i < 5; i++) { X.d3.forEach(function (d, j) { var g = j ? 1 : -1; dado3Sta(d, i > 3 ? e.d[j] : 1 + (e.d[j] + i + j) % 6, X.yaw[j] + (4 - i) * 40, S0 / 2 + g * ripara * .62, S0 * .52 + (j ? -.12 : .12) * ripara, 1); }); beep(i < 4 ? 'tick' : 'slap'); await later(130); if (r !== S.run) return; }
         if (!reduce.matches) for (i = 0; i < 3; i++) { await later(ms * [.2, .39, .41][i]); if (r !== S.run) return; beep(i < 2 ? 'tick' : 'slap'); } if (io) buzz(12); V.dadi = e.d; if (e.d[0] === e.d[1]) FAM.palazzi.scritta('Doppio ' + ['uno', 'due', 'tre', 'quattro', 'cinque', 'sei'][e.d[0] - 1] + '!', io ? 'gem' : ''); await later(e.d[0] === e.d[1] ? 620 : 380); if (r !== S.run) return; X.gira = false; X.kd = ''; X.e.classList.remove('lancia'); tvPile(); await later(120);
       },
       muovi: async function (e) {
@@ -9462,7 +9465,7 @@ return schemi;
     misMossa(mis); if (TV.G.fase === 'partita') monPaga(monPosto(TV.id, TV.G), TV.id, TV.G, TV.io); if (TV.rete) reteAnnuncia(ev); tvSalva(); await tvAnima(ev.map(function (e) { return TV.D.maschera(e, TV.io); }), TV.D.vista(TV.G, TV.io)); return true;
   }
   async function tvAnima(ev, dopo) {
-    var r = S.run, F = tvF(), t = TV; S.busy = true; S.fast = (CARTA ? tvRitmo : ritmo)(); if (!F.tieniSel) TV.sel = {}; TV.nuova = null; TV.volanti = []; TV.dico = ''; tvHud();
+    var r = S.run, F = tvF(), t = TV; S.busy = true; S.fast = (CARTA ? tvRitmo : ritmo)(); if (SCH && RT.posta.length > 1) S.fast *= .4;      /* la TV rimasta indietro corre */ if (!F.tieniSel) TV.sel = {}; TV.nuova = null; TV.volanti = []; TV.dico = ''; tvHud();
     try { for (var i = 0; i < ev.length; i++) { var h = F.ev[ev[i].k] || TVEV[ev[i].k]; if (CARTA) { bellaTv(ev[i], dopo); } if (h) { if (ev[i].k !== 'pesca' && ev[i].k !== 'dice' && TV.volanti.length) { await Promise.all(TV.volanti); TV.volanti = []; } await h.call(F.ev, ev[i], ev, dopo); } if (r !== S.run || TV !== t) return; } await Promise.all(TV.volanti); } catch (e) { S.err = String(e && e.stack || e); if (window.console) console.error(e); }
     if (r !== S.run || TV !== t) return; var nu = TV.nuova; TV.V = dopo; Object.keys(ST.n).forEach(function (k) { ST.n[k].fermo = false; }); S.busy = false; S.fast = (CARTA ? tvRitmo : ritmo)(); TV.dico = ''; TV.nuova = nu; if (S.view === 'tavolo') { tvRender(); tvDopo(); }
   }
@@ -10029,7 +10032,7 @@ return schemi;
     if (Array.isArray(x)) return x.slice(0, 230).map(function (y) { return pulisci(y, d + 1); }); var o = {}; Object.keys(x).slice(0, 70).forEach(function (k) { if (/^[\w]{1,14}$/.test(k) && k !== '__proto__' && k !== 'constructor') o[k] = pulisci(x[k], d + 1); }); return o;
   }
   function rtApri(o) { rtChiudi(); RT = Object.assign({ id: rid(), nome: P.name || 'Giocatore', q: 0, visto: {}, coda: [], posta: [], pronti: {}, sedie: [], stato: 'attesa', t0: Date.now(), on: false, mai: true }, o); rtTieni(); rtCollega(); }
-  function rtTieni() { if (SCH) { schTieni(); return; } if (!RT) { store('cit-rete', null); return; } store('cit-rete', { ruolo: RT.ruolo, code: RT.code, b: RT.b, id: RT.id, nome: RT.nome, g: RT.g, n: RT.n, opz: RT.opz, lv: RT.lv, sedie: RT.sedie, q: RT.q, stato: RT.stato, mon: RT.mon, senza: RT.senza, tv: RT.tv, G: rtHost() && TV && TV.rete ? TV.G : null }); }
+  function rtTieni() { if (SCH) { schTieni(); return; } if (!RT) { store('cit-rete', null); return; } store('cit-rete', { ruolo: RT.ruolo, code: RT.code, b: RT.b, id: RT.id, nome: RT.nome, g: RT.g, n: RT.n, opz: RT.opz, lv: RT.lv, sedie: RT.sedie, q: RT.q, stato: RT.stato, mon: RT.mon, senza: RT.senza, tv: RT.tv, tf: RT.tf, G: rtHost() && TV && TV.rete ? TV.G : null }); }
   function rtChiudi() { if (!RT) return; clearInterval(RT.batt); clearInterval(RT.ripr); if (RT.cli) { var c = RT.cli; RT.cli = null; setTimeout(function () { c.close(); }, 250); } }
   function rtManda(k, m, tieni) { return !!(RT && RT.cli && RT.cli.publish(rtT(k), typeof m === 'string' ? m : JSON.stringify(m), tieni)); }
   function rtCollega() {
@@ -10040,18 +10043,18 @@ return schemi;
       onmessage: function (tp, t) { if (RT !== io) return; var m; try { m = JSON.parse(t); } catch (e) { return; } if (!m || typeof m !== 'object') return; try { if (rtHost()) rtOste(m); else rtOspite(tp.slice(rtT('').length), m); } catch (e) { S.err = String(e && e.stack || e); if (window.console) console.error(e); } }
     });
     if (rtHost()) RT.cli.subscribe(rtT('c')); else { RT.cli.subscribe(rtT('t')); RT.cli.subscribe(rtT('h')); RT.cli.subscribe(rtT('v/' + RT.id)); }
-    RT.batt = setInterval(function () { if (RT !== io) return; if (rtHost()) rtManda('h', { t: 'hb', p: Object.keys(RT.pronti).length }); else rtManda('c', { t: 'hb', id: RT.id }); rtMostra(); rtAssenti(); }, 6000);
+    RT.batt = setInterval(function () { if (RT !== io) return; if (rtHost()) rtManda('h', { t: 'hb', p: Object.keys(RT.pronti).length }); else rtManda('c', { t: 'hb', id: RT.id, i: SCH ? schDati() : undefined }); rtMostra(); rtAssenti(); }, 6000);
     RT.ripr = setInterval(function () { if (RT !== io || !RT.on || rtHost()) return; if (RT.stato !== 'gioco' && !RT.info) rtEntro(); else if (RT.pend && Date.now() - RT.pendT > 2300) { RT.pendT = Date.now(); rtManda('c', RT.pend); } }, 2500);
   }
   function rtPresente(id) { return id === RT.id || Date.now() - (RT.visto[id] || 0) < 20000; }
 
   /* --- chi tiene il tavolo --- */
-  function rtInfo() { if (rtHost()) rtManda('t', { g: RT.g, n: RT.n, stato: RT.stato, oste: RT.nome, tv: RT.tv ? 1 : 0, mon: RT.mon | 0, sedie: RT.sedie.map(function (s) { return s ? { id: s.id, nome: s.nome, pid: s.pid } : s; }), opz: RT.opz }, true); }
+  function rtInfo() { if (rtHost()) rtManda('t', { g: RT.g, n: RT.n, stato: RT.stato, oste: RT.nome, tv: RT.tv ? 1 : 0, tf: RT.tf | 0, mon: RT.mon | 0, sedie: RT.sedie.map(function (s) { return s ? { id: s.id, nome: s.nome, pid: s.pid } : s; }), opz: RT.opz }, true); }
   function rtCrea(g, o) { var D = CT.giochi[g]; if (D.banco && o.n < 3) o = Object.assign({}, o, { n: 3 });      /* l'ultimo posto è del banco, che è sempre il computer: vale false */
     if (N) netStop(); G = null; rtApri({ ruolo: 'host', code: newCode(0), b: 0, g: g, n: o.n, opz: o.opz, lv: o.lv, mon: monPosta(), inviti: [] }); RT.sedie = []; for (var i = 0; i < o.n; i++) RT.sedie.push(null); RT.sedie[0] = { id: RT.id, nome: RT.nome, pid: myPid() }; if (D.banco) RT.sedie[o.n - 1] = false; rtTieni(); S.gioco = g; S.view = 'saletta'; render(); return D; }
   function rtSedia(id) { for (var i = 0; i < RT.sedie.length; i++) if (RT.sedie[i] && RT.sedie[i].id === id) return i; return -1; }
   function rtOste(m) {
-    var id = pidOk(m.id); if (!id) return; if (id === SCHID) { RT.visto[id] = m.t === 'bye' ? 0 : Date.now(); if (m.t === 'tv' && RT.tv && RT.stato === 'gioco') rtVistaTv(null); if (m.t !== 'hb') rtMostra(); return; } var s = rtSedia(id);
+    var id = pidOk(m.id); if (!id) return; if (id === SCHID) { RT.visto[id] = m.t === 'bye' ? 0 : Date.now(); if (m.i) RT.tvI = String(m.i).slice(0, 90); if (m.t === 'tv' && RT.tv && RT.stato === 'gioco') rtVistaTv(null); if (m.t !== 'hb') rtMostra(); return; } var s = rtSedia(id);
     if (m.t === 'join') {
       if (s < 0 && (m.v | 0) && (m.v | 0) < versioneDi(RT.g)) {      /* un'app vecchia questo gioco non lo ha, o ne ha uno diverso: "pieno" è l'unico no che capisce */
         rtManda('v/' + id, { no: 'pieno' }); if (RT.vecchi !== id) { RT.vecchi = id; toast('<b>' + esc(cleanName(pulisci(String(m.nome || '')), 'Ospite')) + '</b> non pu\u00f2 sedersi: ha una versione vecchia dell\u2019app, ' + (NEGOZIO ? 'deve aggiornarla dal Play Store' : 'appena la apre con Internet si aggiorna da sola'), 5200); } return;
@@ -10085,11 +10088,11 @@ return schemi;
   }
 
   /* --- chi si siede al tavolo di un altro --- */
-  function rtEntro() { if (SCH) { rtManda('c', { t: 'tv', id: SCHID, v: miaV() }); return; } rtManda('c', { t: 'join', id: RT.id, nome: RT.nome, pid: myPid(), v: miaV() }); }
+  function rtEntro() { if (SCH) { rtManda('c', { t: 'tv', id: SCHID, v: miaV(), i: schDati() }); return; } rtManda('c', { t: 'join', id: RT.id, nome: RT.nome, pid: myPid(), v: miaV() }); }
   function rtSiede(code, da) { if (N) netStop(); G = null; rtApri({ ruolo: 'ospite', code: code, b: brokerOf(code), da: da || null }); S.view = 'saletta'; render(); }
   function rtOspite(k, m) {
     RT.visto.oste = Date.now(); if (k === 'h') { if (m.t === 'bye') { toast('Chi ha creato il tavolo lo ha chiuso', 3500); if (TV && TV.rete) monLascia('rete', TV.V.mon, true); rtVia(); } return; }
-    if (k === 't') { var eraTv = RT.tv; RT.tv = m.tv === 1; if (eraTv !== RT.tv && !SCH && TV && TV.rete && S.view === 'tavolo' && !S.busy) tvRender(); var g = String(m.g || ''); if (!CT.giochi[g]) return; RT.g = g; RT.n = m.n | 0; RT.oste = cleanName(pulisci(String(m.oste || '')), 'Chi ospita'); RT.opz = pulisci(m.opz) || {}; RT.mon = POSTE.indexOf(m.mon) > 0 ? m.mon : 0; RT.sedie = Array.isArray(m.sedie) ? m.sedie.slice(0, 6).map(function (s) { return s ? { id: pidOk(s.id), nome: cleanName(pulisci(String(s.nome || '')), 'Ospite'), pid: pidOk(s.pid) } : s === false ? false : null; }) : []; RT.info = true; if (rtSedia(RT.id) >= 0) RT.sedie.forEach(function (s) { if (s && s.pid && s.id !== RT.id) friendAdd(s.pid, s.nome); }); if (!SCH && rtSedia(RT.id) < 0) { if (m.stato === 'attesa' && RT.sedie.indexOf(null) >= 0) rtEntro(); else if (RT.stato !== 'gioco') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } } if (S.view === 'saletta') render(); return; }
+    if (k === 't') { var eraTv = RT.tv; RT.tv = m.tv === 1; if (SCH) SCH.fermo = m.tf === 1 || m.tf !== 2 && !!SCH.auto; if (eraTv !== RT.tv && !SCH && TV && TV.rete && S.view === 'tavolo' && !S.busy) tvRender(); var g = String(m.g || ''); if (!CT.giochi[g]) return; RT.g = g; RT.n = m.n | 0; RT.oste = cleanName(pulisci(String(m.oste || '')), 'Chi ospita'); RT.opz = pulisci(m.opz) || {}; RT.mon = POSTE.indexOf(m.mon) > 0 ? m.mon : 0; RT.sedie = Array.isArray(m.sedie) ? m.sedie.slice(0, 6).map(function (s) { return s ? { id: pidOk(s.id), nome: cleanName(pulisci(String(s.nome || '')), 'Ospite'), pid: pidOk(s.pid) } : s === false ? false : null; }) : []; RT.info = true; if (rtSedia(RT.id) >= 0) RT.sedie.forEach(function (s) { if (s && s.pid && s.id !== RT.id) friendAdd(s.pid, s.nome); }); if (!SCH && rtSedia(RT.id) < 0) { if (m.stato === 'attesa' && RT.sedie.indexOf(null) >= 0) rtEntro(); else if (RT.stato !== 'gioco') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } } if (S.view === 'saletta') render(); return; }
     if (m.no && SCH) { rtVia(); return; } if (m.no === 'pieno') { toast('Questo tavolo \u00e8 gi\u00e0 pieno', 3500); rtVia(); return; } if (m.mis) { misRicevi(pulisci(m.mis)); return; } if (typeof m.q !== 'number' || !m.V) return; if (RT.stato === 'gioco' && TV && TV.rete && m.q < RT.q) return; RT.posta.push({ q: m.q, io: m.io | 0, V: pulisci(m.V), ev: Array.isArray(m.ev) ? pulisci(m.ev) : null, u: Array.isArray(m.u) ? m.u.slice(0, 6).map(Boolean) : null }); rtPosta();
   }
   function rtPosta() {
@@ -10197,11 +10200,11 @@ return schemi;
 
   /* --- sulla TV --- */
   function schApri() {
-    var k = load('sbz-tv', {}); if (N) netStop(); G = null; closeDialogs(); SCH = { code: codiceBuono(String(k.code || '')) ? k.code : newCode(0), on: false, mai: true }; document.documentElement.classList.add('schermo'); schTieni(); schAscolta();
+    var k = load('sbz-tv', {}); if (N) netStop(); G = null; closeDialogs(); SCH = { code: codiceBuono(String(k.code || '')) ? k.code : newCode(0), on: false, mai: true, auto: !!k.fermo, fermo: !!k.fermo }; reduce = { matches: true }; document.documentElement.classList.add('schermo'); schTieni(); schAscolta();
     if (navigator.wakeLock) { var veglia = function () { if (!document.hidden) navigator.wakeLock.request('screen').catch(function () { }); }; veglia(); document.addEventListener('visibilitychange', veglia); }
     S.view = 'schermo'; if (k.tavolo && codiceBuono(k.tavolo) && Date.now() - (k.t || 0) < 6 * 3600 * 1000) schSiede(k.tavolo); else render();
   }
-  function schTieni() { store('sbz-tv', { code: SCH.code, tavolo: RT ? RT.code : null, t: Date.now() }); }
+  function schTieni() { store('sbz-tv', { code: SCH.code, tavolo: RT ? RT.code : null, t: Date.now(), fermo: SCH.auto }); }
   /* il canale della TV resta aperto anche durante la partita: si può passare a un altro tavolo senza toccare la TV */
   function schAscolta() {
     var b = brokerOf(SCH.code), io; io = SCH.cli = new Mqtt(BROKERS[Math.min(b, BROKERS.length - 1)], {
@@ -10210,12 +10213,26 @@ return schemi;
       onmessage: function (tp, t) {
         var m, c; try { m = JSON.parse(t); } catch (e) { return; } if (!m || m.t !== 'tavolo') return; c = String(m.code || ''); if (!codiceBuono(c)) return;
         io.publish(SCHT + SCH.code + '/t', JSON.stringify({ ok: c })); if (RT && RT.code === c) return;
-        if ((m.gr === 'carta') !== CARTA) { P.grafica = m.gr === 'carta' ? 'carta' : ''; store('sbz-prefs', P); store('sbz-tv', { code: SCH.code, tavolo: c, t: Date.now() }); setTimeout(schRicarica, 400); return; }      /* la TV si veste come il telefono di chi tiene il tavolo */
+        if ((m.gr === 'carta') !== CARTA) { P.grafica = m.gr === 'carta' ? 'carta' : ''; store('sbz-prefs', P); store('sbz-tv', { code: SCH.code, tavolo: c, t: Date.now(), fermo: SCH.auto }); setTimeout(schRicarica, 400); return; }      /* la TV si veste come il telefono di chi tiene il tavolo */
         schSiede(c);
       }
     }); io.subscribe(SCHT + SCH.code + '/c');
   }
   function schSiede(c) { clearTimeout(S.aiT); S.run++; S.busy = false; TV = null; ST.el = null; ST.n = {}; closeDialogs(); rtApri({ ruolo: 'schermo', id: SCHID, code: c, b: brokerOf(c) }); S.view = 'saletta'; beep('scopa'); render(); }
+  /* I browser delle TV sono lentissimi: qui niente effetti (reduce è sempre acceso, in app.css .schermo spegne transizioni e animazioni) e ogni carta
+     si sposta con una sola animazione da un punto all'altro, che fa tutta la scheda video. Se i fotogrammi non bastano lo stesso (schConta), niente movimento: le carte
+     compaiono già al loro posto e i tempi restano quelli, così non può scattare */
+  function schMuove(n, at, ms, delay) {
+    var a = full(at(0)), b = n.p, tw = { at: at, ms: ms, delay: delay, ans: [], an: null }; if (SCH.fermo || !n.el.animate || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 3) return new Promise(function (r) { setTimeout(r, SCH.fermo ? ms * .5 + delay : 0); });
+    tw.an = n.el.animate([{ transform: css(a) }, { transform: css(b) }], { duration: ms, delay: delay, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' }); tw.ans.push(tw.an); n.tw = tw; schConta(ms + delay);
+    return new Promise(function (res) { var ok = false; tw.done = function () { if (!ok) { ok = true; if (n.tw === tw) n.tw = null; res(); } }; tw.an.onfinish = tw.done; setTimeout(tw.done, ms + delay + 300); });
+  }
+  /* i primi movimenti si cronometrano: sotto i 24 fotogrammi al secondo la TV passa da sola alle carte ferme, e se lo ricorda */
+  function schConta(ms) {
+    var M = SCH.conta || (SCH.conta = { n: 0, t: 0, giri: 0 }), u = 0, fine = performance.now() + ms; if (M.on || M.giri > 8 || document.hidden) return; M.on = true; M.giri++;
+    requestAnimationFrame(function giro(t) { if (u) { M.n++; M.t += Math.min(400, t - u); } u = t; if (performance.now() < fine) { requestAnimationFrame(giro); return; } M.on = false; SCH.fps = Math.round(1000 * M.n / Math.max(1, M.t)); if (M.giri > 4 && M.t > 1500 && SCH.fps < 24) { SCH.fermo = SCH.auto = true; schTieni(); } });
+  }
+  function schDati() { var W = window.__SBZ_TV; return 'Versione ' + (W && W.v || miaV()) + ', ' + (navigator.userAgent.match(/Web0S|Tizen|Android|Chrome\/\d+|Firefox\/\d+|Version\/\d+/g) || []).join(' ') + ', ' + parent.innerWidth + '\u00d7' + parent.innerHeight + (SCH.fps ? ', ' + SCH.fps + ' fotogrammi' : '') + (SCH.fermo ? ', carte ferme' : ''); }
   function schMostra() { if (!TV) render(); }
   function schRicarica() { (window.parent || window).location.reload(); }      /* il gioco sta in un riquadro senza indirizzo: si ricarica la pagina intera */
   function schBottone() { return '<button class="btn gold" data-act="schermo-pieno">' + (window.__SBZ_TV && !SCH.pieno ? 'Schermo intero e suoni' : P.sound ? 'Togli i suoni' : 'Accendi i suoni') + '</button>'; }
@@ -10225,7 +10242,7 @@ return schemi;
     if (RT && RT.info) {
       D = CT.giochi[RT.g]; tutti = RT.sedie.indexOf(null) < 0; h = '<section class="schAtt"><div class="titleGroup"><h1>' + esc(D.nome) + '</h1><p>' + (!RT.on ? 'Collegamento perso: riprovo\u2026' : tutti ? 'Ci siamo tutti: si comincia' : 'Ognuno prende il suo telefono e si siede') + '</p></div><div class="sedie">' + RT.sedie.map(function (s) { return '<div class="sedia' + (s ? '' : ' vuota') + '"><span class="medal">' + (s ? esc(s.nome.charAt(0).toUpperCase()) : '') + '</span><b>' + (s ? esc(s.nome) : 'Posto libero') + '</b></div>'; }).join('') + '</div>' +
         (tutti ? '' : '<div class="codice"><span>Nell\u2019app: Online, poi \u201cEntra con un codice\u201d</span><strong>' + esc(RT.code) + '</strong></div>') + schBottone() + '</section>';
-    } else h = '<section class="schAtt"><div class="titleGroup"><h1>La TV \u00e8 il tavolo</h1><p>' + (RT ? 'Cerco il tavolo\u2026' : SCH.on ? 'Le carte in mano restano sui telefoni' : 'Mi collego\u2026') + '</p></div><div class="codice"><span>Codice della TV</span><strong>' + esc(SCH.code) + '</strong></div><ol><li>Sul telefono apri <b>Online</b>, scegli Briscola o Palazzinaro Euro e crea un tavolo</li><li>Tocca <b>Usa la TV</b></li><li>Scrivi il codice qui sopra</li></ol>' + schBottone() + '<small class="schV">Versione ' + esc(String(window.__SBZ_TV.v || miaV())) + ', ' + esc((navigator.userAgent.match(/Web0S|Tizen|Android|Chrome\/\d+|Firefox\/\d+|Version\/\d+/g) || []).join(' ')) + ', ' + parent.innerWidth + '\u00d7' + parent.innerHeight + '</small></section>';
+    } else h = '<section class="schAtt"><div class="titleGroup"><h1>La TV \u00e8 il tavolo</h1><p>' + (RT ? 'Cerco il tavolo\u2026' : SCH.on ? 'Le carte in mano restano sui telefoni' : 'Mi collego\u2026') + '</p></div><div class="codice"><span>Codice della TV</span><strong>' + esc(SCH.code) + '</strong></div><ol><li>Sul telefono apri <b>Online</b>, scegli Briscola o Palazzinaro Euro e crea un tavolo</li><li>Tocca <b>Usa la TV</b></li><li>Scrivi il codice qui sopra</li></ol>' + schBottone() + '<small class="schV">' + esc(schDati()) + '</small></section>';
     if (S.shown === 'schermo' && S.schH === h && $('.schAtt')) return; S.schH = h; root.innerHTML = shell(false, h); if (CARTA) paeVista(.2, .2); h = $('.schAtt .btn'); if (h) h.focus();      /* col telecomando basta premere OK */
   }
   function schTesta() { return '<header class="inGame schT"><b>' + esc(TV.D.nome) + '</b><div id="tvCarta"></div><span>Tavolo ' + esc(RT.code) + '</span></header>'; }
@@ -10284,9 +10301,10 @@ return schemi;
     if (!RT.g || !SCHERMI[RT.g]) return ''; if (!host) return RT.tv ? '<div class="telTv ok">' + ic('tv', 24) + '<span><b>Si gioca sulla TV</b>Qui vedrai solo le tue carte</span></div>' : '';
     return '<button type="button" class="telTv' + (RT.tv ? ' ok' : '') + '" data-act="rt-tv">' + ic('tv', 24) + '<span><b>' + (RT.tv ? 'TV collegata' : 'Usa la TV') + '</b>' + (RT.tv ? 'Il tavolo si vede l\u00ec' : 'Il tavolo sulla TV, le carte sui telefoni') + '</span>' + ic('chevron-right', 20) + '</button>';
   }
+  function telFerma() { return RT.tf === 1 || RT.tf !== 2 && /carte ferme/.test(RT.tvI || ''); }
   function tvDialogo() {
     var d, cli = null, giro = 0, fine = 0; if (!rtHost()) return; function ferma() { clearInterval(giro); clearTimeout(fine); if (cli) { var c = cli; cli = null; setTimeout(function () { c.close(); }, 300); } }
-    if (RT.tv) { d = dialog({ title: 'La TV', body: '<p>' + (rtPresente(SCHID) ? 'La TV \u00e8 collegata a questo tavolo.' : 'La TV non risponde: controlla che la pagina sia ancora aperta.') + '</p><button class="btn gold" data-a="ancora">Collega un\u2019altra volta</button><button class="btn" data-a="stacca">Torna a giocare sui telefoni</button>', onClick: function (e, dd, close) { var a = e.target.closest('[data-a]'); if (!a) return; close(); if (a.dataset.a === 'stacca') rtManda('v/' + SCHID, { no: 'via' }, false); telTv(false); if (a.dataset.a === 'ancora') tvDialogo(); } }); return; }
+    if (RT.tv) { d = dialog({ title: 'La TV', body: '<p>' + (rtPresente(SCHID) ? 'La TV \u00e8 collegata a questo tavolo.' : 'La TV non risponde: controlla che la pagina sia ancora aperta.') + '</p>' + (RT.tvI ? '<p class="fine">' + esc(RT.tvI) + '</p>' : '') + '<button class="btn gold" data-a="moto">' + (telFerma() ? 'Rimetti il movimento delle carte' : 'La TV va a scatti? Togli il movimento') + '</button><button class="btn" data-a="ancora">Collega un\u2019altra volta</button><button class="btn" data-a="stacca">Torna a giocare sui telefoni</button>', onClick: function (e, dd, close) { var a = e.target.closest('[data-a]'); if (!a) return; close(); if (a.dataset.a === 'moto') { RT.tf = telFerma() ? 2 : 1; rtTieni(); rtInfo(); return; } if (a.dataset.a === 'stacca') rtManda('v/' + SCHID, { no: 'via' }, false); telTv(false); if (a.dataset.a === 'ancora') tvDialogo(); } }); return; }
     d = dialog({
       title: 'Usa la TV', cls: 'telD', body: '<ol><li>Apri il browser della TV e scrivi<b class="sito">' + SITOTV + '</b></li><li>Scrivi qui il codice che compare</li></ol><form><label>Codice della TV<input name="code" class="codeIn" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" placeholder="6 caratteri" value="' + esc(P.tvCode || '') + '"></label><p class="fine" role="status"></p><button class="btn gold" type="submit">' + ic('tv') + 'Collega</button></form>', onClose: ferma
     });
