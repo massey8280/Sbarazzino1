@@ -1156,3 +1156,53 @@ html:not(.carta) .pronte button{font-family:var(--testo);font-weight:700}
 /* Tombola sulla TV: il nome del numero sta sotto la palla anche nella carta intagliata */
 .carta.schermo .tv .pallaT>small{position:static;width:max-content;max-width:420px;margin:12px 0 0 calc(var(--dk)*.5);transform:translateX(-50%)}
 .carta .tabT .preso{color:#fff;background:#1f6fae}
+/* ---------- quinto giro: profondità e gerarchia (29/12/2026) ----------
+   Dopo la pulizia, la qualità: luce sul tavolo, un colore per famiglia anche in casa, una sola pagina di fine partita. */
+/* il tavolo: panno teso con un filo di luce sul bordo, più scuro ai lati */
+html:not(.carta) .inside .cloth{background:radial-gradient(95% 62% at 50% 46%,#ffffff24,#fff0 70%),radial-gradient(140% 100% at 50% 45%,#0000 55%,#0004),var(--cloth);box-shadow:inset 0 1px 0 #ffffff2e,inset 0 0 0 1px #ffffff12,0 10px 26px #0005}
+html:not(.carta) .hole,html:not(.carta) .sdesk::after{background:none;box-shadow:inset 0 0 0 1.5px #ffffff1c}
+/* casa: ogni famiglia ha il suo colore, che sfuma nel fondo comune */
+html:not(.carta) .sezione{position:relative;margin:0 -14px;padding:16px 14px 10px;background:linear-gradient(color-mix(in srgb,var(--cloth) 62%,transparent),transparent 190px)}
+html:not(.carta) .sezione h2{margin:0 4px 14px;font-size:26px}html:not(.carta) .sezione h2::before{display:none}
+html:not(.carta) .elenco{gap:10px}
+html:not(.carta) .gioco{border-radius:16px}
+html:not(.carta) .gioco .ventaglio .card{box-shadow:0 0 0 .6px #2a1a1288,0 5px 12px #0207104d}
+html:not(.carta) .ultimo{color:var(--linen);background:linear-gradient(100deg,#ffffff1f,#ffffff0d);box-shadow:inset 0 0 0 1px #ffffff1f;padding:14px 16px 14px 14px}
+html:not(.carta) .ultimo i{color:var(--ochre)}html:not(.carta) .ultimo small{color:var(--mut)}html:not(.carta) .ultimo:active{box-shadow:inset 0 0 0 1px #ffffff1f}
+/* pagina di un gioco: luce dietro le carte, numeri semplici */
+html:not(.carta) .scheda.pagina::before{content:"";position:absolute;left:50%;top:-6%;width:130%;aspect-ratio:1;max-height:75%;transform:translateX(-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--cloth) 78%,transparent),transparent);pointer-events:none}
+html:not(.carta) .scheda.pagina{position:relative}html:not(.carta) .scheda.pagina>*{position:relative}html:not(.carta) .scheda.pagina>.pref{position:absolute}
+html:not(.carta) .inQuanti b{font:700 17px/1 var(--testo);margin-right:6px}
+html:not(.carta) .inQuanti button{border-radius:14px;font:700 19px/1 var(--testo);background:var(--velo);box-shadow:none}
+html:not(.carta) .inQuanti button[aria-pressed=true]{background:var(--linen);box-shadow:none}
+/* fine partita, la stessa pagina nelle due grafiche */
+html:not(.carta) .ending{justify-content:flex-start;padding:0 16px calc(22px + var(--sb))}
+html:not(.carta) .ending .narrow{width:min(100%,420px);flex:1;display:flex;flex-direction:column;gap:14px}
+html:not(.carta) .eTit{min-height:clamp(170px,34vh,340px);gap:8px}
+html:not(.carta) .eTit .victory{height:auto;min-height:112px;margin:0 0 20px}html:not(.carta) .ending .eTit .victory .card{width:74px}html:not(.carta) .ending .eTit .victory .medal{width:104px;height:104px;font-size:56px}
+html:not(.carta) .eTit h1{white-space:nowrap;font-size:clamp(40px,12.5vw,68px);line-height:1.05;text-shadow:none}
+html:not(.carta) .eTit p{padding:0;background:none;box-shadow:none;font-weight:400;font-style:italic;color:var(--mut)}
+html:not(.carta) .eFoglio{gap:12px;padding:16px 16px 10px;color:var(--fg);background:var(--velo);border-radius:24px;box-shadow:inset 0 0 0 1px #ffffff14}
+html:not(.carta) .eFoglio .score{padding:4px 8px;background:none;box-shadow:none}html:not(.carta) .eFoglio .score strong{font:700 40px/1 var(--testo);letter-spacing:-.02em}
+html:not(.carta) .eFoglio .score .medal{width:52px;height:52px;font-size:28px;margin-bottom:3px}
+html:not(.carta) .bella{padding:12px 0 2px;border-top:1px solid #ffffff1a}html:not(.carta) .bella h2{font:700 15px/1.2 var(--testo);color:var(--ochre)}html:not(.carta) .bella p{color:var(--mut)}
+html:not(.carta) .bCarte .card{box-shadow:0 0 0 .6px #2a1a1288,0 4px 9px #0205}html:not(.carta) .bCarte .card:first-child{box-shadow:0 0 0 2.5px var(--ochre)}html:not(.carta) .bCarte.tutte .card:first-child{margin-right:0;box-shadow:0 0 0 .6px #2a1a1288,0 4px 9px #0205}
+html:not(.carta) .eFoglio .classifica{padding:0;color:var(--fg);background:none;box-shadow:none}html:not(.carta) .eFoglio .classifica li{padding:7px 10px;border-radius:12px}html:not(.carta) .eFoglio .classifica li+li{border-top:0}
+html:not(.carta) .eFoglio .classifica .io{background:#f0b84a26}html:not(.carta) .eFoglio .classifica .io span:not(.medal){color:var(--fg)}html:not(.carta) .eFoglio .classifica .medal,html:not(.carta) .eFoglio .classifica .io .medal{color:var(--ink)}html:not(.carta) .eFoglio .classifica b{font:700 18px/1 var(--testo)}
+html:not(.carta) .ending .culoLine{color:var(--linen);background:none;box-shadow:none;border-top:1px solid #ffffff1a;border-radius:0}html:not(.carta) .ending .cv2 b{color:var(--mut)}html:not(.carta) .ending .cv2 b.hot{color:#fff}
+html:not(.carta) .ending.fresh .eFoglio{animation:sale .42s cubic-bezier(.2,.8,.2,1) .2s both}
+.leggera:not(.carta) .ending.fresh .eFoglio{animation:none}
+@media (orientation:landscape) and (max-height:560px){html:not(.carta) .ending .narrow{width:min(100%,820px);flex-direction:row;align-items:center;gap:20px}html:not(.carta) .eTit{min-height:0}html:not(.carta) .eTit h1{font-size:clamp(36px,6.4vw,58px)}html:not(.carta) .eFoglio{gap:7px;padding:8px 14px 4px}html:not(.carta) .eFoglio .score .medal{display:none}}
+@media (max-height:640px) and (orientation:portrait){html:not(.carta) .eTit{min-height:0;padding:4px 0}html:not(.carta) .eTit .victory{min-height:80px;margin-bottom:8px}html:not(.carta) .ending .eTit .victory .card{width:56px}html:not(.carta) .ending .eTit .victory .medal{width:76px;height:76px;font-size:40px}}
+/* carta intagliata: il carattere dei titoli resta ai titoli, e meno fogli uno sull'altro */
+.carta .gioco b{font:700 clamp(13px,3.9vw,19px)/1.15 DM,sans-serif;letter-spacing:-.005em}
+.carta .btn,.carta .tasso b,.carta .poste button,.carta .inQuanti button,.carta .inQuanti b,.carta .cate button,.carta .filtro button,.carta .posto .pn b,.carta #oppInfo b,.carta .postaT>b,.carta .classifica b,.carta .sedia b,.carta .telTv b,.carta .cnt,.carta .pronte button{font-family:DM,sans-serif;font-weight:700}
+.carta .btn{font-size:17px}.carta .tasso b{font-size:15px}.carta .poste button,.carta .cate button{font-size:15.5px}.carta .inQuanti button{font-size:19px}.carta .inQuanti b{font-size:17px}.carta .filtro button,.carta .filtro [data-n="0"]{font-size:16.5px}.carta .posto .pn b{font-size:14px}.carta .postaT>b{font-size:17px}.carta .classifica b{font-size:18px}
+.carta .scaffale h1,.carta .pagina h1{color:var(--ink);text-shadow:none}
+.carta .pagina .titleGroup{align-self:center;width:max-content;max-width:100%;padding:8px 24px 12px;gap:4px;border-radius:20px;background:var(--foglio);box-shadow:var(--om)}.carta .pagina h1{padding:0;font-size:clamp(34px,10.5vw,58px)}.carta .pagina .titleGroup p{padding:0;background:none;box-shadow:none;color:var(--mut)}
+.carta .sezione{box-shadow:0 1px 0 #06122a1f}.carta .giochi{justify-content:flex-start}
+.carta .eFoglio .sfogo{background:var(--well);box-shadow:none}.carta .eFoglio .sfogo b{color:#b8372b}
+html.schermo.carta .btn{font-size:20px}html.schermo.carta .posto .pn b{font-size:25px}html.schermo.carta .cnt{font-size:20px}
+.carta .hole{background:none;box-shadow:inset 0 0 0 1.5px #06122a26}
+.carta .classifica .io .medal{color:#fff}
+@media (orientation:landscape) and (max-height:560px){.ending .narrow>.eTit{align-self:flex-start;position:sticky;top:0;min-height:calc(100vh - 90px)}}

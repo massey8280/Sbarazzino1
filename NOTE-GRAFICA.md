@@ -54,6 +54,13 @@ Mattia: "La grafica deve essere abbastanza pulita e non opprimente", senza togli
 - Sulla TV (`html.schermo`) le stesse regole con scritte più grandi: una misura nuova sotto `html:not(.carta)` vince su quelle di `.schermo`, quindi va ripetuta in fondo.
 - Carta intagliata: meno creste nel paesaggio, nuvole più leggere, ombre più corte, `#@!` bianco al tavolo.
 
+## Quinto giro: profondità e gerarchia (29/12/2026)
+Mattia: "Migliora la grafica", poco dopo il quarto giro. In fondo a `app.css`, "quinto giro".
+- Fine partita: una sola pagina, `finePagina`, per tutti i giochi e le due grafiche: ritratti accanto al punteggio, mossa migliore, stessi tasti. Nella classica sopra il titolo ci sono le carte (`fineVent`) se vinci, il ritratto di chi vince (`fineVolto`) se perdi. La mossa migliore ora si segna sempre, non solo con la carta intagliata.
+- Casa classica: ogni famiglia apre con il suo colore, che sfuma nel fondo comune. "Gioca ancora" è un velo chiaro, non un blocco oro: l'oro resta alla scelta attiva.
+- Tavolo classico: luce al centro, bordi appena più scuri, un filo chiaro. I posti vuoti sono un contorno, non una macchia, in tutte e due.
+- Carta intagliata: Londrina solo nei titoli; nomi, numeri e tasti in DM Sans come nella classica. Nella pagina di un gioco titolo e sottotitolo stanno sullo stesso foglio, senza contorno.
+
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
 - app.js più app.css sotto 3,5 milioni di caratteri. Ora 3,46 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
