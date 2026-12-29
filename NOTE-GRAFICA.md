@@ -41,13 +41,22 @@ Uscita con la 3.7.0, a scelta dalle Impostazioni accanto a quella classica.
 - Pagina di un gioco: sotto "Gioca" la fila `.tassi` (tre `tasso()`: icona, nome, riga piccola). Deve stare tutta in una schermata a 390x844.
 - Casa e pagina del gioco (richiesta di Mattia): i giochi di carte mostrano le carte che li rappresentano (`carte` in `SCAFFALE`), gli altri un'icona. Tavoli e tombola in `ICONE` (64x64, colore del riquadro e disegno), minigiochi in `FGI`; le disegna `icona(id)`. Tutte diverse, contorno #17202f, tinte piatte.
 - Culo e bravura: `asta`, `astaRiga`, `cartaMis`. Verde e azzurro io, arancio gli altri.
-- Classica: nella casa ogni gioco ha il suo riquadro sulla tovaglia; le finestre sono di stoffa col titolo su un cartellino; quando tocca a me il cartellino ha il bordo oro.
 
 - Menù (27/12/2026): un solo tasto oro per finestra, ed è quello che si usa di più; ciò che cancella è rosso, in fondo, e chiede conferma. Le finestre lunghe sono divise da titoletti; nei moduli in verticale il tasto che conferma resta in vista.
 
+## Quarto giro: più pulita (29/12/2026)
+Mattia: "La grafica deve essere abbastanza pulita e non opprimente", senza togliere niente al gioco. Gli stili della classica sono in fondo a `app.css`, "quarto giro", sotto `html:not(.carta)`.
+- Un solo sfondo per schermata: il colore della famiglia (`--orlo`, `--orlo2`), e sul tavolo il panno `--cloth`, liscio, con una luce morbida e il medaglione appena visibile. Niente legno, ricami, cuciture, lampada: le immagini `panno` e `legno` non ci sono più in `ART`.
+- Il carattere decorato (`--disp`) sta solo nei titoli di pagina, di sezione e di finestra e nei momenti forti (Scopa!, Vince). Nomi, numeri, tasti e stati sono in DM Sans (`--testo`).
+- Una sola superficie rialzata alla volta: niente riquadro dentro riquadro. I pannelli secondari sono un velo chiaro (`--velo`), senza ombra.
+- Il chiaro pieno e l'oro restano a ciò che si tocca adesso: carte, "Tocca a te", tasto principale.
+- In casa tutte le sezioni stanno sullo stesso fondo; la famiglia si riconosce dal titolo e dal suo punto di colore.
+- Sulla TV (`html.schermo`) le stesse regole con scritte più grandi: una misura nuova sotto `html:not(.carta)` vince su quelle di `.schermo`, quindi va ripetuta in fondo.
+- Carta intagliata: meno creste nel paesaggio, nuvole più leggere, ombre più corte, `#@!` bianco al tavolo.
+
 ## Come si lavora
 - `var ART =` (rientrata di due spazi) è una riga da 1,46 milioni di caratteri: non stamparla, sostituirla con un segnaposto e rimetterla con uno script.
-- app.js più app.css sotto 3,5 milioni di caratteri. Ora 3,35 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
+- app.js più app.css sotto 3,5 milioni di caratteri. Ora 3,46 con le due grafiche. Il telefono tiene due copie del gioco: meno pesa, meglio è.
 - `sbz-bella` e `sbz-bella2` in localStorage sono chiavi nuove, solo per la mossa migliore: i salvataggi non cambiano.
 
 ## Non provato
