@@ -1153,3 +1153,6 @@ html:not(.carta) .sedia b{font-family:var(--testo);font-weight:700}
 /* finestre che toccano i bordi: i minigiochi a tutto schermo, la chat dal basso */
 html:not(.carta) dialog.sala{border-radius:0;box-shadow:none}html:not(.carta) dialog.chat{border-radius:22px 22px 0 0}
 html:not(.carta) .pronte button{font-family:var(--testo);font-weight:700}
+/* Tombola sulla TV: il nome del numero sta sotto la palla anche nella carta intagliata */
+.carta.schermo .tv .pallaT>small{position:static;width:max-content;max-width:420px;margin:12px 0 0 calc(var(--dk)*.5);transform:translateX(-50%)}
+.carta .tabT .preso{color:#fff;background:#1f6fae}
