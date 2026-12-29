@@ -13,9 +13,9 @@ h1,h2,h3,p,ol{margin:0}
 svg{flex:none}
 .si{height:1.05em;width:auto;margin-left:.16em}
 .cv{display:inline-flex;align-items:center;white-space:nowrap;padding:.08em .34em .1em;margin:0 .06em;border-radius:.28em;font-weight:700;line-height:1.2;color:var(--ink);text-shadow:none;background:#fff9ea;box-shadow:0 0 0 1px #1b223a59,0 1px 2px #0005;vertical-align:-.16em}
-.shell{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;overflow:clip;border-top:2px solid #120a06;padding-top:var(--st);background:#2a1a12 var(--legno) 50% 0/820px auto}
-.cloth{position:absolute;background:var(--cloth) var(--panno) 0 0/192px;border-radius:5px;box-shadow:0 0 0 1px var(--orlo2),0 2px 0 1px var(--orlo),0 8px 18px 2px #0009}
-.cloth::before{content:"";position:absolute;inset:3px;border:var(--bw,64px) solid transparent;border-image:var(--bordo) 192 round;opacity:var(--bo,.86)}
+.shell{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;overflow:clip;border-top:2px solid #120a06;padding-top:var(--st);background:var(--orlo2)}
+.cloth{position:absolute;background:var(--cloth);border-radius:5px;box-shadow:0 0 0 1px var(--orlo2),0 2px 0 1px var(--orlo),0 8px 18px 2px #0009}
+.cloth::before{content:"";position:absolute;inset:3px;border:var(--bw,64px) solid transparent;opacity:var(--bo,.86)}
 .cloth::after{content:"";position:absolute;inset:0;border-radius:5px;background:radial-gradient(120% 85% at 50% 42%,transparent 40%,#04101f8f 100%)}
 .card{position:relative;display:block;aspect-ratio:5/7;border-radius:6.4%/4.6%;background:#fff9ea;overflow:hidden}
 .card img{display:block;width:100%;height:100%}
@@ -518,16 +518,16 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 @media (orientation:landscape) and (max-height:560px){.scaffale{--or:38px;padding-top:4px;gap:12px 24px;flex-flow:row wrap;justify-content:center;align-content:flex-start}.scaffale .titleGroup,.scaffale .elenco{width:100%;max-width:none}.scaffale .ultimo,.scaffale .filtro{flex:0 1 330px;width:auto}.scaffale h1{font-size:clamp(28px,10vh,46px)}.giochi{gap:12px 6px}.ventaglio{width:min(100%,26vh)}.ultimo .ventaglio{width:74px}.gioco b{font-size:16px}}
 
 /* le tovaglie: una per famiglia di giochi */
-.p-ruggine{--cloth:#702b1b;--orlo:#451508;--orlo2:#380f05;--btn:#3b150c;--btn2:#200903;--tondo:#34120a;--panno:var(--panno-ruggine,none);--mut:#ecd2c0;--well:#2a0d06b3}
-.p-verde{--cloth:#26583c;--orlo:#0e2f1d;--orlo2:#0a2516;--btn:#0f3522;--btn2:#061b10;--tondo:#0d2f1e;--panno:var(--panno-verde,none);--mut:#cbdccb;--well:#06200fb3}
-.p-uva{--cloth:#582a4c;--orlo:#301028;--orlo2:#260b1f;--btn:#34132b;--btn2:#1b0715;--tondo:#2d1025;--panno:var(--panno-uva,none);--mut:#dccbdc;--well:#1d0a20b3}
-.p-senape{--cloth:#684812;--orlo:#3a2706;--orlo2:#2e1f04;--btn:#3d2a08;--btn2:#1f1503;--tondo:#352406;--panno:var(--panno-senape,none);--mut:#e8dabb;--well:#241803b3}
-.p-mare{--cloth:#145058;--orlo:#07292e;--orlo2:#052125;--btn:#0a3238;--btn2:#03191c;--tondo:#082b30;--panno:var(--panno-mare,none);--mut:#c4dcdc;--well:#03191cb3}
-.p-oliva{--cloth:#4e5422;--orlo:#282c0d;--orlo2:#1e2108;--btn:#2b300f;--btn2:#141703;--tondo:#262a0c;--panno:var(--panno-oliva,none);--mut:#dcdfc0;--well:#181b06b3}
+.p-ruggine{--cloth:#7a3626;--orlo:#451c12;--orlo2:#38150d;--btn:#3b150c;--btn2:#200903;--tondo:#34120a;--mut:#ecd2c0;--well:#2a0d06b3}
+.p-verde{--cloth:#26583c;--orlo:#0e2f1d;--orlo2:#0a2516;--btn:#0f3522;--btn2:#061b10;--tondo:#0d2f1e;--mut:#cbdccb;--well:#06200fb3}
+.p-uva{--cloth:#582a4c;--orlo:#301028;--orlo2:#260b1f;--btn:#34132b;--btn2:#1b0715;--tondo:#2d1025;--mut:#dccbdc;--well:#1d0a20b3}
+.p-senape{--cloth:#7d5a1c;--orlo:#3d2b0c;--orlo2:#322308;--btn:#3d2a08;--btn2:#1f1503;--tondo:#352406;--mut:#e8dabb;--well:#241803b3}
+.p-mare{--cloth:#145058;--orlo:#07292e;--orlo2:#052125;--btn:#0a3238;--btn2:#03191c;--tondo:#082b30;--mut:#c4dcdc;--well:#03191cb3}
+.p-oliva{--cloth:#506130;--orlo:#2a3518;--orlo2:#212a12;--btn:#2b300f;--btn2:#141703;--tondo:#262a0c;--mut:#dcdfc0;--well:#181b06b3}
 .p-ruggine .acc,.p-ruggine .counter,.p-ruggine .posto em>u{background:#2a0d06;box-shadow:0 0 0 1px #f3e6c659}
 .p-ruggine .btn.accusa{background:#c9502f}
 /* il tavolo: medaglione stampato al centro, e il ricamo si fa da parte dove ci sono nomi, carte e scritte */
-.inside .cloth{background:var(--medaglione,none) 50% 52%/min(78%,50vh) auto no-repeat,var(--cloth) var(--panno) 0 0/192px;animation:stendi .5s var(--out) both}
+.inside .cloth{background:var(--medaglione,none) 50% 52%/min(78%,50vh) auto no-repeat,var(--cloth);animation:stendi .5s var(--out) both}
 @keyframes stendi{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(-20px -20px -30px -20px)}}
 .inside .cloth::before{-webkit-mask:linear-gradient(#0005 calc(var(--th,96px) - 14px),#000 calc(var(--th,96px) + 40px));mask:linear-gradient(#0005 calc(var(--th,96px) - 14px),#000 calc(var(--th,96px) + 40px))}
 .lamp{background:radial-gradient(closest-side,#ffe2a04a,#ffd88a26 45%,transparent)}
@@ -539,7 +539,7 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .k.blocked .ff{filter:sepia(.5) saturate(.62) brightness(.8)}
 /* in casa ogni categoria ha la sua tovaglia, con l'etichetta di stoffa cucita sull'orlo */
 .elenco{gap:30px;margin-top:12px}
-.sezione{position:relative;padding:32px 10px 18px;border-radius:12px;background:radial-gradient(110% 90% at 50% 30%,#ffe6a81f,transparent 60%,#0000002e),var(--cloth) var(--panno) 0 0/192px;box-shadow:0 0 0 1px var(--orlo2),0 3px 0 1px var(--orlo),0 10px 18px #0009}
+.sezione{position:relative;padding:32px 10px 18px;border-radius:12px;background:radial-gradient(110% 90% at 50% 30%,#ffe6a81f,transparent 60%,#0000002e),var(--cloth);box-shadow:0 0 0 1px var(--orlo2),0 3px 0 1px var(--orlo),0 10px 18px #0009}
 .sezione::before{content:"";position:absolute;inset:6px;border:1.5px dashed #f3e6c666;border-radius:8px;pointer-events:none}
 .sezione h2{position:absolute;left:50%;top:-14px;z-index:1;margin:0;padding:5px 18px 8px;border:0;border-radius:5px;white-space:nowrap;transform:translateX(-50%) rotate(-1.2deg);color:var(--ink);background:#f1e3c0;box-shadow:inset 0 0 0 1px #fff6de,0 2px 5px #0008;outline:1.5px dashed #8d7a4f99;outline-offset:-4px;text-shadow:none}
 .giochi{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 0}.gioco{flex:0 0 33.33%;min-width:0;padding:2px 3px}.ventaglio{width:min(100%,150px)}
@@ -548,8 +548,8 @@ dialog.chat.bye{animation:scende .16s ease-in both}@keyframes scende{to{transfor
 .insegna{display:flex;align-items:center;gap:14px;width:100%;max-width:460px;text-align:left}.insegna>span{flex:1;min-width:0}.insegna b{display:block;font:800 27px/1.08 var(--disp);text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 1px 0 var(--orlo),0 2px 5px #04101f}.insegna small{display:block;margin-top:4px;font-size:14.5px;color:var(--mut)}
 .lbRow>.btn.mini{width:auto}
 /* finestre: la stessa tovaglia del gioco che si ha davanti */
-dialog:not(.sheet){background:linear-gradient(color-mix(in srgb,var(--orlo2) 58%,transparent),color-mix(in srgb,var(--orlo2) 82%,transparent)),var(--cloth) var(--panno) 0 0/192px}
-.scegliG .fam{display:flex;flex-wrap:wrap;gap:7px;width:100%;padding:10px;border-radius:11px;background:var(--cloth) var(--panno) 0 0/192px;box-shadow:inset 0 0 0 1.5px #f3e6c626}.fam>b{width:100%;font:800 17px/1.1 var(--disp);color:var(--linen)}.scegliG .fam button:not([aria-pressed=true]){color:var(--linen);background:var(--tondo)}
+dialog:not(.sheet){background:linear-gradient(color-mix(in srgb,var(--orlo2) 58%,transparent),color-mix(in srgb,var(--orlo2) 82%,transparent)),var(--cloth)}
+.scegliG .fam{display:flex;flex-wrap:wrap;gap:7px;width:100%;padding:10px;border-radius:11px;background:var(--cloth);box-shadow:inset 0 0 0 1.5px #f3e6c626}.fam>b{width:100%;font:800 17px/1.1 var(--disp);color:var(--linen)}.scegliG .fam button:not([aria-pressed=true]){color:var(--linen);background:var(--tondo)}
 /* solitari: il ricamo resta sotto le carte, i posti vuoti si vedono */
 .f-solitario .cloth::before{opacity:.32}.hole{border-color:#f3e6c680;background:#0000001f}.pl .semeB{opacity:.55}
 .pl.eti>span{width:max-content;padding:0 9px;border-radius:9px;background:var(--orlo2)}
@@ -565,7 +565,7 @@ dialog:not(.sheet){background:linear-gradient(color-mix(in srgb,var(--orlo2) 58%
 .scoperte.ocaR .scop{grid-template-columns:20px minmax(0,1fr) 62px 44px;gap:10px}.card.casella svg{display:block;width:100%;height:100%}
 @media (max-width:359px){.f-oca .posto em small{font-size:10.5px;letter-spacing:-.02em}}
 /* il Palazzinaro: tabellone, pedine, scheda del terreno */
-.f-monopoli .ombraMano{display:none}.f-monopoli #tvUltima{display:none}.f-monopoli .cloth{background-image:var(--panno);background-size:192px;background-repeat:repeat;background-position:0 0}
+.f-monopoli .ombraMano{display:none}.f-monopoli #tvUltima{display:none}
 .f-monopoli .posto .pn{margin-top:3px}.f-monopoli .posto em{gap:4px}.f-monopoli .posto .pn b{line-height:1.3;margin-bottom:-2px}.f-monopoli .posto em>i{white-space:nowrap}.f-monopoli .posto.fuori{opacity:.45}.f-monopoli .posto:not(.solo) em{flex:0 0 100%;justify-content:center}.f-monopoli .posto:not(.solo) em>u{position:absolute;left:50%;top:calc(var(--m)*.72);transform:translateX(-50%);z-index:1;white-space:nowrap;font-size:10px;padding:2px 5px 3px}
 .f-monopoli.tanti .posto .pn b{font-size:13px}.f-monopoli.tanti .posto em{gap:1px;flex-wrap:nowrap}.f-monopoli.tanti .posto em>i{font-size:11px;padding:2px 3px 3px}.f-monopoli.tanti .posto .ped{width:18px;height:18px}.f-monopoli.tanti .posto .ped svg{width:11px;height:11px}
 .ped{display:inline-grid;place-content:center;flex:none;width:22px;height:22px;border-radius:50%;color:#fff;background:var(--pc);box-shadow:0 0 0 1.5px #fff6de,0 1px 3px 1px #0009}.ped svg{width:14px;height:14px;stroke-width:2.4}
@@ -943,7 +943,7 @@ html:not(.carta) .btn:disabled{opacity:.5}
 /* tocca a me: il cartellino si accende */
 html:not(.carta) .sboard[data-t=me] .sstatus .line>span:not(.counter):not(:empty){color:#fff6df;font-weight:700;background:var(--orlo2);box-shadow:0 0 0 2px var(--ochre)}
 /* finestre: stoffa vera e il titolo su un cartellino */
-html:not(.carta) dialog:not(.sheet):not(.chat){background:linear-gradient(color-mix(in srgb,var(--orlo2) 52%,transparent),color-mix(in srgb,var(--orlo2) 76%,transparent)),var(--cloth) var(--panno) 0 0/192px}
+html:not(.carta) dialog:not(.sheet):not(.chat){background:linear-gradient(color-mix(in srgb,var(--orlo2) 52%,transparent),color-mix(in srgb,var(--orlo2) 76%,transparent)),var(--cloth)}
 html:not(.carta) dialog:not(.sheet):not(.chat) .bar h2{min-width:0;padding:6px 16px 9px;margin-left:-4px;border-radius:6px;font-size:24px;color:var(--ink);background:#f1e3c0;box-shadow:inset 0 0 0 1px #fff6de,0 3px 7px #0008;outline:1.5px dashed #8d7a4f99;outline-offset:-4px;transform:rotate(-1deg)}
 html:not(.carta) .body h3{color:var(--ochre)}html:not(.carta) .sheet .body h3{color:var(--ink)}
 /* casa: ogni gioco ha il suo posto cucito sulla tovaglia */
@@ -973,7 +973,7 @@ html:not(.carta) .sezione{padding:30px 11px 15px}html:not(.carta) .gioco b{font-
 /* ---- menù (27/12/2026) ---- */
 /* casa: categorie sempre a portata di dito, e la ricerca */
 .cate{position:sticky;top:12px;z-index:6;display:flex;align-items:center;gap:6px;width:100%;max-width:460px;padding:5px;border-radius:14px;background:#0a1f38;box-shadow:inset 0 0 0 1px #f3e6c638,0 5px 12px #0007}
-.cate button{flex:none;min-height:44px;padding:0 13px 2px;border-radius:10px;font:800 16px/1 var(--disp);white-space:nowrap;color:var(--linen);background:var(--cloth) var(--panno) 0 0/192px;box-shadow:inset 0 0 0 1px #f3e6c638;transition:transform .1s}
+.cate button{flex:none;min-height:44px;padding:0 13px 2px;border-radius:10px;font:800 16px/1 var(--disp);white-space:nowrap;color:var(--linen);background:var(--cloth);box-shadow:inset 0 0 0 1px #f3e6c638;transition:transform .1s}
 .cate button:active{transform:scale(.95)}.cate button[aria-current=true]{color:var(--ink);background:var(--ochre);box-shadow:inset 0 0 0 1px #ffe2a2}
 .cate .cerca{display:grid;place-items:center;width:44px;padding:0;color:var(--ink);background:#efe0bb}
 .cateF{position:relative;display:flex;gap:6px;flex:1;min-width:0;overflow:auto hidden;scrollbar-width:none;border-radius:10px;overscroll-behavior:contain}.cateF::-webkit-scrollbar{display:none}.cate [hidden]{display:none}
@@ -989,7 +989,7 @@ html:not(.carta) .pref{right:40px;top:34px}.carta .pref{right:14px;top:8px;color
 /* impostazioni */
 .impo .body h3{margin-top:6px;padding-top:14px;border-top:1.5px dashed var(--rule)}.impo .body h3:first-child{margin-top:0;padding-top:0;border:0}.impo .levelChoice p,.onl .levelChoice p{min-height:0}
 .impo [data-key=grafica] button{display:grid;gap:7px;justify-items:center;padding:7px 5px 9px}
-.ante{width:100%;height:58px;border-radius:7px;background:radial-gradient(circle,#f3e6c6 0 4px,#0000 5px 9px,#f3e6c6aa 10px 11px,#0000 12px),linear-gradient(#1f4e80,#1f4e80) 50% 50%/calc(100% - 16px) calc(100% - 12px) no-repeat,linear-gradient(90deg,#4a2c18,#6b4325,#4a2c18)}
+.ante{width:100%;height:58px;border-radius:7px;background:linear-gradient(#fff9ea,#fff9ea) 50% 50%/20px 28px no-repeat,linear-gradient(#2f629a,#2f629a) 50% 50%/calc(100% - 14px) calc(100% - 12px) no-repeat,#0e2a47}
 .ante.di{background:radial-gradient(circle at 74% 30%,#ffc62e 0 9px,#ffe08a 9px 13px,#0000 14px),radial-gradient(70% 60% at 20% 108%,#4f9a55 99%,#0000),radial-gradient(80% 70% at 84% 118%,#6fb564 99%,#0000),radial-gradient(60% 70% at 48% 104%,#8c9bb0 99%,#0000),#6bb6dc}
 /* online */
 .aCosa{display:flex;align-items:center;gap:12px;width:100%;min-height:78px;padding:8px 14px 8px 8px;border-radius:12px;text-align:left;background:var(--well);box-shadow:inset 0 0 0 1px var(--rule)}.aCosa .ventaglio{flex:none;width:78px;margin:0}.aCosa .icoG{flex:none;width:56px;margin:4px 8px}.aCosa>span:not(.ventaglio):not(.icoG){flex:1;min-width:0}
@@ -1064,3 +1064,92 @@ html:not(.carta) .pref{right:40px;top:34px}.carta .pref{right:14px;top:8px;color
 /* i browser delle TV hanno poca potenza: ogni pezzo che si muove tiene il suo livello, così il tavolo sotto non si ridisegna mai, e niente sfumature continue */
 .schermo .k,.schermo .statua,.schermo .plancia,.schermo .posto,.schermo .schT,.schermo .mappaE,.schermo .mezzo,.schermo .dadi3,.schermo #tvRail{will-change:transform}.schermo .cloth,.schermo .lamp{will-change:auto}.schermo *,.schermo *::before,.schermo *::after{animation:none!important;transition:none!important;filter:none!important;text-shadow:none!important;backdrop-filter:none!important}.schermo .posto.tocca .medal::after{box-shadow:0 0 0 2px #1b223a,0 0 0 7px var(--ochre)}.schermo .fxl:empty{display:none}.schermo .paese,.schermo .paese *{will-change:auto!important}.schermo,.schermo body{background:none}.schermo .d3{will-change:transform;perspective:none}.schermo .d3 .dadoP{--d:var(--q);background:#1f4fbd;box-shadow:inset 0 0 0 2px #8fb2ff,0 3px 9px #04103099}.schermo .d3 .dadoP i{background:#ffd23f}.schermo .ks{display:none}.schermo .kf .card{box-shadow:0 0 0 .6px #3b2413,0 2px 6px #0207108c}.schV{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);white-space:nowrap;padding:3px 14px 4px;border-radius:9px;font-size:17px;color:#f3e6c6;background:#04101fd9}
 .conTv #tvAzioni{height:auto;min-height:44px}.prese{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:100%}.tv .rail .prese .btn.presa{flex:none;width:auto;min-width:64px;min-height:42px;margin:0;padding:4px 9px}
+
+/* ---------- quarto giro: tutto più calmo (29/12/2026) ----------
+   Un solo sfondo per schermata, il colore della famiglia di giochi. Niente legno, ricami, cuciture e cornici una dentro l'altra.
+   Il carattere dei titoli resta ai titoli; nomi, numeri e tasti sono in DM Sans. */
+html:not(.carta){--testo:DM,system-ui,sans-serif;--velo:#f3e6c614;--filo:#f3e6c626}
+html:not(.carta) .shell{border-top:0;background:linear-gradient(var(--orlo),var(--orlo2) 60%)}
+html:not(.carta) .cloth,html:not(.carta) .inside .cloth{background:radial-gradient(130% 75% at 50% 42%,#fff2,#fff0 62%),var(--cloth);border-radius:22px;box-shadow:none}
+html:not(.carta) .inside .cloth::after{inset:0;opacity:.5;background:var(--medaglione,none) 50% 52%/min(70%,44vh) auto no-repeat}
+html:not(.carta) .cloth::before,html:not(.carta) .lamp,html:not(.carta) .shand::before,html:not(.carta) .ombraMano{display:none}
+html:not(.carta) .outside>.cloth{display:none}
+/* testata del tavolo: si legge quando serve, non grida */
+html:not(.carta) .culoTop{color:var(--linen);background:var(--velo);box-shadow:none;border-radius:14px;padding:4px 12px 7px}
+html:not(.carta) .cn strong,html:not(.carta) .cn small{font-family:var(--testo)}html:not(.carta) .cn strong{font-weight:700;font-size:22px}
+html:not(.carta) .punti .riga2{color:var(--mut)}
+html:not(.carta) .cv2{--c:#4c8a55;--c2:#94573d;--filo:#fff9}html:not(.carta) .cv2.br{--c:#3c74a6}html:not(.carta) .culoTop:has(.cn.tre) .cv2:not(.idle){--c2:#ffffff1f}
+html:not(.carta) .cv2.idle{--c:#ffffff14;--c2:#ffffff14;--filo:#0000}
+html:not(.carta) .culoTop .cv2 b{color:var(--mut)}html:not(.carta) .culoTop .cv2 b.hot{color:#fff}html:not(.carta) .cv2 .asta{height:14px;box-shadow:none}html:not(.carta) .cv2 .asta u{color:var(--linen)}html:not(.carta) .cv2 .asta::after{background:#fff6}
+html:not(.carta) .icon{background:var(--velo);box-shadow:none}html:not(.carta) .icon:active{background:var(--filo)}
+html:not(.carta) .inGame .icon.sfogo{background:var(--velo);box-shadow:none}
+html:not(.carta) .inGame .icon.sfogo b{font-family:var(--testo);font-size:15px;color:#ffb9a3;text-shadow:none}
+/* chi gioca */
+html:not(.carta) .medal.rt,html:not(.carta) .medal.dante{box-shadow:0 0 0 2px #f3e6c6cc}
+html:not(.carta) .posto .pn b,html:not(.carta) #oppInfo b{font-family:var(--testo);font-weight:700;letter-spacing:-.005em}html:not(.carta) .posto:not(.solo) .pn b{font-size:14px}
+html:not(.carta) .posto .pn,html:not(.carta) #oppInfo,html:not(.carta) .last,html:not(.carta) .sstatus{text-shadow:none}
+html:not(.carta) .posto em>i{font:700 12.5px/1.1 var(--testo);color:var(--linen);background:#0003;padding:2px 6px}
+html:not(.carta) .cnt{font:700 13px/1 var(--testo);color:var(--linen);background:var(--orlo2);box-shadow:none;border-radius:9px;padding:4px 7px}
+html:not(.carta) .hole{border:0;background:#0000001c}html:not(.carta) .sdesk::after{border:0;background:#0000001c}
+/* cosa devo fare: una riga chiara, con il punto oro quando tocca a me */
+html:not(.carta) .sstatus .line>span:not(.counter):not(:empty){padding:5px 14px 6px;border-radius:16px;background:#0000003d;box-shadow:none}
+html:not(.carta) .sboard[data-t=me] .sstatus .line>span:not(.counter):not(:empty){color:var(--ink);background:#fff6df;box-shadow:none}
+html:not(.carta) .sboard[data-t=me] .sstatus .tip{color:#5d5648}
+html:not(.carta) .tool{color:var(--linen);background:#0000003d;box-shadow:none}
+/* tasti: lisci, un'ombra sola */
+html:not(.carta) .btn{font-family:var(--testo);font-weight:700;font-size:17px;letter-spacing:0;border-radius:14px}
+html:not(.carta) .btn:not(.gold):not(.accusa):not(.stradaB){background:#f6ecd4;box-shadow:0 2px 0 #0003}
+html:not(.carta) .btn.gold{box-shadow:0 2px 0 #0003}html:not(.carta) .btn.accusa{font-weight:700;box-shadow:0 2px 0 #0003}
+html:not(.carta) .btn:not(.accusa):not(.stradaB):active:not(:disabled){box-shadow:none;transform:translateY(2px)}
+/* finestre */
+html:not(.carta) dialog:not(.sheet){background:linear-gradient(var(--orlo),var(--orlo2));border-radius:22px;box-shadow:0 18px 50px #000a}
+html:not(.carta) dialog:not(.sheet):not(.chat){background:linear-gradient(var(--orlo),var(--orlo2))}
+html:not(.carta) dialog::before{display:none}
+html:not(.carta) dialog:not(.sheet):not(.chat) .bar h2{padding:0;margin:0;color:var(--linen);background:none;box-shadow:none;outline:0;transform:none;font-size:27px}
+html:not(.carta) dialog.sheet{border-radius:22px;background:#f6ecd4;box-shadow:0 18px 50px #000a}
+html:not(.carta) .body h3{font:700 17px/1.25 var(--testo)}html:not(.carta) .impo .body h3{border-top:1px solid var(--rule)}
+html:not(.carta) .levelChoice [role=group]{box-shadow:none}html:not(.carta) .levelChoice button[aria-pressed=true]{box-shadow:none}
+/* casa: un fondo solo, le famiglie si distinguono dal titolo e dal suo segno di colore */
+html:not(.carta) .scaffale{margin:0;padding:6px 14px calc(26px + var(--sb));gap:14px}
+html:not(.carta) .scaffale h1,html:not(.carta) .pagina h1{text-shadow:none}
+html:not(.carta) .filtro button{font:700 16px/1 var(--testo);background:var(--velo);box-shadow:none}html:not(.carta) .filtro button[aria-pressed=true]{background:var(--linen)}
+html:not(.carta) .cate{top:-1px;padding:8px 14px;margin:0 -14px;width:calc(100% + 28px);max-width:none;border-radius:0;background:var(--orlo);box-shadow:0 6px 10px -4px #0006}html:not(.carta) .scaffale{-webkit-mask:none;mask:none}
+html:not(.carta) .cate button{font:700 15px/1 var(--testo);background:#1c3d60;box-shadow:none;padding-bottom:0}html:not(.carta) .cate button[aria-current=true]{background:var(--ochre)}html:not(.carta) .cate .cerca{color:var(--linen);background:#1c3d60}
+html:not(.carta) .elenco{gap:14px;margin-top:0}
+html:not(.carta) .sezione{padding:0 0 6px;border-radius:0;background:none;box-shadow:none}html:not(.carta) .sezione::before{display:none}
+html:not(.carta) .sezione h2{position:static;display:flex;align-items:center;gap:10px;margin:8px 4px 12px;padding:0;border:0;color:var(--linen);background:none;box-shadow:none;outline:0;transform:none;text-shadow:none;font-size:24px}
+html:not(.carta) .sezione h2::before{content:"";width:12px;height:12px;border-radius:50%;background:color-mix(in srgb,var(--cloth) 72%,#fff)}
+html:not(.carta) .giochi{gap:14px 8px;justify-content:flex-start}
+html:not(.carta) .gioco{padding:4px 0;background:none;box-shadow:none}html:not(.carta) .gioco:active{background:var(--velo)}
+html:not(.carta) .gioco .ventaglio{width:min(94%,150px)}html:not(.carta) .gioco b{font:700 clamp(13px,3.8vw,19px)/1.15 var(--testo);text-shadow:none}html:not(.carta) .gioco small{color:var(--mut);text-shadow:none}
+html:not(.carta) .ultimo{box-shadow:0 2px 0 #0003;border-radius:18px}html:not(.carta) .ultimo b{font:700 21px/1.2 var(--testo)}
+/* pagina di un gioco */
+html:not(.carta) .pref{right:12px;top:4px}
+html:not(.carta) .tasso{background:var(--velo);box-shadow:none;border-radius:16px}html:not(.carta) .tasso b,html:not(.carta) .postaT>b,html:not(.carta) .poste button{font-family:var(--testo);font-weight:700}html:not(.carta) .tasso b{font-size:15px}html:not(.carta) .poste button{font-size:16px;background:var(--velo);box-shadow:none}html:not(.carta) .poste button[aria-pressed=true]{background:var(--linen);box-shadow:none}
+html:not(.carta) .verLine{color:var(--mut);background:none;box-shadow:none;outline:0}
+html:not(.carta) .verLine::before,html:not(.carta) .verLine::after{display:none}
+/* carta intagliata: anche qui un passo indietro a tutto ciò che non serve a giocare */
+.carta .inGame .icon.sfogo{color:#b8372b;background:var(--foglio)}.carta .culoTop{box-shadow:0 1px 0 #06122a26}.carta .asta{box-shadow:none}.carta .nuv{opacity:.55}
+.carta .sezione{box-shadow:0 2px 8px #06122a26}
+.carta .inGame .icon.sfogo b{color:#b8372b}
+/* fine mano: numeri in carattere semplice, lo sfogo c'è ma non si mangia il titolo */
+html:not(.carta) .sheet .bar>.sfogo,html:not(.carta) .sotto .sfogo{background:#1b223a12;box-shadow:none}html:not(.carta) .sheet .bar>.sfogo b,html:not(.carta) .sotto .sfogo b{font-family:var(--testo);font-size:15px;color:#a12817;text-shadow:none}html:not(.carta) .sotto .sfogo{background:var(--velo)}html:not(.carta) .sotto .sfogo b{color:#ffb9a3}
+html:not(.carta) .tabella strong,html:not(.carta) .trow.sum span,html:not(.carta) .trow em{font-family:var(--testo);font-weight:700}html:not(.carta) .trow.sum span{font-size:20px}html:not(.carta) .trow em{transform:none}
+html:not(.carta) .mCarta{background:#fbf3dd;box-shadow:none}html:not(.carta) .culoRow{box-shadow:none}
+html:not(.carta) .pl.eti>span{font:700 13px/18px var(--testo)}html:not(.carta) .miaR>b,html:not(.carta) .banc .bnc{font-family:var(--testo);font-weight:700}
+html:not(.carta) .miaR{background:#0003;box-shadow:none}
+html:not(.carta) .fam{box-shadow:none}
+/* il ventaglio di fine partita non copre il titolo */
+html:not(.carta) .pagina .victory,html:not(.carta) .narrow>.victory{margin-bottom:16px}
+@media (max-width:359px){html:not(.carta) .menuT .tasso b{font-size:14px}}
+@media (max-width:359px){.posto em:has(.corN){gap:2px;font-size:13px}html:not(.carta) .posto em:has(.corN)>i{padding:2px 4px;font-size:11.5px}.posto em .corN{padding-left:2px;padding-right:3px;font-size:12px}.posto em:has(.corN) .pedF{width:18px;height:18px}}
+html:not(.carta) .telTv b{font-family:var(--testo);font-weight:700}
+/* sulla TV le stesse scritte, ma grandi da leggere dal divano */
+html.schermo:not(.carta) .posto:not(.solo) .pn b{font-size:25px}
+html.schermo:not(.carta) .posto em>i{font-size:18px;padding:3px 9px 4px}html.schermo:not(.carta) .f-monopoli .posto em>i{font-size:22px}
+html.schermo:not(.carta) .cnt{font-size:20px;padding:5px 9px}html.schermo:not(.carta) .btn{font-size:20px}
+html:not(.carta) .sedia b{font-family:var(--testo);font-weight:700}
+.carta .postaSala{align-self:center;padding:7px 15px;border-radius:14px;color:var(--ink);background:var(--foglio);box-shadow:var(--om2)}
+/* finestre che toccano i bordi: i minigiochi a tutto schermo, la chat dal basso */
+html:not(.carta) dialog.sala{border-radius:0;box-shadow:none}html:not(.carta) dialog.chat{border-radius:22px 22px 0 0}
+html:not(.carta) .pronte button{font-family:var(--testo);font-weight:700}
