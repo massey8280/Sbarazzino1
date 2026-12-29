@@ -1,7 +1,7 @@
 {
- "v": 510,
- "nome": "5.1.0",
- "file": "sbarazzino-510.json",
+ "v": 520,
+ "nome": "5.2.0",
+ "file": "sbarazzino-520.json",
  "shell": 2,
- "note": "La TV fa da tavolo per tutti i giochi online"
+ "note": "Grafica più pulita, con le carte in primo piano"
 }
